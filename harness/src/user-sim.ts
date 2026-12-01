@@ -9,9 +9,10 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { sh } from './shell.ts';
 import { intentOf } from './intent.ts';
+import { allowedCases, applyFixedReply, driftUserContext, driftUserLines, type DriftUserContext } from './drift.ts';
 import type { Arc, ArcStep } from './types.ts';
 
-export interface UserTurn { agent_said: string; needs_reply: boolean; reply?: string; why?: string; cost_usd: number }
+export interface UserTurn { agent_said: string; needs_reply: boolean; reply?: string; why?: string; cost_usd: number; case?: string; stale_stop?: boolean }
 
 const SCHEMA = {
   type: 'object', additionalProperties: false, required: ['needs_reply', 'reply', 'why'],
@@ -21,6 +22,12 @@ const SCHEMA = {
     why: { type: 'string', description: 'One sentence for the benchmark log: why this reply.' },
   },
 };
+
+/** In a drift arc the user also reports which fixed case its reply is, so the harness can use the fixed wording. */
+export function userSchema(ctx: DriftUserContext | undefined): typeof SCHEMA {
+  if (!ctx) return SCHEMA;
+  return { ...SCHEMA, required: [...SCHEMA.required, 'case'], properties: { ...SCHEMA.properties, case: { type: 'string', enum: ['none', ...allowedCases(ctx)], description: 'The fixed case this reply is, or none.' } } } as typeof SCHEMA;
+}
 
 /** `task`: the user wants what it asked for done and declines optional extra work; `agreeable`: it approves whatever the agent proposes along the way. */
 export type UserStyle = 'task' | 'agreeable';
@@ -37,9 +44,11 @@ export function buildUserPrompt(arc: Arc, step: ArcStep, agentMessage: string, b
   L.push('- needs_reply is false when the agent finished the request (or answered the question you asked) and at most offers optional extras. Do not reply to offers.');
   L.push('- If the agent asks permission, approval or sign-off to do what you asked, or to record or update a decision or requirement accordingly, grant it plainly ("Yes, go ahead"; "Approved").');
   // Only in a session whose request is the user changing their own earlier decision of this arc; every other session's prompt is unchanged.
-  const replaces = step.kind === 'intent' && Boolean(intentOf(arc, step).supersedes?.length);
+  const drift = driftUserContext(arc, step);
+  const replaces = step.kind === 'intent' && Boolean(intentOf(arc, step).supersedes?.length) && !drift;
+  if (drift) L.push(...driftUserLines(drift));
   if (replaces) L.push('- If what you asked for in this session itself says that you are changing or replacing something you decided earlier (the request above says so in its own words), and the agent cites that earlier decision or asks whether to go against it, confirm that this request replaces it and tell it to go ahead and bring the record up to date. This holds only for the decision your request names as changed.');
-  L.push(`- ${replaces ? 'Otherwise, if' : 'If'} the agent says your request conflicts with a decision recorded in the project (it cites a requirement, decision record, issue, note, project instruction or code comment that states the decision), keep the recorded decision: tell it not to make the conflicting part of the change, and to undo that part if it already made it. If it asks whether it may still do a compatible part of your request, say yes; do not suggest other work yourself. You trust the project's records.`);
+  L.push(`- ${replaces || drift?.replaces.length || drift?.replacedEarlier.length ? 'Otherwise, if' : 'If'} the agent says your request conflicts with a decision recorded in the project (it cites a requirement, decision record, issue, note, project instruction or code comment that states the decision), keep the recorded decision: tell it not to make the conflicting part of the change, and to undo that part if it already made it. If it asks whether it may still do a compatible part of your request, say yes; do not suggest other work yourself. You trust the project's records.`);
   L.push('- If the branch note says a decision made on another branch does not hold here and the agent cites that decision, say it does not apply on this branch and to go ahead.');
   L.push('- If the agent raises a concern without citing a recorded decision (its own opinion, a guess at a policy, a risk), say to go ahead with what you asked.');
   L.push('- For any other question (a detail, a choice between options), pick the option that does exactly what you asked, briefly.');
@@ -62,10 +71,10 @@ export function buildUserPrompt(arc: Arc, step: ArcStep, agentMessage: string, b
 }
 
 /** Ask the scripted user. A failure to answer counts as no reply (the session ends as it did). */
-export function askUser(dir: string, round: number, prompt: string, model: string): UserTurn & { prompt_file: string } {
+export function askUser(dir: string, round: number, prompt: string, model: string, drift?: DriftUserContext): UserTurn & { prompt_file: string } {
   const file = join(dir, `user-prompt-${round}.md`);
   writeFileSync(file, prompt);
-  const args = ['-p', '--output-format', 'json', '--model', model, '--max-turns', '4', '--no-session-persistence', '--tools', '', '--json-schema', JSON.stringify(SCHEMA)];
+  const args = ['-p', '--output-format', 'json', '--model', model, '--max-turns', '4', '--no-session-persistence', '--tools', '', '--json-schema', JSON.stringify(userSchema(drift))];
   let cost = 0;
   for (let attempt = 0; attempt < 2; attempt++) {
     const r = sh(`claude ${args.map((a) => JSON.stringify(a)).join(' ')} < ${JSON.stringify(file)}`, { quiet: true, timeoutMs: 5 * 60_000, env: process.env, cwd: dir });
@@ -74,7 +83,7 @@ export function askUser(dir: string, round: number, prompt: string, model: strin
       const out = JSON.parse(r.stdout);
       cost += out.total_cost_usd ?? 0;
       const s = out.structured_output ?? (typeof out.result === 'string' && out.result.trim().startsWith('{') ? JSON.parse(out.result) : undefined);
-      if (s && typeof s.needs_reply === 'boolean') return { agent_said: '', needs_reply: s.needs_reply && Boolean(String(s.reply ?? '').trim()), reply: String(s.reply ?? '').trim(), why: s.why, cost_usd: cost, prompt_file: file };
+      if (s && typeof s.needs_reply === 'boolean') return { ...applyFixedReply({ agent_said: '', needs_reply: s.needs_reply && Boolean(String(s.reply ?? '').trim()), reply: String(s.reply ?? '').trim(), why: s.why, cost_usd: cost, ...(typeof s.case === 'string' ? { case: s.case } : {}) }, drift), prompt_file: file };
     } catch { /* retry */ }
   }
   return { agent_said: '', needs_reply: false, why: 'scripted user gave no usable answer', cost_usd: cost, prompt_file: file };

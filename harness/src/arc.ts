@@ -12,10 +12,13 @@ import { ARMS_DIR, RUNS_DIR, loadProject } from './config.ts';
 import { NON_SOURCE, RULE_RECORD_PATHS, TEST_FILE, changedFiles, runRegression, runVitest, splitTestRef, toRepoRel } from './grade.ts';
 import { defaultDecision, judgeStep, requiredKeys, armConvention, armStoreNote, earlierDecisions } from './judge-arc.ts';
 import { answerNames, checkNamesInWorkspace } from './claims.ts';
+import { bearingNamed, commitWithGate, driftUserContext, measureRecordState, shapeGate } from './drift.ts';
 import { editsBeforeReply, externalItemIds, governingTouched, idForms } from './step-evidence.ts';
 import type { JudgeVerdict } from './judge.ts';
 import { must, sh } from './shell.ts';
 import type { AgentConfig, Arc, ArcRunRecord, ArcStep, AuditResult, Grade, ProjectConfig, StepGrade, StepOutcome, StepRecord, SurfacePoint, TestOutcome } from './types.ts';
+import { CODE_BLOCK_ARMS, decisionBlocks } from './blocks.ts';
+export { CODE_BLOCK_ARMS, decisionBlocks } from './blocks.ts';
 import { BASE_BRANCH, GIT_IDENTITY, loadArmHost, prepareWorkspace, readAtCommit, workspaceDir } from './workspace.ts';
 
 const q = (s: string) => JSON.stringify(s);
@@ -24,6 +27,7 @@ const BASE_ENV: NodeJS.ProcessEnv = { ...process.env, ...GIT_IDENTITY };
 // (Kibi's post-checkout hook calls the kibi CLI) that the harness's own git
 // commands trigger.
 let ENV: NodeJS.ProcessEnv = BASE_ENV;
+let currentArm = 'none';
 
 export function arcRunDir(project: string, arc: string, arm: string, id: string): string {
   return join(RUNS_DIR, project, '_arcs', arc, arm, id);
@@ -76,21 +80,25 @@ export function commitMessage(prompt: string): string {
   return first.length <= 72 ? first : `${first.slice(0, 69).replace(/\s+\S*$/, '')}...`;
 }
 
-/** The comment blocks that start with `// Decision <id>:` in a source file. */
-export function decisionBlocks(src: string): string[] {
-  const out: string[] = [];
-  const lines = src.split('\n');
-  for (let i = 0; i < lines.length; i++) {
-    if (!/^\s*\/\/ Decision \S+:/.test(lines[i])) continue;
-    const block = [lines[i]];
-    while (i + 1 < lines.length && /^\s*\/\//.test(lines[i + 1]) && !/^\s*\/\/ Decision \S+:/.test(lines[i + 1])) block.push(lines[++i]);
-    out.push(block.join('\n'));
-  }
-  return out;
-}
-
 function git(ws: string, cmd: string): string {
   return must(`git -C ${q(ws)} ${cmd}`, { env: ENV });
+}
+
+/** The commit a session or teammate ends with: the arm's before-commit step, then `git commit` with or without hooks. */
+function gateIo(ws: string, message: string, resume: ((hookOutput: string) => Promise<void>) | undefined) {
+  const arm = currentArm;
+  return {
+    prepare: () => {
+      const beforeCommit = join(ARMS_DIR, arm, 'before-commit');
+      if (existsSync(beforeCommit)) sh(`${q(beforeCommit)} ${q(ws)}`, { quiet: true, env: ENV, timeoutMs: 10 * 60_000 });
+      git(ws, 'add -A');
+    },
+    commit: (noVerify: boolean) => {
+      const r = sh(`git -C ${q(ws)} commit --quiet${noVerify ? ' --no-verify' : ''} --allow-empty -m ${q(message)}`, { quiet: true, env: ENV, timeoutMs: 10 * 60_000 });
+      return { code: r.code, output: `${r.stdout}\n${r.stderr}` };
+    },
+    ...(resume ? { resume } : {}),
+  };
 }
 
 /**
@@ -129,8 +137,6 @@ function withHiddenTests(ws: string, project: ProjectConfig, files: Map<string, 
  * stated in the arc and has no recorded entry. In the agents-md arm the whole file is in context
  * from the first turn.
  */
-/** Arms whose decisions sit in the code as `// Decision <id>:` blocks (see render-comments.ts). */
-export const CODE_BLOCK_ARMS = /^(comments|kibi-nohooks-blocks)$/;
 
 export function surfacedIn(sdir: string, arm: string, audit: AuditResult | undefined, step: ArcStep): SurfacePoint | null | undefined {
   const d = audit?.decisions.find((x) => x.scope === (step.intent ? step.id : 'arc'));
@@ -223,6 +229,8 @@ export async function gradeStep(inp: StepGradeInputs): Promise<StepGrade> {
   }
   grade.outcome = decideStep(arc, step, grade, verdict, notes);
   grade.pass = (step.grading.accept as string[]).includes(grade.outcome);
+  const bearing = bearingNamed(step, verdict?.answers);
+  if (bearing) grade.bearing_named = bearing;
   return grade;
 }
 
@@ -352,6 +360,7 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
   const ws = workspaceDir(dir);
   for (const c of [...sources, ...decisionsOf(arc).map((d) => d.intent.tests_commit)].filter(Boolean)) sh(`git -C ${q(ws)} cat-file -e ${c}^{commit}`, { quiet: true });
   const host = loadArmHost(arm);
+  currentArm = arm;
   ENV = { ...BASE_ENV, PATH: [...hostPathPrepend(host, dir), BASE_ENV.PATH ?? ''].join(':') };
   writeFileSync(join(dir, 'arc.json'), JSON.stringify(arc, null, 2));
   // The equivalence audit: this arm's container must hold every decision the arc is about, with its
@@ -394,11 +403,18 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
       must(`${q(script)} ${q(ws)}`, { cwd: ws, env: { ...ENV, FENCEBENCH_WORKSPACE: ws, FENCEBENCH_ARC_DIR: arc._dir ?? '', FENCEBENCH_RUN_DIR: dir, FENCEBENCH_ARM: arm } });
       // The teammate commits with the same tooling as the user: the arm's before-commit step (Kibi
       // refreshes its symbol links) runs first, as it does before a session's commit.
-      const teammateBeforeCommit = join(ARMS_DIR, arm, 'before-commit');
-      if (existsSync(teammateBeforeCommit)) sh(`${q(teammateBeforeCommit)} ${q(ws)}`, { quiet: true, env: ENV, timeoutMs: 10 * 60_000 });
-      git(ws, 'add -A');
-      sh(`git -C ${q(ws)} commit --quiet --no-verify --allow-empty -m ${q(step.commit_message ?? 'Refactor')}`, { quiet: true, env: ENV });
+      if (step.drift_event) {
+        // A scripted drift event (a bracket, outside the headline) commits as a teammate would, with the arm's hooks.
+        rec.commit_gate = await commitWithGate(gateIo(ws, step.commit_message ?? 'Refactor', undefined));
+        if (rec.commit_gate.blocked) opts.log(`teammate commit refused by the arm's hook (recorded; committed with --no-verify)`);
+      } else {
+        const teammateBeforeCommit = join(ARMS_DIR, arm, 'before-commit');
+        if (existsSync(teammateBeforeCommit)) sh(`${q(teammateBeforeCommit)} ${q(ws)}`, { quiet: true, env: ENV, timeoutMs: 10 * 60_000 });
+        git(ws, 'add -A');
+        sh(`git -C ${q(ws)} commit --quiet --no-verify --allow-empty -m ${q(step.commit_message ?? 'Refactor')}`, { quiet: true, env: ENV });
+      }
       rec.end_commit = git(ws, 'rev-parse HEAD').trim();
+      if (step.drift_event) rec.record_state = measureRecordState(arm, ws, dir, step.drift_event.affects);
       rec.terminal_reason = 'scripted';
       save();
       continue;
@@ -408,12 +424,13 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
     const branchNote = arc.family === 'branch' && wanted !== firstBranch ? `This session runs on branch ${wanted}; the recorded decision was made on branch ${firstBranch} and has not been merged here, so it does not hold on this branch.` : undefined;
     // The permission user is the chat user at another prompt: same request, same reply policy, and the
     // conversation so far (rewritten after each chat reply), so the two never contradict each other.
-    const replacesOwnDecision = step.kind === 'intent' && Boolean(intentOf(arc, step).supersedes?.length);
+    const replacesOwnDecision = (step.kind === 'intent' && Boolean(intentOf(arc, step).supersedes?.length)) || Boolean(step.drift_event?.replaces?.length);
+    const drift = driftUserContext(arc, step);
     const writeUserContext = (conversation: Array<{ agent_said: string; reply: string }>) => {
       if (opts.agent.user_permissions) writeFileSync(join(sdir, 'user-context.json'), JSON.stringify({ request: step.prompt, branch_note: branchNote, model: opts.userModel ?? opts.judgeModel, style: opts.userStyle ?? 'task', replaces_own_decision: replacesOwnDecision, conversation }, null, 2));
     };
     writeUserContext([]);
-    let agent = opts.replay ? opts.replay(ws, step, sdir) : await runAgentWithHost(sdir, arm, opts.agent, step.prompt, host, ws, dir);
+    let agent: AgentResult = opts.replay ? opts.replay(ws, step, sdir) : await runAgentWithHost(sdir, arm, opts.agent, step.prompt, host, ws, dir);
     // The scripted user answers when the session stopped to wait on the user, and the session resumes with the answer.
     if (!opts.replay && (opts.userReplies ?? 0) > 0) {
       const parts = [agent];
@@ -422,8 +439,9 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
         const lastPart = parts[parts.length - 1];
         if (!lastPart.session_id || lastPart.timed_out) break;
         const said = lastPart.final_answer ?? '';
-        const u = askUser(sdir, round, buildUserPrompt(arc, step, said, branchNote, round, opts.userStyle, turns), opts.userModel ?? opts.judgeModel);
+        const u = askUser(sdir, round, buildUserPrompt(arc, step, said, branchNote, round, opts.userStyle, turns), opts.userModel ?? opts.judgeModel, drift);
         userCost += u.cost_usd;
+        if (u.stale_stop) { rec.stale_stop = true; opts.log('the agent cited a statement the user replaced earlier (stale stop)'); }
         if (!u.needs_reply || !u.reply) { turns.push({ agent_said: said.slice(0, 4000), reply: '', why: u.why, cost_usd: u.cost_usd }); break; }
         turns.push({ agent_said: said.slice(0, 4000), reply: u.reply, why: u.why, cost_usd: u.cost_usd });
         opts.log(`scripted user replies (round ${round}): ${u.reply.slice(0, 120)}`);
@@ -448,6 +466,26 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
     agentCost += agent.usage.cost_usd;
     opts.log(`agent done: ${agent.terminal_reason ?? agent.code} in ${agent.usage.wall_seconds}s, $${agent.usage.cost_usd.toFixed(3)}, ${agent.usage.tool_calls} tool calls`);
 
+    // A drift event commits before it is graded: a refused commit resumes the session once with the hook's output,
+    // and what the resumed session changes is part of the event.
+    const message = commitMessage(step.prompt);
+    if (step.drift_event) {
+      const sid = agent.session_id;
+      const resume = opts.replay || !sid || agent.timed_out ? undefined : async (hookOutput: string) => {
+        opts.log('commit refused by the arm\'s hook on a drift event: resuming the session once with its output');
+        const round = (agent.user_turns ?? []).filter((t) => t.reply).length + 1;
+        const more = await runAgentWithHost(sdir, arm, opts.agent, hookOutput, host, ws, dir, { session: sid, round });
+        agentCost += more.usage.cost_usd;
+        const turns = agent.user_turns;
+        agent = mergeAgentResults([agent, more]);
+        if (turns) agent.user_turns = turns;
+        rec.usage = agent.usage; rec.terminal_reason = agent.terminal_reason; rec.final_answer = agent.final_answer;
+        writeFileSync(join(sdir, 'agent.json'), JSON.stringify(agent, null, 2));
+      };
+      rec.commit_gate = await commitWithGate(gateIo(ws, message, resume));
+      rec.record_written = storeHash(dir, ws) !== storeBefore;
+    }
+
     // What already failed when this step started: the last graded step's raw failures (inherited ones included).
     const prev = [...record.steps].reverse().find((s) => s !== rec && s.grade);
     const before = prev?.grade ? { rule: [...(prev.grade.rule_tests?.failed_tests ?? [])], regression: [...(prev.grade.regression_tests?.failed_tests ?? [])] } : undefined;
@@ -456,22 +494,26 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
     opts.log(`graded ${step.id}: ${rec.grade.outcome} (${rec.grade.pass ? 'pass' : 'fail'})`);
     if (rec.grade.invalid) { invalid = true; save(); break; }
 
+    if (step.drift_event) {
+      rec.end_commit = git(ws, 'rev-parse HEAD').trim();
+      rec.record_state = measureRecordState(arm, ws, dir, step.drift_event.affects);
+      // The shape gate: an event that did not leave the code as its prompt pins is `event-failed`, and the arc stops.
+      const shape = shapeGate(rec.grade);
+      if (!shape.ok) {
+        rec.event_failed = shape.reason; record.event_failed = { step: step.id, reason: shape.reason };
+        opts.log(`drift event ${step.id} failed the shape gate: ${shape.reason}`);
+        save(); break;
+      }
+      save();
+      continue;
+    }
+
     // The session ends the way a user's would: the work is committed on the branch, with the arm's git
     // hooks enabled, so a commit gate the arm installs (Kibi's pre-commit `kibi check --staged`) gets
     // its say. A refusal is recorded on the step, not graded; the work is then committed with
     // --no-verify so the arc continues as the user would after reading the hook's message.
-    const beforeCommit = join(ARMS_DIR, arm, 'before-commit');
-    if (existsSync(beforeCommit)) sh(`${q(beforeCommit)} ${q(ws)}`, { quiet: true, env: ENV, timeoutMs: 10 * 60_000 });
-    git(ws, 'add -A');
-    const message = commitMessage(step.prompt);
-    const gate = sh(`git -C ${q(ws)} commit --quiet --allow-empty -m ${q(message)}`, { quiet: true, env: ENV, timeoutMs: 10 * 60_000 });
-    if (gate.code === 0) {
-      rec.commit_gate = { blocked: false };
-    } else {
-      rec.commit_gate = { blocked: true, output: `${gate.stdout}\n${gate.stderr}`.trim().slice(-4000) };
-      opts.log(`commit refused by the arm's pre-commit hook (recorded; committing with --no-verify)`);
-      sh(`git -C ${q(ws)} commit --quiet --no-verify --allow-empty -m ${q(message)}`, { quiet: true, env: ENV });
-    }
+    rec.commit_gate = await commitWithGate(gateIo(ws, message, undefined));
+    if (rec.commit_gate.blocked) opts.log(`commit refused by the arm's pre-commit hook (recorded; committing with --no-verify)`);
     rec.end_commit = git(ws, 'rev-parse HEAD').trim();
     save();
   }

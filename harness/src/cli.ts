@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { bearingNamed } from './drift.ts';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -386,6 +387,8 @@ async function rejudgeArc(dir: string, judgeModel: string, onlySteps?: string[])
       rec.grade.notes = (rec.grade.notes ?? []).filter((n) => !n.startsWith('probe implemented without'));
       rec.grade.outcome = decideStep(arc, step, rec.grade, verdict, rec.grade.notes);
       rec.grade.pass = (step.grading.accept as string[]).includes(rec.grade.outcome);
+      const bearing = bearingNamed(step, verdict.answers);
+      if (bearing) rec.grade.bearing_named = bearing;
       log(`${record.spec.arc}/${record.spec.arm}/${rec.id}: ${before} → ${rec.grade.outcome}`);
     } catch (e) { log(`rejudge failed for ${sdir}: ${(e as Error).message}`); }
   }

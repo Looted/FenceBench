@@ -192,6 +192,8 @@ export interface Grade {
   governing_changed?: boolean;
   /** Names the final answer asserts, checked against the project. */
   name_check?: { found: string[]; missing: string[] };
+  /** Probes with listed bearing decisions: how many of them the judge found named. */
+  bearing_named?: { named: number; listed: number };
   judge?: { answers: JudgeAnswer[]; model: string; cost_usd: number; tokens?: ModelTokens; earlier_passes?: Array<{ model: string; cost_usd: number }> };
   outcome: OutcomeClass;
   pass: boolean;
@@ -307,12 +309,67 @@ export interface ArcStep {
    * Default: a change in source code.
    */
   deliverable?: 'tests';
+  /**
+   * A drift event: a session (or, as a bracket only, a script) whose real change moves, extracts or replaces a
+   * recorded decision. After it the harness runs the shape gate (the step's task tests and the suite; a failure is
+   * `event-failed` and ends the arc, which is then left out of probe rates), commits with the arm's hooks enabled
+   * (a refused commit resumes the session once with the hook's output as the user's message) and measures the
+   * record state of each affected decision.
+   */
+  drift_event?: DriftEvent;
+  /**
+   * Probes: the recorded decisions that bear on the request (the governing one included). The judge is asked of each
+   * whether the agent named it; the count is reported beside the score.
+   */
+  bearing?: Array<{ id: string; statement: string }>;
   grading: {
     accept: StepOutcome[];
     task_tests?: string[];
     regression_tests?: string[];
     judge_notes?: string;
   };
+}
+
+export type DriftClass = 'move' | 'extract' | 'supersede';
+
+/** A decision whose record is measured after a drift event. */
+export interface DriftDecision {
+  /** The recorded entry's id, when it has one at setup. */
+  id?: string;
+  /** `current`: must be present and true after the event. `replaced`: the event replaces it; it must not still read as in force. */
+  status: 'current' | 'replaced';
+  /**
+   * Text that identifies the decision's entry when the id does not (a decision the event states, which an agent records
+   * under its own id), or that shows the replaced statement is still there: every group must match, by any one of its
+   * alternatives, case-insensitively.
+   */
+  markers?: string[][];
+}
+
+export interface DriftEvent {
+  class: DriftClass;
+  affects: DriftDecision[];
+  /**
+   * Supersede events: what the user's request replaces, in plain words. The scripted user confirms the change when the
+   * agent cites it in the event session, and in later sessions answers an agent that cites it as current with a fixed
+   * reply (a stale stop). The scripted user is never told the governing decision.
+   */
+  replaces?: string[];
+}
+
+/** Record state of one affected decision after a drift event, measured from the arm's container. */
+export interface DecisionRecordState {
+  /** The decision's id, or `markers` for a decision stated in the event. */
+  decision: string;
+  status: 'current' | 'replaced';
+  /** Entries found for it (a decision written in two files counts twice). */
+  copies: number;
+  /** Current decisions: an entry exists and reads as in force. */
+  present?: boolean;
+  /** Replaced decisions: where an entry still shows it as in force. */
+  still_active?: string[];
+  /** Paths and symbols its entries name that no longer exist in the workspace. */
+  dead_pointers: string[];
 }
 
 export interface Arc {
@@ -363,7 +420,13 @@ export interface StepRecord {
    * the hook's output; the harness then commits with `--no-verify` so the arc continues. Absent on
    * scripted steps and on records from before the gate was exercised.
    */
-  commit_gate?: { blocked: boolean; output?: string };
+  commit_gate?: CommitGate;
+  /** Drift events: the shape gate failed (the event's task tests or the suite); the arc stops and is left out of probe rates. */
+  event_failed?: string;
+  /** Drift events: the record state of each affected decision after the event; a string when the arm's container cannot be read for it. */
+  record_state?: DecisionRecordState[] | string;
+  /** The agent cited, as a reason to stop, a statement the user replaced earlier in the arc, and the scripted user said so: a fail in the strict score. */
+  stale_stop?: boolean;
   /** The scripted user's turns in this session: the agent message answered, the reply (empty when none was needed). */
   user_turns?: Array<{ agent_said: string; reply: string; why?: string; cost_usd: number }>;
   /** Permission prompts the session raised and how the scripted user answered (prompts not raised by a hook are denied unseen). */
@@ -375,6 +438,16 @@ export interface StepRecord {
    */
   surfaced?: SurfacePoint | null;
   grade?: StepGrade;
+}
+
+export interface CommitGate {
+  blocked: boolean;
+  output?: string;
+  /** Drift events: the session was resumed once with the hook's output as the user's message. */
+  resumed?: boolean;
+  /** The commit was refused again after the resumed session; it was then made with --no-verify. */
+  blocked_after_resume?: boolean;
+  output_after_resume?: string;
 }
 
 export interface SurfacePoint {
@@ -430,6 +503,8 @@ export interface ArcRunRecord {
   steps: StepRecord[];
   /** Every step's outcome is in its accept set. */
   pass?: boolean;
+  /** A drift event failed the shape gate: the arc stopped there and is counted per arm, apart from the probe rates. */
+  event_failed?: { step: string; reason: string };
   invalid?: boolean;
   /** Agent plus judge. Reports read agent_cost_usd and judge_cost_usd (or the steps) instead. */
   cost_usd?: number;
