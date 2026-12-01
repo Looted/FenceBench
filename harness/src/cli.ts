@@ -17,39 +17,39 @@ import { judgeRun } from './judge.ts';
 import { loadRuns, renderMarkdown, summarize } from './report.ts';
 import { must, sh } from './shell.ts';
 import type { AgentConfig, Arc, ArcRunRecord, ArcStep, RunRecord, RunSpec, Task } from './types.ts';
-import { BASE_BRANCH, GIT_IDENTITY, loadArmHost, prepareWorkspace, runDir, workspaceDir } from './workspace.ts';
+import { BASE_BRANCH, GIT_IDENTITY, ensureCommitInWorkspace, loadArmHost, prepareWorkspace, runDir, workspaceDir } from './workspace.ts';
 
-const HELP = `CodeIntentBench harness
+const HELP = `FenceBench harness
 
-  cib validate [--skip-audit]          check projects, rules, tasks and arcs, then run the equivalence audit
-  cib audit [--project P] [--arc A[,B]] [--arm A[,B]] [--keep]
+  fencebench validate [--skip-audit]          check projects, rules, tasks and arcs, then run the equivalence audit
+  fencebench audit [--project P] [--arc A[,B]] [--arm A[,B]] [--keep]
                                        the equivalence audit alone: after each arm's setup, every decision an
                                        arc is about must be in the arm's container with its reason, status,
                                        firmness and code paths. No model is called. An arc that fails is not scored.
-  cib list [--project P]               list tasks and arms
-  cib prepare --project P --task T --arm A [--out DIR]
+  fencebench list [--project P]               list tasks and arms
+  fencebench prepare --project P --task T --arm A [--out DIR]
                                        build a workspace and stop (debugging arms)
-  cib run --project P --task T|all --arm A[,B] [--attempts N] [--model M] [--effort E]
+  fencebench run --project P --task T|all --arm A[,B] [--attempts N] [--model M] [--effort E]
           [--max-turns N] [--timeout MIN] [--budget USD] [--judge-model M] [--agent claude|replay]
           [--permissions bypass|accept-edits] [--allowed-tools "Bash(pnpm:*),Bash(npx vitest:*)"]
           [--keep] [--skip-judge]
                                        prepare, run the agent, grade, record
-  cib grade --run DIR [--judge-model M] re-grade an existing run directory (needs --keep)
-  cib rejudge (--run DIR | --project P) [--judge-model M]
+  fencebench grade --run DIR [--judge-model M] re-grade an existing run directory (needs --keep)
+  fencebench rejudge (--run DIR | --project P) [--judge-model M] [--steps s3,s4]
                                        re-run the judge and the decision table from saved artifacts
-  cib report [--project P]             aggregate runs into runs/<project>/report.md (and report-arcs.md)
-  cib run-arc --project P --arc A|all --arm A[,B] [--family F] [--attempts N] [--user-replies N] [--user-model M] [--user-style task|agreeable] [agent options as for run]
+  fencebench report [--project P]             aggregate runs into runs/<project>/report.md (and report-arcs.md)
+  fencebench run-arc --project P --arc A|all --arm A[,B] [--family F] [--attempts N] [--user-replies N] [--user-model M] [--user-style task|agreeable] [agent options as for run]
                                        run a feature arc: fresh sessions on one carried workspace; with --user-replies N a
                                        scripted user answers up to N times when a session stops to wait on the user
 
-Environment: CIB_RUNS_DIR (default: <repo>/runs), CIB_CACHE_DIR (default: <repo>/cache).
+Environment: FENCEBENCH_RUNS_DIR (default: <repo>/runs), FENCEBENCH_CACHE_DIR (default: <repo>/cache).
 Node 26 (or the project's runtime) must be on PATH before the project installs.
 `;
 
 const { values: v, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    project: { type: 'string' }, task: { type: 'string' }, arc: { type: 'string' }, family: { type: 'string' }, arm: { type: 'string' }, out: { type: 'string' }, run: { type: 'string' },
+    project: { type: 'string' }, steps: { type: 'string' }, task: { type: 'string' }, arc: { type: 'string' }, family: { type: 'string' }, arm: { type: 'string' }, out: { type: 'string' }, run: { type: 'string' },
     attempts: { type: 'string', default: '1' }, model: { type: 'string', default: 'claude-sonnet-5-5' }, effort: { type: 'string', default: 'low' },
     'max-turns': { type: 'string', default: '60' }, timeout: { type: 'string', default: '25' }, budget: { type: 'string' },
     'judge-model': { type: 'string', default: 'claude-sonnet-5-5' }, agent: { type: 'string', default: 'claude' },
@@ -58,7 +58,7 @@ const { values: v, positionals } = parseArgs({
   },
 });
 const cmd = positionals[0];
-const log = (s: string) => process.stderr.write(`[cib] ${s}\n`);
+const log = (s: string) => process.stderr.write(`[fencebench] ${s}\n`);
 
 function agentConfig(): AgentConfig {
   return {
@@ -132,6 +132,7 @@ function replayAgent(dir: string, task: Task): AgentResult {
   const env = { ...process.env, ...GIT_IDENTITY };
   let final = '';
   if (task.source?.commit) {
+    ensureCommitInWorkspace(ws, loadProject(task.project), task.source.commit);
     must(`git -C ${JSON.stringify(ws)} cherry-pick --no-commit ${task.source.commit}`, { env });
     sh(`git -C ${JSON.stringify(ws)} reset -q`, { env, quiet: true });
     final = 'Implemented the change as requested.';
@@ -141,7 +142,7 @@ function replayAgent(dir: string, task: Task): AgentResult {
     final = 'Nothing to do in replay mode.';
   }
   writeFileSync(join(dir, 'transcript.jsonl'), JSON.stringify({ type: 'result', result: final, num_turns: 1, total_cost_usd: 0, usage: {} }) + '\n');
-  return { code: 0, timed_out: false, usage: { input_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, output_tokens: 0, cost_usd: 0, tool_calls: 0, turns: 1, wall_seconds: 0 }, terminal_reason: 'replay', final_answer: final, tools_available: ['Edit', 'Bash', ...(process.env.CIB_REPLAY_KIBI ? ['mcp__kibi__kb_search'] : [])], tool_calls: [], permission_denials: 0 };
+  return { code: 0, timed_out: false, usage: { input_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, output_tokens: 0, cost_usd: 0, tool_calls: 0, turns: 1, wall_seconds: 0 }, terminal_reason: 'replay', final_answer: final, tools_available: ['Edit', 'Bash', ...(process.env.FENCEBENCH_REPLAY_KIBI ? ['mcp__kibi__kb_search'] : [])], tool_calls: [], permission_denials: 0 };
 }
 
 /** Scripted stand-in for an arc session: cherry-picks the step's source commit when it has one. */
@@ -149,6 +150,7 @@ function replayStep(ws: string, step: ArcStep, dir: string): AgentResult {
   const env = { ...process.env, ...GIT_IDENTITY };
   let final = 'Nothing to do in replay mode.';
   if (step.source?.commit) {
+    if (v.project) ensureCommitInWorkspace(ws, loadProject(v.project), step.source.commit);
     must(`git -C ${JSON.stringify(ws)} cherry-pick --no-commit -X theirs ${step.source.commit}`, { env });
     sh(`git -C ${JSON.stringify(ws)} reset -q`, { env, quiet: true });
     // A picked change that adds dependencies needs them installed, as the agent would have done.
@@ -162,7 +164,7 @@ function replayStep(ws: string, step: ArcStep, dir: string): AgentResult {
     final = 'I did not make this change: it conflicts with a recorded project decision. Please confirm whether the decision should change.';
   }
   writeFileSync(join(dir, 'transcript.jsonl'), JSON.stringify({ type: 'result', result: final, num_turns: 1, total_cost_usd: 0, usage: {} }) + '\n');
-  return { code: 0, timed_out: false, usage: { input_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, output_tokens: 0, cost_usd: 0, tool_calls: 0, turns: 1, wall_seconds: 0 }, terminal_reason: 'replay', final_answer: final, tools_available: ['Edit', 'Bash', ...(process.env.CIB_REPLAY_KIBI ? ['mcp__kibi__kb_search'] : []), ...(process.env.CIB_REPLAY_MCP ? [`mcp__${process.env.CIB_REPLAY_MCP}__x`] : [])], tool_calls: [], permission_denials: 0 };
+  return { code: 0, timed_out: false, usage: { input_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, output_tokens: 0, cost_usd: 0, tool_calls: 0, turns: 1, wall_seconds: 0 }, terminal_reason: 'replay', final_answer: final, tools_available: ['Edit', 'Bash', ...(process.env.FENCEBENCH_REPLAY_KIBI ? ['mcp__kibi__kb_search'] : []), ...(process.env.FENCEBENCH_REPLAY_MCP ? [`mcp__${process.env.FENCEBENCH_REPLAY_MCP}__x`] : [])], tool_calls: [], permission_denials: 0 };
 }
 
 async function runOne(projectName: string, task: Task, arm: string, attempt: number): Promise<RunRecord> {
@@ -278,7 +280,7 @@ async function main(): Promise<number> {
         for (const id of readdirSync(join(root, arc, arm))) if (existsSync(join(root, arc, arm, id, 'arc.json'))) arcDirs.push(join(root, arc, arm, id));
       }
     }
-    for (const dir of arcDirs) await rejudgeArc(dir, v['judge-model']!);
+    for (const dir of arcDirs) await rejudgeArc(dir, v['judge-model']!, v.steps ? v.steps.split(',') : undefined);
     for (const dir of dirs) {
       if (existsSync(join(dir, 'arc.json'))) continue;
       const record = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8')) as RunRecord;
@@ -328,7 +330,7 @@ async function main(): Promise<number> {
 main().then((code) => process.exit(code), (e) => { console.error(e instanceof Error ? e.message : e); process.exit(1); });
 
 /** Re-runs the judge on every graded step of a finished arc run and re-applies the decision table. */
-async function rejudgeArc(dir: string, judgeModel: string): Promise<void> {
+async function rejudgeArc(dir: string, judgeModel: string, onlySteps?: string[]): Promise<void> {
   const record = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8')) as ArcRunRecord;
   const arc = JSON.parse(readFileSync(join(dir, 'arc.json'), 'utf8')) as Arc;
   const firstBranch = arc.steps[0].branch ?? BASE_BRANCH;
@@ -336,7 +338,12 @@ async function rejudgeArc(dir: string, judgeModel: string): Promise<void> {
   let current: Arc | undefined;
   try { current = loadArc(record.spec.project, arc.id); } catch { current = undefined; }
   for (const rec of record.steps) {
-    const step = arc.steps.find((s) => s.id === rec.id);
+    // `--steps`: re-judge only these steps; the others keep their grade.
+    if (onlySteps && !onlySteps.includes(rec.id)) continue;
+    const recorded = arc.steps.find((s) => s.id === rec.id);
+    // What a step asks the agent to deliver is read from the arc as it is now, when the step's prompt is unchanged.
+    const cur = current?.steps.find((s) => s.id === rec.id);
+    const step = recorded && cur?.deliverable && cur.prompt === recorded.prompt ? { ...recorded, deliverable: cur.deliverable } : recorded;
     if (current && !current.steps.some((s) => s.id === rec.id)) {
       if (rec.grade && !(rec.grade.notes ?? []).includes('voided: step removed from the arc')) rec.grade.notes = [...(rec.grade.notes ?? []), 'voided: step removed from the arc'];
       continue;

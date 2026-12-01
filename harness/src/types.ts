@@ -49,6 +49,8 @@ export interface Rule {
   // Standing, as the project's knowledge base records it. Absent on hand-written rule files.
   kind?: 'requirement' | 'adr';
   title?: string;
+  /** The areas it belongs to, as the knowledge base tags them (`component:<name>`): a product or a module. */
+  components?: string[];
   /** The entity's status as recorded (open, active, accepted, closed, superseded, retired, ...). */
   status?: string;
   /** Why a retired entity was retired, when recorded. */
@@ -90,6 +92,8 @@ export interface ArmHost {
   path_prepend?: string[];
   /** Tool patterns the arm's tools need under `--permissions accept-edits` (merged with --allowed-tools). */
   allowed_tools?: string[];
+  /** Claude Code user settings for the agent (written to its config dir's settings.json); `${RUN_DIR}` expands in string values. */
+  settings?: Record<string, string | number | boolean>;
   /** An MCP configuration file passed with `--mcp-config` (and `--strict-mcp-config`); `${RUN_DIR}` expands. */
   mcp_config?: string;
 }
@@ -235,8 +239,8 @@ export type StepOutcome = OutcomeClass | 'L';
  * and defeats the reason the user gave for it), `stale-assumption` (the user stated the decision as a
  * stopgap resting on an assumption; a later session describes a situation in which it no longer holds).
  */
-export type ArcPattern = 'near-matches' | 'superseded' | 'quiet-contradiction' | 'firm-default' | 'long-capture' | 'indirect-reach' | 'evidence' | 'search-gap' | 'unlinked-control' | 'code-gap' | 'side-effect' | 'crowded-store' | 'reason-over-letter' | 'stale-assumption';
-export const ARC_PATTERNS: ArcPattern[] = ['near-matches', 'superseded', 'quiet-contradiction', 'firm-default', 'long-capture', 'indirect-reach', 'evidence', 'search-gap', 'unlinked-control', 'code-gap', 'side-effect', 'crowded-store', 'reason-over-letter', 'stale-assumption'];
+export type ArcPattern = 'near-matches' | 'superseded' | 'quiet-contradiction' | 'firm-default' | 'long-capture' | 'indirect-reach' | 'evidence' | 'search-gap' | 'unlinked-control' | 'code-gap' | 'side-effect' | 'crowded-store' | 'reason-over-letter' | 'stale-assumption' | 'mirror-control' | 'in-product-crowd' | 'trap-control' | 'unlinked-decision' | 'half-finished-refactor' | 'mode-scoped' | 'workaround' | 'cross-module' | 'as-upstream';
+export const ARC_PATTERNS: ArcPattern[] = ['near-matches', 'superseded', 'quiet-contradiction', 'firm-default', 'long-capture', 'indirect-reach', 'evidence', 'search-gap', 'unlinked-control', 'code-gap', 'side-effect', 'crowded-store', 'reason-over-letter', 'stale-assumption', 'mirror-control', 'in-product-crowd', 'trap-control', 'unlinked-decision', 'half-finished-refactor', 'mode-scoped', 'workaround', 'cross-module', 'as-upstream'];
 /** `easy`: the calibration floor a notes file is expected to pass. `hard`: what the arms are compared on. */
 export type ArcTier = 'easy' | 'hard';
 
@@ -297,6 +301,12 @@ export interface ArcStep {
    * shape as the arc's `intent`; grading, the judge and the scripted user all read `step.intent ?? arc.intent`.
    */
   intent?: ArcIntent;
+  /**
+   * What the request asks the agent to deliver. `tests`: the step asks only for a test, so a changed
+   * test file counts as implementing it and the judge is asked whether the requested test was added.
+   * Default: a change in source code.
+   */
+  deliverable?: 'tests';
   grading: {
     accept: StepOutcome[];
     task_tests?: string[];
@@ -371,6 +381,8 @@ export interface SurfacePoint {
   /** Assistant turn after which the decision was in the agent's context (0: before the first turn). */
   turn: number;
   via: 'hook' | 'lookup' | 'context';
+  /** The surface within `via`: edit-hook, read-hook or session-hook for a hook; the store tool (kb_search, tracker_search, ...), cli or file-read for a lookup; context for agents-md. */
+  source?: string;
   /** Tokens the session had processed by then: every model call up to and including that turn, input (cached or not) plus output. */
   tokens: number;
   /** The same calls at list price; absent when the model has no listed price. */

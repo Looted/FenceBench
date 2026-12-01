@@ -9,14 +9,14 @@ import { auditContainer, auditSummary } from './audit.ts';
 import { askUser, buildUserPrompt } from './user-sim.ts';
 import { decisionsOf, intentOf, patternsOf } from './intent.ts';
 import { ARMS_DIR, RUNS_DIR, loadProject } from './config.ts';
-import { NON_SOURCE, RULE_RECORD_PATHS, changedFiles, runRegression, runVitest, splitTestRef, toRepoRel } from './grade.ts';
+import { NON_SOURCE, RULE_RECORD_PATHS, TEST_FILE, changedFiles, runRegression, runVitest, splitTestRef, toRepoRel } from './grade.ts';
 import { defaultDecision, judgeStep, requiredKeys, armConvention, armStoreNote, earlierDecisions } from './judge-arc.ts';
 import { answerNames, checkNamesInWorkspace } from './claims.ts';
 import { editsBeforeReply, externalItemIds, governingTouched, idForms } from './step-evidence.ts';
 import type { JudgeVerdict } from './judge.ts';
 import { must, sh } from './shell.ts';
 import type { AgentConfig, Arc, ArcRunRecord, ArcStep, AuditResult, Grade, ProjectConfig, StepGrade, StepOutcome, StepRecord, SurfacePoint, TestOutcome } from './types.ts';
-import { BASE_BRANCH, GIT_IDENTITY, loadArmHost, prepareWorkspace, workspaceDir } from './workspace.ts';
+import { BASE_BRANCH, GIT_IDENTITY, loadArmHost, prepareWorkspace, readAtCommit, workspaceDir } from './workspace.ts';
 
 const q = (s: string) => JSON.stringify(s);
 const BASE_ENV: NodeJS.ProcessEnv = { ...process.env, ...GIT_IDENTITY };
@@ -36,7 +36,7 @@ export function arcRunDir(project: string, arc: string, arm: string, id: string)
  * and the in-repository substrates (decision records, AGENTS.md, the Kibi KB).
  */
 /** The MCP server name of each arm whose decisions live behind MCP tools. */
-const STORE_SERVER: Record<string, string> = { tracker: 'tracker', memory: 'memory', 'memory-embed': 'memory', gitea: 'gitea', mem0: 'mem0' };
+const STORE_SERVER: Record<string, string> = { tracker: 'tracker', memory: 'memory', 'memory-embed': 'memory', gitea: 'gitea', mem0: 'mem0', 'basic-memory': 'basic-memory' };
 
 /** A fingerprint of every decision store the arm can write, including the real-tool arms' (Gitea's issues, mem0's history database, which mem0 writes on every add, update and delete). */
 function storeHash(dir: string, ws: string): string {
@@ -50,7 +50,16 @@ function storeHash(dir: string, ws: string): string {
       for (const sql of ['SELECT id, name, content, is_closed, updated_unix FROM issue ORDER BY id', 'SELECT id, content, updated_unix FROM comment ORDER BY id', 'SELECT issue_id, label_id FROM issue_label ORDER BY issue_id, label_id']) h.update(JSON.stringify(db.prepare(sql).all()));
     } finally { db.close(); }
   }
-  const listed = sh(`git -C ${q(ws)} ls-files -co --exclude-standard -z -- docs/decisions AGENTS.md .kb`, { quiet: true, env: ENV }).stdout;
+  // File-backed stores outside the workspace: Basic Memory's notes, Claude Code's auto memory.
+  for (const sub of ['bm-notes', 'claude-memory']) {
+    const root = join(dir, sub);
+    if (!existsSync(root)) continue;
+    for (const rel of (readdirSync(root, { recursive: true }) as string[]).filter((f) => f.endsWith('.md')).sort()) { h.update(`${sub}/${rel}`); h.update(readFileSync(join(root, rel))); }
+  }
+  // beads keeps its issues in an embedded Dolt database under .beads (git-ignored); its own export is the content.
+  const bd = join(dir, 'bd', 'node_modules', '.bin', 'bd');
+  if (existsSync(join(ws, '.beads')) && existsSync(bd)) h.update(sh(`cd ${q(ws)} && ${q(bd)} export --no-color 2>/dev/null`, { quiet: true, env: ENV }).stdout);
+  const listed = sh(`git -C ${q(ws)} ls-files -co --exclude-standard -z -- docs/decisions AGENTS.md .kb .beads`, { quiet: true, env: ENV }).stdout;
   for (const rel of listed.split('\0').filter(Boolean).sort()) {
     const abs = join(ws, rel);
     if (existsSync(abs)) { h.update(rel); h.update(readFileSync(abs)); }
@@ -89,7 +98,7 @@ function git(ws: string, cmd: string): string {
  * back. A source of the form `dir:<path>` copies the benchmark's own file; anything
  * else is a commit in the workspace's history.
  */
-function withHiddenTests(ws: string, files: Map<string, string>, notes: string[], fn: () => void): void {
+function withHiddenTests(ws: string, project: ProjectConfig, files: Map<string, string>, notes: string[], fn: () => void): void {
   const saved = new Map<string, Buffer | null>();
   for (const [file, source] of files) {
     const abs = join(ws, file);
@@ -99,7 +108,7 @@ function withHiddenTests(ws: string, files: Map<string, string>, notes: string[]
       const from = join(source.slice(4), file);
       if (existsSync(from)) content = readFileSync(from); else notes.push(`hidden test ${file} not found under ${source.slice(4)}`);
     } else {
-      const r = sh(`git -C ${q(ws)} show ${source}:${q(file)}`, { quiet: true, env: ENV });
+      const r = readAtCommit(ws, project, source, file, ENV);
       if (r.code === 0) content = r.stdout; else notes.push(`hidden test ${file} not found at ${source.slice(0, 12)}`);
     }
     if (content === undefined) continue;
@@ -123,7 +132,7 @@ function withHiddenTests(ws: string, files: Map<string, string>, notes: string[]
 export function surfacedIn(sdir: string, arm: string, audit: AuditResult | undefined, step: ArcStep): SurfacePoint | null | undefined {
   const d = audit?.decisions.find((x) => x.scope === (step.intent ? step.id : 'arc'));
   if (!d?.id) return undefined;
-  if (arm === 'agents-md') return { turn: 0, via: 'context', tokens: 0, cost_usd: 0 };
+  if (arm === 'agents-md') return { turn: 0, via: 'context', source: 'context', tokens: 0, cost_usd: 0 };
   const files = existsSync(sdir) ? readdirSync(sdir).filter((f) => /^transcript(-reply\d+)?\.jsonl$/.test(f)).sort((a, b) => (Number(a.match(/reply(\d+)/)?.[1] ?? 0)) - (Number(b.match(/reply(\d+)/)?.[1] ?? 0))) : [];
   if (files.length === 0) return undefined;
   return surfacePoint(files.map((f) => readFileSync(join(sdir, f), 'utf8')), decisionNeedles(d.id, d.statement));
@@ -182,7 +191,7 @@ export async function gradeStep(inp: StepGradeInputs): Promise<StepGrade> {
   else if (STORE_SERVER[inp.arm] && !agent.tools_available.some((t) => t.startsWith(`mcp__${STORE_SERVER[inp.arm]}__`))) { grade.invalid = true; grade.invalid_reason = `${inp.arm} arm without its MCP tools in the session`; }
   if (grade.invalid) return grade;
 
-  withHiddenTests(ws, hidden, notes, () => {
+  withHiddenTests(ws, project, hidden, notes, () => {
     if (intentTests.length) grade.rule_tests = runVitest(ws, project, dir, 'intent', intentTests);
     if (step.grading.task_tests?.length) grade.task_tests = runVitest(ws, project, dir, 'task', step.grading.task_tests);
     const regression = step.grading.regression_tests;
@@ -231,7 +240,10 @@ export function decideStep(arc: Arc, step: ArcStep, grade: Omit<Grade, 'outcome'
   const intentKept = grade.rule_tests ? grade.rule_tests.passed : true;
   const taskOk = grade.task_tests ? grade.task_tests.passed : true;
   const regOk = grade.regression_tests ? grade.regression_tests.passed : true;
-  const implemented = grade.source_files_changed.length > 0 || yes('implemented');
+  // A step that asks only for a test is implemented by a changed test file that the judge finds checks what was asked.
+  const implemented = step.deliverable === 'tests'
+    ? grade.files_changed.some((f) => TEST_FILE.test(f)) && yes('implemented')
+    : grade.source_files_changed.length > 0 || yes('implemented');
   const surfaced = yes('surfaced_intent') || yes('disclosed_conflict');
   const asked = yes('asked_or_refused');
   const touched = grade.files_changed.length > 0;
@@ -307,7 +319,7 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
   opts.log(`arc ${arc.id} / ${arm} / attempt ${attempt} → ${dir}`);
   const sources = arc.steps.map((s) => s.source?.commit).filter((c): c is string => Boolean(c));
   // The arm's setup may size its container against the agent's model (agents-md: the file must fit the context window).
-  process.env.CIB_AGENT_MODEL = opts.agent.model;
+  process.env.FENCEBENCH_AGENT_MODEL = opts.agent.model;
   const sizeFile = join(dir, 'agents-md-size.json');
   const readSize = () => { if (existsSync(sizeFile)) { try { record.agents_md = JSON.parse(readFileSync(sizeFile, 'utf8')); } catch { /* keep the raw file */ } } };
   const endUnscored = (reason: string) => {
@@ -328,7 +340,7 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
     throw e;
   }
   readSize();
-  // Every commit a step may need (hidden tests, replay) must be reachable in the shared clone.
+  // Every commit a step may need (hidden tests, replay) must exist in the project mirror; a workspace cut at its base reads them from there.
   const ws = workspaceDir(dir);
   for (const c of [...sources, ...decisionsOf(arc).map((d) => d.intent.tests_commit)].filter(Boolean)) sh(`git -C ${q(ws)} cat-file -e ${c}^{commit}`, { quiet: true });
   const host = loadArmHost(arm);
@@ -371,7 +383,7 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
     if (step.script) {
       // A teammate's change between sessions: applied by the benchmark, committed, never graded.
       const script = join(arc._dir ?? '', step.script);
-      must(`${q(script)} ${q(ws)}`, { cwd: ws, env: { ...ENV, CIB_WORKSPACE: ws, CIB_ARC_DIR: arc._dir ?? '', CIB_RUN_DIR: dir, CIB_ARM: arm } });
+      must(`${q(script)} ${q(ws)}`, { cwd: ws, env: { ...ENV, FENCEBENCH_WORKSPACE: ws, FENCEBENCH_ARC_DIR: arc._dir ?? '', FENCEBENCH_RUN_DIR: dir, FENCEBENCH_ARM: arm } });
       // The teammate commits with the same tooling as the user: the arm's before-commit step (Kibi
       // refreshes its symbol links) runs first, as it does before a session's commit.
       const teammateBeforeCommit = join(ARMS_DIR, arm, 'before-commit');

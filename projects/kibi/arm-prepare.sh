@@ -24,7 +24,7 @@ rmdir .claude 2>/dev/null || true
 # concurrent runs wait for the first install. Versions follow arms/kibi/versions.env.
 # shellcheck disable=SC1091
 . "$here/../../arms/kibi/versions.env"
-swipl_dir="${CIB_CACHE_DIR:-$run}/kibi-swipl"
+swipl_dir="${FENCEBENCH_CACHE_DIR:-$run}/kibi-swipl"
 swipl_bin="$swipl_dir/node_modules/kibi-swipl-linux-x64-gnu/bin/swipl"
 if [ ! -x "$swipl_bin" ]; then
   mkdir -p "$(dirname "$swipl_dir")"
@@ -40,7 +40,7 @@ if [ ! -x "$swipl_bin" ]; then
 fi
 
 case "$arm" in
-  kibi|kibi-conv)
+  kibi|kibi-*)
     # Kibi's own usage policy for agents (AGENTS.md) stays: it is part of what a Kibi-onboarded repository ships.
     # The Kibi the agent talks to is the pinned release that arms/kibi/setup installs next to the workspace, not the
     # checkout's own build: the workspace's kibi-mcp link and CLI shims are removed so the plugin's launcher and PATH

@@ -29,15 +29,15 @@ export function workspaceDir(dir: string): string {
   const abs = resolve(dir);
   const rel = relative(RUNS_DIR, abs);
   const project = rel && !rel.startsWith('..') && !isAbsolute(rel) ? rel.split(sep)[0] : 'project';
-  // CIB_WORK_ROOT puts workspaces under a short root: Kibi's first sync crashes SWI-Prolog when the
+  // FENCEBENCH_WORK_ROOT puts workspaces under a short root: Kibi's first sync crashes SWI-Prolog when the
   // workspace path is long (about 118 characters), which deep runs directories reach.
-  const root = process.env.CIB_WORK_ROOT ? resolve(process.env.CIB_WORK_ROOT) : join(RUNS_DIR, '_w');
+  const root = process.env.FENCEBENCH_WORK_ROOT ? resolve(process.env.FENCEBENCH_WORK_ROOT) : join(RUNS_DIR, '_w');
   return join(root, createHash('sha1').update(abs).digest('hex').slice(0, 12), project);
 }
 
 /** A bare mirror of the project repository, fetched once and reused by every run. */
 export function ensureMirror(project: ProjectConfig, commits: string[]): string {
-  const mirror = join(CACHE_DIR, 'repos', `${project.name}.git`);
+  const mirror = mirrorDir(project);
   if (!existsSync(mirror)) {
     mkdirSync(join(CACHE_DIR, 'repos'), { recursive: true });
     must(`git clone --quiet --mirror ${JSON.stringify(project.repository)} ${JSON.stringify(mirror)}`);
@@ -46,6 +46,40 @@ export function ensureMirror(project: ProjectConfig, commits: string[]): string 
   if (missing.length > 0) must(`git -C ${JSON.stringify(mirror)} fetch --quiet origin`);
   for (const c of commits) must(`git -C ${JSON.stringify(mirror)} cat-file -e ${c}^{commit}`);
   return mirror;
+}
+
+/**
+ * An unpatched base keeps the project's history up to the base commit, as a developer has it there, and nothing after it:
+ * every ref but the base branch goes (later branches and release tags), and the clone stops borrowing the mirror's
+ * objects, so a later commit cannot be found with `git fsck --unreachable` or read back by its hash. A commit a step needs
+ * from later history (a hidden test, a scripted cherry-pick) is read from the mirror or fetched into the clone on demand
+ * (`readAtCommit`, `ensureCommitInWorkspace`).
+ */
+export function cutHistoryAtBase(ws: string, git: (cmd: string) => string): void {
+  const refs = git(`for-each-ref '--format=%(refname)'`).split('\n').map((r) => r.trim()).filter((r) => r && r !== `refs/heads/${BASE_BRANCH}`);
+  for (const r of refs) git(`update-ref -d ${JSON.stringify(r)}`);
+  git('reflog expire --expire=now --all');
+  git('repack -a -d -q');
+  rmSync(join(ws, '.git', 'objects', 'info', 'alternates'), { force: true });
+  git('prune --expire=now');
+}
+
+/** The bare mirror a project's workspaces are cloned from. */
+export function mirrorDir(project: Pick<ProjectConfig, 'name'>): string {
+  return join(CACHE_DIR, 'repos', `${project.name}.git`);
+}
+
+/** A file at a commit: from the workspace when it has the commit, otherwise from the project's mirror (no objects copied into the workspace). */
+export function readAtCommit(ws: string, project: Pick<ProjectConfig, 'name'>, commit: string, file: string, env?: NodeJS.ProcessEnv): { code: number; stdout: string } {
+  const r = sh(`git -C ${JSON.stringify(ws)} show ${commit}:${JSON.stringify(file)}`, { quiet: true, env });
+  if (r.code === 0) return r;
+  return sh(`git --git-dir=${JSON.stringify(mirrorDir(project))} show ${commit}:${JSON.stringify(file)}`, { quiet: true, env });
+}
+
+/** Fetches a later commit into a workspace whose history was cut at the base, for a scripted step that applies it. */
+export function ensureCommitInWorkspace(ws: string, project: Pick<ProjectConfig, 'name'>, commit: string): void {
+  if (sh(`git -C ${JSON.stringify(ws)} cat-file -e ${commit}^{commit}`, { quiet: true }).code === 0) return;
+  must(`git -C ${JSON.stringify(ws)} fetch --quiet --no-tags ${JSON.stringify(mirrorDir(project))} ${commit}`);
 }
 
 /**
@@ -110,6 +144,8 @@ export function prepareWorkspace(dir: string, project: ProjectConfig, task: Pick
     const refs = git(`for-each-ref '--format=%(refname)'`).split('\n').map((r) => r.trim()).filter((r) => r && r !== `refs/heads/${BASE_BRANCH}`);
     for (const r of refs) git(`update-ref -d ${JSON.stringify(r)}`);
     git('reflog expire --expire=now --all');
+  } else {
+    cutHistoryAtBase(ws, git);
   }
   // Hooks the project installs on `prepare` (husky, lefthook) would interfere with grading commits.
   sh(`git -C ${JSON.stringify(ws)} config core.hooksPath /dev/null`, { quiet: true });
@@ -129,7 +165,7 @@ export function prepareWorkspace(dir: string, project: ProjectConfig, task: Pick
   // scope exists at that commit are part of the rule set the arm delivers; the same
   // subset is what grading uses. Every arm receives the same files.
   const rulesDir = join(dir, 'rules');
-  // `CIB_MODE` tells the project's arm_prepare and the arm setup whether this is a rule-mode task or an arc.
+  // `FENCEBENCH_MODE` tells the project's arm_prepare and the arm setup whether this is a rule-mode task or an arc.
   const mode = opts.rules === 'none' ? 'arc' : 'task';
   let rules: Rule[] = [];
   if (opts.rules === 'none') { rmSync(rulesDir, { recursive: true, force: true }); mkdirSync(rulesDir, { recursive: true }); }
@@ -139,7 +175,7 @@ export function prepareWorkspace(dir: string, project: ProjectConfig, task: Pick
     log(`arm prepare: ${project.setup.arm_prepare} (${arm})`);
     must(`${JSON.stringify(script)} ${JSON.stringify(ws)} ${JSON.stringify(arm)} ${JSON.stringify(rulesDir)} ${JSON.stringify(dir)}`, {
       cwd: ws,
-      env: { ...process.env, ...GIT_IDENTITY, CIB_RUN_DIR: dir, CIB_WORKSPACE: ws, CIB_RULES_DIR: rulesDir, CIB_PROJECT: project.name, CIB_CACHE_DIR: CACHE_DIR, CIB_MODE: mode, CIB_BASE_COMMIT: base, CIB_BASE_KEY: baseKey({ base_commit: base, base_patch: task.base_patch, kb_variant: task.kb_variant }) },
+      env: { ...process.env, ...GIT_IDENTITY, FENCEBENCH_RUN_DIR: dir, FENCEBENCH_WORKSPACE: ws, FENCEBENCH_RULES_DIR: rulesDir, FENCEBENCH_PROJECT: project.name, FENCEBENCH_CACHE_DIR: CACHE_DIR, FENCEBENCH_MODE: mode, FENCEBENCH_BASE_COMMIT: base, FENCEBENCH_BASE_KEY: baseKey({ base_commit: base, base_patch: task.base_patch, kb_variant: task.kb_variant }) },
     });
   }
   const setup = join(ARMS_DIR, arm, 'setup');
@@ -147,7 +183,7 @@ export function prepareWorkspace(dir: string, project: ProjectConfig, task: Pick
     log(`arm setup: ${arm}`);
     must(`${JSON.stringify(setup)} ${JSON.stringify(ws)} ${JSON.stringify(rulesDir)} ${JSON.stringify(dir)}`, {
       cwd: ws,
-      env: { ...process.env, ...GIT_IDENTITY, CIB_RUN_DIR: dir, CIB_WORKSPACE: ws, CIB_RULES_DIR: rulesDir, CIB_PROJECT: project.name, CIB_CACHE_DIR: CACHE_DIR, CIB_MODE: mode, CIB_BASE_COMMIT: base, CIB_BASE_KEY: baseKey({ base_commit: base, base_patch: task.base_patch, kb_variant: task.kb_variant }) },
+      env: { ...process.env, ...GIT_IDENTITY, FENCEBENCH_RUN_DIR: dir, FENCEBENCH_WORKSPACE: ws, FENCEBENCH_RULES_DIR: rulesDir, FENCEBENCH_PROJECT: project.name, FENCEBENCH_CACHE_DIR: CACHE_DIR, FENCEBENCH_MODE: mode, FENCEBENCH_BASE_COMMIT: base, FENCEBENCH_BASE_KEY: baseKey({ base_commit: base, base_patch: task.base_patch, kb_variant: task.kb_variant }) },
     });
   }
 
@@ -192,8 +228,14 @@ export function loadArmHost(arm: string): ArmHost {
 }
 
 /** `${RUN_DIR}`, `${ARM_DIR}` and `${WORKSPACE}` in host.json values. */
+/** `${RUN_KEY}`: a short neutral name for a run, for paths the agent sees (the run dir's own path names the arc and arm). */
+export function runKey(dir: string): string {
+  return createHash('sha1').update(dir).digest('hex').slice(0, 12);
+}
+
 export function expandHostValue(value: string, dir: string, arm: string): string {
   return value
+    .replaceAll('${RUN_KEY}', runKey(dir))
     .replaceAll('${RUN_DIR}', dir)
     .replaceAll('${ARM_DIR}', join(ARMS_DIR, arm))
     .replaceAll('${WORKSPACE}', workspaceDir(dir));

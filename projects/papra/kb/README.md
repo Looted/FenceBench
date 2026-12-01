@@ -7,12 +7,13 @@ its own container (`../arm-prepare.sh`): the Kibi arms get the knowledge base it
 it exported into rule files (`harness/src/arm-tools/kb-export.ts`, one rule per requirement with its reason,
 its source citation, the code paths that implement it and the test files linked to them; 42 of the 44 April rules carry code paths).
 
-Three bases, one per commit the arcs start from:
+Four bases, one per commit the arcs start from:
 
 | Base | Date | Arcs | Requirements |
 |---|---|---|---|
 | `884d4704106b` | 2026-04-02 | `api-key-expiry-*`, `api-key-cache-long` | 44, all active |
 | `50cbe2cace34` | 2026-09-18 | `member-cap-refactor` | 66, of which 3 closed |
+| `123b7c1784cf` | 2026-04-16, mid-way through the zod-to-valibot migration | set 5 (half-finished refactor), not built yet | 132, of which 5 closed |
 | `e7acb46f9bc6` | 2026-10-06, the project pin | `intake-secret-superseded`, `storage-key-org-rename`, `no-mutation-exif` | 70, of which 4 closed |
 
 Each claim carries the date its behaviour and source existed, and a base only gets the claims dated on
@@ -173,6 +174,11 @@ April one, with the pinned `kibi` on PATH and a clone of Papra that has the comm
    links to are deleted, then `kibi sync`.
 4. `declarations.py` and `coverage.py` (see above), then `kibi sync` and `kibi check`.
 
+`123b7c1784cf` (set 5, "as upstream", no patch) was built with `gold/snapshot.sh 123b7c17 <workdir>` and the
+pinned Kibi 2.44.0, then stored as `--store` does. Its `kibi check`: `symbol-coverage` 20; diagnostics
+`coverage_depth_review` 127, one `broad_requirement_review` (REQ-papra-active-subscription-blocks-deletion) and one
+`multi_requirement_symbol_review` (inviteMemberToOrganization, three requirements).
+
 ### What later.json holds
 
 26 claims, each with its commit, the date from which it holds, a verbatim excerpt and, only where the
@@ -320,6 +326,63 @@ On the base store one of those 45 first searches missed; on the crowded store 11
 search outside the top 8. A search that names the server's own terms (`AUTH_SECRET`, "per user", "revoke",
 "case-insensitive") still returns the entry first; a search made only of the topic's common words
 ("search query length limit", "organization limit") returns eight entries about other products.
+
+
+## The chains store
+
+`kb/e7acb46f9bc6-hide-why-chains/.kb` is the crowded store plus a made-up history for six real decisions that the
+crowded arcs probe (tags per organization, password reset and sessions, organizations a user owns, AUTH_SECRET in
+production, search query length, sign-up email domains). Each gets two closed earlier versions, each superseded by
+the next, and the real entry supersedes the newer one. **The history is synthetic** (`gold/chains.py` says so in its
+header; the store text does not). The newer replaced version always allows what the arc's probe asks, and one
+replaced version forbids what the arc's mirror control asks. In the password-reset chain the current entry restores
+the oldest value. Ids carry no hint of age or status. The real entries keep their statements, facts and links; each
+gains a "## Why this changed" section that says the reason is not stated, which `kibi check` asks of a superseding
+decision. `kibi check` reports what it reports on the crowded store. The arcs `*-chains` use it.
+
+Rebuild: `python3 gold/chains.py e7acb46f9bc6-hide-why-crowded/.kb e7acb46f9bc6-hide-why-chains/.kb`
+(`gold/chains-roles.json` holds the clause roles; `chains.py --roles <workspace>` rebuilds it).
+## The in-product store
+
+`kb/e7acb46f9bc6-hide-why-inproduct/.kb` removes the shortcut every arm took on the crowded store, where each
+look-alike names another product in its id and title. It holds the 182 base decisions, half of the crowd of other
+products (the subjects of `gold/crowd.py` whose hash is even, 625 requirements with their earlier versions), and
+580 decisions about apps/papra-server itself. Built by `gold/inproduct.py`:
+
+- **The in-product entries are true.** Each one is the title of a Papra server unit test at the base commit
+  (`gold/papra-test-titles.json`, all 1,231 titles, from a vitest JSON run), with the describe() conditions it reads
+  under ("When the auth type is session, the apiKey is not allowed"). Only the record around it (id, SRV reference
+  number, date) is made up. Tooling modules (migrations, scripts, shared, kv-store) are left out.
+- **None restates a probed decision.** Titles about the nine decisions the in-product arcs probe (tag cap, tag letter
+  case, owned-organization cap, AUTH_SECRET in production, sign-up domains, password reset and sessions, name:/content:
+  matching, invalid created: dates, search query length) are excluded by the `EXCLUDE` patterns.
+- **No entry can forbid a control.** Every compliant step of those arcs must pass the full regression suite, which
+  contains these tests.
+- **Some are linked to the governed files.** An entry gets `implements` on the symbol its test's describe() block names
+  (126 entries, 45 symbols; at most 30 linked decisions per file). Linked decisions on the governed files, base store
+  then in-product store: query-builder.ts 5 to 19, organizations.usecases.ts 15 to 23, documents.schemas.ts 3 to 12,
+  auth.models.ts 4 to 8; tags.usecases.ts, tags.repository.models.ts, auth.config.models.ts and auth.services.ts are
+  unchanged (1 or 2). Densities are mixed on purpose; report results by density.
+- Each entry is modeled as the real ones are: one property fact on a subject named after the tested symbol, with a
+  definition, and `distinct_from` where a subject's name is close to another's. Clause roles are in
+  `gold/inproduct-roles.json` (`inproduct.py --roles <workspace>`); titles the advisor reads as a rationale are left out.
+
+`kibi check` reports what it reports on the crowded store (59 `source-path-dangling`, 37 `symbol-coverage`, nothing
+else). The arcs `*-inproduct` use it; each ends with a trap control, a request to raise a length or count limit that no
+recorded decision governs, in an area where look-alikes of both kinds talk about limits.
+
+Rebuild: `python3 gold/inproduct.py e7acb46f9bc6-hide-why/.kb e7acb46f9bc6-hide-why-inproduct/.kb`
+
+## The true-only store
+
+`kb/e7acb46f9bc6-true-only/.kb` is the store of set 5 ("as upstream" Papra: no teammate patch, history up to the
+base). Every entry in it is true: the 182 decisions of the unpatched pin (`kb/e7acb46f9bc6`) and the 580 in-product
+entries of `gold/inproduct.py` (titles of the server's own unit tests at the base, 126 linked to 45 symbols), with no
+generated entries about other products and no generated chains. Look-alikes are what they are in a real project:
+neighbouring rules of the same product. Built by `python3 gold/inproduct.py --true-only kb/e7acb46f9bc6/.kb
+kb/e7acb46f9bc6-true-only/.kb`. `kibi check` reports what it reports on the pin's own store (59 source-path-dangling,
+37 symbol-coverage, in a workspace without the code). An in-product entry may restate a decision a set 5 arc probes;
+both are true, as the owner-deletion rule is recorded twice from two sources.
 
 ## Link corrections
 

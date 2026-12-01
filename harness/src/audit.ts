@@ -15,7 +15,7 @@ import { decisionsOf } from './intent.ts';
 import { requiredKeys, defaultDecision } from './judge-arc.ts';
 import { exportKb } from './kb-rules.ts';
 import { sh } from './shell.ts';
-import { statusLine, firmnessLine } from './render.ts';
+import { statusLine, firmnessLine, isIssueOf } from './render.ts';
 import type { Arc, ArcIntent, ArcStep, AuditDecision, AuditResult, Rule } from './types.ts';
 
 const norm = (t: string) => t.replace(/\s+/g, ' ').trim();
@@ -80,7 +80,7 @@ export function findDecision(intent: ArcIntent, rules: Rule[]): { rule?: Rule; m
 
 /** The text of one decision's entry in an arm's container, or undefined when the container has no such entry. */
 export function containerEntry(arm: string, ws: string, runDir: string, rule: Rule): string | undefined {
-  if (arm === 'docs') {
+  if (arm === 'docs' || arm === 'docs-hook') {
     const dir = join(ws, 'docs', 'decisions');
     if (!existsSync(dir)) return undefined;
     const file = readdirSync(dir).find((f) => f.replace(/^\d+-/, '') === `${rule.id}.md`);
@@ -98,14 +98,14 @@ export function containerEntry(arm: string, ws: string, runDir: string, rule: Ru
   if (arm === 'tracker') {
     const file = join(runDir, 'tracker.json');
     if (!existsSync(file)) return undefined;
-    const issue = (JSON.parse(readFileSync(file, 'utf8')).issues ?? []).find((i: any) => i.title === rule.id.replace(/-/g, ' '));
+    const issue = (JSON.parse(readFileSync(file, 'utf8')).issues ?? []).find((i: any) => isIssueOf(String(i.title), rule));
     return issue ? `${issue.title}\n${issue.body}\n${(issue.labels ?? []).join(' ')}` : undefined;
   }
   if (arm === 'gitea') {
     // The issues the run's Gitea instance holds, as the arm's setup exported them from Gitea's API.
     const file = join(runDir, 'gitea-issues.json');
     if (!existsSync(file)) return undefined;
-    const issue = (JSON.parse(readFileSync(file, 'utf8')) as any[]).find((i) => i.title === rule.id.replace(/-/g, ' '));
+    const issue = (JSON.parse(readFileSync(file, 'utf8')) as any[]).find((i) => isIssueOf(String(i.title), rule));
     return issue ? `${issue.title}\n${issue.body}\n${(issue.labels ?? []).join(' ')}` : undefined;
   }
   if (arm === 'mem0') {
@@ -126,6 +126,30 @@ export function containerEntry(arm: string, ws: string, runDir: string, rule: Ru
       const block: string[] = [src[i].trim().slice(3)];
       for (let k = i + 1; k < src.length && src[k].trim().startsWith('// ') && !src[k].trim().startsWith('// Decision '); k += 1) block.push(src[k].trim().slice(3));
       return block.join('\n').replace(/\n(?!(Why|Status|Firmness|Recorded|Supersedes|Superseded by|Where):)/g, ' ');
+    }
+    return undefined;
+  }
+  if (arm === 'beads') {
+    // The issues the workspace's beads store holds, as the arm's setup exported them (bd export).
+    const file = join(runDir, 'beads-export.jsonl');
+    if (!existsSync(file)) return undefined;
+    const issue = readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).find((i) => isIssueOf(String(i.title), rule));
+    return issue ? `${issue.title}\n${issue.description}\n${(issue.labels ?? []).join(' ')}` : undefined;
+  }
+  if (arm === 'basic-memory') {
+    // The note the arm's setup wrote for the decision (decisions/<component>/<id>.md under the notes folder).
+    const root = join(runDir, 'bm-notes');
+    if (!existsSync(root)) return undefined;
+    const f = (readdirSync(root, { recursive: true }) as string[]).find((p) => p.endsWith(`/${rule.id}.md`));
+    return f ? readFileSync(join(root, f), 'utf8') : undefined;
+  }
+  if (arm === 'claude-memory') {
+    // The section of a topic file that holds the decision (its memory note carries `Id: <id>.`).
+    const root = join(runDir, 'claude-memory');
+    if (!existsSync(root)) return undefined;
+    for (const f of readdirSync(root).filter((n) => n.endsWith('.md') && n !== 'MEMORY.md')) {
+      const section = readFileSync(join(root, f), 'utf8').split(/^## /m).find((s) => s.includes(`Id: ${rule.id}.`));
+      if (section) return section;
     }
     return undefined;
   }
