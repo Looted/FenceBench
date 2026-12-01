@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Arm `comments-home`: one comment block per decision, where a careful author would put it, computed from the
+# decision's text, its source citation and the repository's history only (never the knowledge base's code links).
+# See harness/src/arm-tools/render-comments-home.ts for the rule. Arguments: <workspace> <rulesDir> <runDir>
+set -euo pipefail
+ws="$1"; rules="$2"; run="$3"
+if [ -n "$(ls -A "$rules" 2>/dev/null)" ]; then
+  here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  node "$here/../../harness/src/arm-tools/render-comments-home.ts" "$ws" "$rules" "$run/comments-report.json"
+fi

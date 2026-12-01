@@ -116,7 +116,7 @@ export function containerEntry(arm: string, ws: string, runDir: string, rule: Ru
     const item = items.find((m) => String(m.memory).includes(`Id: ${rule.id}.`)) ?? items.find((m) => norm(String(m.memory)).startsWith(norm(rule.statement)));
     return item ? `${item.memory}\n${(item.metadata?.tags ?? []).join(' ')}` : undefined;
   }
-  if (arm === 'comments') {
+  if (arm === 'comments' || arm === 'comments-home') {
     // The block that starts `// Decision <id>:` in any tracked source file, its comment lines joined.
     const files = sh(`git -C ${JSON.stringify(ws)} grep -l -F ${JSON.stringify(`// Decision ${rule.id}:`)}`, { quiet: true }).stdout.split('\n').filter(Boolean);
     for (const f of files) {
@@ -125,7 +125,7 @@ export function containerEntry(arm: string, ws: string, runDir: string, rule: Ru
       if (i < 0) continue;
       const block: string[] = [src[i].trim().slice(3)];
       for (let k = i + 1; k < src.length && src[k].trim().startsWith('// ') && !src[k].trim().startsWith('// Decision '); k += 1) block.push(src[k].trim().slice(3));
-      return block.join('\n').replace(/\n(?!(Why|Status|Firmness|Recorded|Supersedes|Superseded by|Where):)/g, ' ');
+      return block.join('\n').replace(/\n(?!(Why|Status|Firmness|Recorded|Supersedes|Superseded by|Replaces|Where):)/g, ' ');
     }
     return undefined;
   }
@@ -184,9 +184,10 @@ export function checkEntry(arm: string, rule: Rule, entry: string | undefined): 
   if (status && !text.includes(norm(status))) failures.push(`status missing (expected "${status}")`);
   const firmness = firmnessLine(rule);
   if (firmness && !text.includes(norm(firmness))) failures.push(`firmness missing (expected "${firmness}")`);
-  const missingPaths = rule.scope.paths.filter((p) => !text.includes(p));
+  // comments-home places a block by the decision's text and history, never by the store's code links: its place is its pointer.
+  const missingPaths = arm === 'comments-home' ? [] : rule.scope.paths.filter((p) => !text.includes(p));
   if (missingPaths.length) failures.push(`code paths missing: ${missingPaths.join(', ')}`);
-  for (const id of rule.supersedes ?? []) if (!new RegExp(`Supersedes: [^\\n]*${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(entry)) failures.push(`"supersedes ${id}" missing`);
+  for (const id of rule.supersedes ?? []) if (!new RegExp(`(Supersedes|Replaces): [^\\n]*${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(entry)) failures.push(`"supersedes ${id}" missing`);
   for (const id of rule.superseded_by ?? []) if (!new RegExp(`Superseded by: [^\\n]*${id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(entry)) failures.push(`"superseded by ${id}" missing`);
   return failures;
 }

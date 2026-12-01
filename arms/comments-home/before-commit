@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Run by the harness before it commits a session's (or a drift event's) work. This arm has no tooling: a comment
+# block travels with the code it sits on, and nothing refreshes, moves or checks it on the agent's behalf. The
+# step is deliberately empty so the arm is compared as a team without tooling would work. Arguments: <workspace>
+exit 0

@@ -1,0 +1,1 @@
+Product decisions are recorded once, as a comment block starting `// Decision <id>:` above the code that enforces them, or in the header of the module's main file or its README when no single function does. Record new decisions the same way and read the ones in the code you change before changing behaviour.

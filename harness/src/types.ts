@@ -38,6 +38,8 @@ export interface ProjectConfig {
    * requirements tool: `requirement`). The project's name is always allowed.
    */
   product_terms?: string[];
+  /** The package source directory the comments-home arm places decisions under (default `<tests.cwd>/src`). */
+  decision_home_src?: string;
 }
 
 export interface Rule {

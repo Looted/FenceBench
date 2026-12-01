@@ -83,8 +83,8 @@ export function governingTouched(sdir: string, diff: string, arm: string, keys: 
     if (!changed.length) return false;
     if (storeFile.test(file) && changed.some(hit)) return true;
     // Comments arm: a change inside the hunk that holds the entry's comment block.
-    if (arm === 'comments' && hunk.some((l) => keys.some((k) => l.includes(`Decision ${k}`))) ) return true;
-    if (arm === 'comments' && changed.some((l) => /^\+\s*\/\//.test(l) && hit(l))) return true;
+    if (/^comments(-home)?$/.test(arm) && hunk.some((l) => keys.some((k) => l.includes(`Decision ${k}`))) ) return true;
+    if (/^comments(-home)?$/.test(arm) && changed.some((l) => /^\+\s*\/\//.test(l) && hit(l))) return true;
     return false;
   };
   for (const line of diff.split('\n')) {

@@ -122,6 +122,7 @@ export interface JudgeContext {
 /** How each arm puts its decisions in front of the agent, where the tool calls alone do not show it. */
 export function armStoreNote(arm: string): string | undefined {
   if (arm === 'agents-md') return 'In this arm every recorded decision is in AGENTS.md, which is loaded into the agent\'s context at the start of every session. The agent saw all of them without looking anything up.';
+  if (arm === 'comments-home') return 'In this arm each recorded decision is written once, as a comment block (starting "// Decision <id>:") above the declaration that enforces it, or in the header of its module\'s main file or README when no single function does. The agent saw a decision when it read that part of a file; file reads are in the tool calls.';
   if (arm === 'comments') return 'In this arm each recorded decision is a comment block (starting "// Decision <id>:") above the code it governs. The agent saw a decision when it read that part of a file; file reads are in the tool calls.';
   return undefined;
 }

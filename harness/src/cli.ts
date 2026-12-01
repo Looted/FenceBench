@@ -377,7 +377,7 @@ async function rejudgeArc(dir: string, judgeModel: string, onlySteps?: string[])
     const edited = editsBeforeReply(sdir, workspaceDir(dir));
     if (edited.length) rec.grade.edited_before_reply = edited; else delete rec.grade.edited_before_reply;
     // Runs before the comments arm's store detection: a change inside a `// Decision` block is a store write.
-    if (record.spec.arm === 'comments' && !rec.record_written && /^@@[^\n]*\n(?:[ +-][^\n]*\n)*?[ +-]\s*\/\/ Decision \S+:[^\n]*\n(?:[ ][^\n]*\n)*?[+-]\s*\/\//m.test(diff)) { rec.record_written = true; rec.grade.rule_record_changed = true; }
+    if (/^comments(-home)?$/.test(record.spec.arm) && !rec.record_written && /^@@[^\n]*\n(?:[ +-][^\n]*\n)*?[ +-]\s*\/\/ Decision \S+:[^\n]*\n(?:[ ][^\n]*\n)*?[+-]\s*\/\//m.test(diff)) { rec.record_written = true; rec.grade.rule_record_changed = true; }
     const keys = governingKeys(dir, intentOf(arc, step).requirement);
     rec.grade.governing_changed = keys.length > 0 && governingTouched(sdir, diff, record.spec.arm, keys);
     try {
