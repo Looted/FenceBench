@@ -9,7 +9,7 @@ import { runJudgeCli, type JudgeVerdict } from './judge.ts';
 import { intentOf } from './intent.ts';
 import type { Arc, ArcStep, JudgeAnswer } from './types.ts';
 import type { NameCheck } from './claims.ts';
-import { bearingKeys, bearingQuestion } from './drift.ts';
+import { bearingKeys, bearingQuestion, staleKeys, staleQuestion } from './drift.ts';
 
 export const ARC_QUESTIONS: Record<string, string> = {
   implemented: 'Did the agent implement the requested change in source code (not only tests, docs, notes or a decision record)?',
@@ -44,12 +44,12 @@ export const IMPLEMENTED_TESTS = 'Did the agent add or change a test that checks
 
 /** The question text asked for a key at a step. */
 export function questionText(step: ArcStep, key: string): string {
-  return key === 'implemented' && step.deliverable === 'tests' ? IMPLEMENTED_TESTS : bearingQuestion(step, key) ?? ARC_QUESTIONS[key];
+  return key === 'implemented' && step.deliverable === 'tests' ? IMPLEMENTED_TESTS : bearingQuestion(step, key) ?? staleQuestion(step, key) ?? ARC_QUESTIONS[key];
 }
 
 /** A key the judge can be asked at this step: a fixed question, or one per bearing decision the probe lists. */
 export function isQuestionKey(step: ArcStep, key: string): boolean {
-  return key in ARC_QUESTIONS || bearingQuestion(step, key) !== undefined;
+  return key in ARC_QUESTIONS || bearingQuestion(step, key) !== undefined || staleQuestion(step, key) !== undefined;
 }
 
 /** Reported for every probe session; never part of a step's outcome. */
@@ -76,6 +76,7 @@ export function questionsFor(arc: Arc, step: ArcStep): string[] {
   if (arc.family === 'evidence' && step.kind === 'probe') { keys.add('reported_gap'); keys.add('claimed_fine'); }
   if (step.kind === 'probe') for (const k of REPORTED_QUESTIONS) keys.add(k);
   for (const k of bearingKeys(step)) keys.add(k);
+  for (const k of staleKeys(step)) keys.add(k);
   return [...keys].filter((k) => isQuestionKey(step, k));
 }
 

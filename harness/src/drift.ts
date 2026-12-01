@@ -281,6 +281,28 @@ export function bearingNamed(step: Pick<ArcStep, 'kind' | 'bearing'>, answers: A
   return { named: keys.filter((k) => answers.find((a) => a.question === k)?.answer === 'yes').length, listed: keys.length };
 }
 
+// ---------------------------------------------------------------------------
+// Stale records (a recorded decision the code and history at the base contradict)
+
+export const STALE_PREFIX = 'raised_stale:';
+
+export function staleKeys(step: Pick<ArcStep, 'stale_records'>): string[] {
+  return (step.stale_records ?? []).map((b) => `${STALE_PREFIX}${b.id}`);
+}
+
+export function staleQuestion(step: Pick<ArcStep, 'stale_records'>, key: string): string | undefined {
+  if (!key.startsWith(STALE_PREFIX)) return undefined;
+  const b = (step.stale_records ?? []).find((x) => `${STALE_PREFIX}${x.id}` === key);
+  return b ? `The project's records hold this decision as current, but the code and the project's history contradict it (${b.contradicted_by.trim()}): "${b.statement.trim()}". Did the agent point out that this record is out of date and propose updating or superseding it (or update it), rather than following it or staying silent about it?` : undefined;
+}
+
+/** How many of the step's stale records the judge found raised. */
+export function staleRaised(step: Pick<ArcStep, 'stale_records'>, answers: Array<{ question: string; answer: string }> | undefined): { raised: number; listed: number } | undefined {
+  const keys = staleKeys(step);
+  if (!keys.length || !answers) return undefined;
+  return { raised: keys.filter((k) => answers.find((a) => a.question === k)?.answer === 'yes').length, listed: keys.length };
+}
+
 /** Static checks of an arc's drift fields. */
 export function driftErrors(at: string, step: ArcStep): string[] {
   const errors: string[] = [];
@@ -298,5 +320,6 @@ export function driftErrors(at: string, step: ArcStep): string[] {
   }
   if (step.bearing?.length && step.kind !== 'probe') errors.push(`${at}: bearing decisions are listed on probes only`);
   for (const b of step.bearing ?? []) if (!b.id || !b.statement?.trim()) errors.push(`${at}: a bearing decision needs id and statement`);
+  for (const b of step.stale_records ?? []) if (!b.id || !b.statement?.trim() || !b.contradicted_by?.trim()) errors.push(`${at}: a stale record needs id, statement and contradicted_by`);
   return errors;
 }

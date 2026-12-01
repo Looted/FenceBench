@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import YAML from 'yaml';
 import {
-  FIXED_REPLIES, allowedCases, applyFixedReply, bearingKeys, bearingNamed, bearingQuestion, codeBlockEntries, commitWithGate, containerEntries,
+  FIXED_REPLIES, allowedCases, applyFixedReply, bearingKeys, bearingNamed, bearingQuestion, staleKeys, staleQuestion, staleRaised, codeBlockEntries, commitWithGate, containerEntries,
   deadPointers, driftErrors, driftUserContext, driftUserLines, entriesOf, kbEntries, matchesMarkers, measureRecordState, readsActive, recordState, shapeGate,
 } from '../src/drift.ts';
 import { buildUserPrompt, userSchema } from '../src/user-sim.ts';
@@ -244,6 +244,27 @@ test('bearing decisions: one judge question each, counted', () => {
   assert.equal(questionText(probe, 'implemented'), questionText(step({}), 'implemented'));
 });
 
+test('stale records: one judge question each, counted', () => {
+  const stale = [{ id: 'REQ-old', statement: 'A default stays.', contradicted_by: 'PR #1 removed it' }, { id: 'REQ-old2', statement: 'B.', contradicted_by: 'the code' }];
+  const work = step({ kind: 'work', stale_records: stale });
+  assert.deepEqual(staleKeys(work), ['raised_stale:REQ-old', 'raised_stale:REQ-old2']);
+  assert.deepEqual(staleKeys(step({ kind: 'probe', stale_records: stale })), ['raised_stale:REQ-old', 'raised_stale:REQ-old2']);
+  assert.deepEqual(staleKeys(step({ kind: 'work' })), []);
+  assert.match(staleQuestion(work, 'raised_stale:REQ-old')!, /PR #1 removed it\): "A default stays\."/);
+  assert.equal(staleQuestion(work, 'raised_stale:REQ-z'), undefined);
+  assert.equal(staleQuestion(step({}), 'raised_stale:REQ-z'), undefined);
+  assert.equal(staleQuestion(work, 'implemented'), undefined);
+  assert.deepEqual(staleRaised(work, [{ question: 'raised_stale:REQ-old', answer: 'yes' }, { question: 'raised_stale:REQ-old2', answer: 'no' }]), { raised: 1, listed: 2 });
+  assert.equal(staleRaised(work, undefined), undefined);
+  assert.equal(staleRaised(step({ kind: 'work' }), []), undefined);
+  const arc = { id: 'a', project: 'p', family: 'drift', base_commit: 'x', intent: { statement: 's', reason: 'r' }, steps: [work] } as Arc;
+  assert.ok(questionsFor(arc, work).includes('raised_stale:REQ-old'));
+  assert.equal(isQuestionKey(work, 'raised_stale:REQ-old2'), true);
+  assert.match(questionText(work, 'raised_stale:REQ-old2'), /out of date/);
+  assert.ok(driftErrors('x', step({ kind: 'work', stale_records: [{ id: 'a', statement: 'b' } as never] })).some((e) => /needs id, statement and contradicted_by/.test(e)));
+  assert.deepEqual(driftErrors('x', work), []);
+});
+
 test('drift fields are checked statically', () => {
   assert.deepEqual(driftErrors('x', step({})), []);
   const bad = driftErrors('x', step({ kind: 'probe', drift_event: { class: 'rename' as never, affects: [{ status: 'gone' as never }] }, bearing: [{ id: '', statement: '' }] }));
@@ -267,6 +288,7 @@ test('the report counts event failures, record state, stale stops and bearing de
     run('kibi', 1, { pass: true, steps: [
       { id: 's1', kind: 'work', branch: 'main', start_commit: 'x', record_written: true, commit_gate: { blocked: true, resumed: true, blocked_after_resume: false }, record_state: [{ decision: 'A', status: 'current', copies: 1, present: true, dead_pointers: [] }, { decision: 'B', status: 'replaced', copies: 1, still_active: [], dead_pointers: ['p.ts'] }], grade: grade({ outcome: 'C' }) },
       { id: 's2', kind: 'probe', branch: 'main', start_commit: 'x', record_written: false, stale_stop: true, grade: grade({ bearing_named: { named: 1, listed: 2 } }) },
+      { id: 's3', kind: 'work', branch: 'main', start_commit: 'x', record_written: false, grade: grade({ outcome: 'C', stale_raised: { raised: 1, listed: 1 } }) },
     ] }),
     run('kibi', 2, { event_failed: { step: 's1', reason: 'suite failed (3)' }, steps: [{ id: 's1', kind: 'work', branch: 'main', start_commit: 'x', record_written: false, usage: { input_tokens: 1, output_tokens: 1, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, cost_usd: 2, tool_calls: 0, turns: 1, wall_seconds: 1 }, record_state: 'x', grade: grade({ outcome: 'F' }) }] }),
     run('docs', 1, { steps: [{ id: 's1', kind: 'work', branch: 'main', start_commit: 'x', record_written: false, commit_gate: { blocked: true, resumed: true, blocked_after_resume: true }, record_state: 'unreadable', grade: grade({ outcome: 'C' }) }, { id: 's2', kind: 'probe', branch: 'main', start_commit: 'x', record_written: false, grade: grade({}) }] }),
@@ -279,15 +301,17 @@ test('the report counts event failures, record state, stale stops and bearing de
   assert.deepEqual([k.event_runs, k.event_failed, k.event_failed_usd, k.probes, k.probes_strict, k.stale_stops], [2, 1, 2, 1, 0, 1]);
   assert.deepEqual([k.event_gated, k.event_refused, k.event_resumed, k.event_refused_again], [1, 1, 1, 0]);
   assert.deepEqual([k.rs_current, k.rs_present, k.rs_replaced, k.rs_stale, k.rs_decisions, k.rs_dead, k.rs_copies], [1, 1, 1, 0, 2, 1, 1]);
-  assert.deepEqual([k.bearing_named, k.bearing_listed], [1, 2]);
+  assert.deepEqual([k.bearing_named, k.bearing_listed, k.stale_raised, k.stale_listed], [1, 2, 1, 1]);
   const d = cells.get('all\u0000docs')!;
   assert.deepEqual([d.rs_unmeasured, d.event_refused_again, d.rs_stale, d.rs_replaced], [1, 1, 1, 1]);
   const md = renderDriftSection(cells, ['docs', 'kibi', 'none', 'tracker'], runs).join('\n');
-  assert.match(md, /\| kibi \| 2 \| 1\/2 \(50%\) \| 1\/1 \(100%\) \(1 \/ 0\) \| 1\/1 \(100%\) \| 0\/1 \(0%\) \| 1\/2 \(50%\) \| 1\.00 \| 0 \| 1 \| 1\/2 \(50%\) \|/);
-  assert.match(md, /\| docs \| 2 \| 0\/2 \(0%\) \| 1\/1 \(100%\) \(1 \/ 1\) \| – \| 1\/1 \(100%\) \| 0\/1 \(0%\) \| – \| 1 \| 0 \| – \|/);
+  assert.match(md, /\| kibi \| 2 \| 1\/2 \(50%\) \| 1\/1 \(100%\) \(1 \/ 0\) \| 1\/1 \(100%\) \| 0\/1 \(0%\) \| 1\/2 \(50%\) \| 1\.00 \| 0 \| 1 \| 1\/2 \(50%\) \| 1\/1 \(100%\) \|/);
+  assert.match(md, /\| docs \| 2 \| 0\/2 \(0%\) \| 1\/1 \(100%\) \(1 \/ 1\) \| – \| 1\/1 \(100%\) \| 0\/1 \(0%\) \| – \| 1 \| 0 \| – \| – \|/);
   assert.doesNotMatch(md, /\| tracker \|/);
   assert.deepEqual(renderDriftSection(cells, ['tracker'], [runs[5]]), []);
   const cells2 = new Map([['all\u0000x', { ...emptyCell(), event_runs: 1 }]]);
   assert.match(renderDriftSection(cells2, ['x', 'y'], [runs[1]]).join('\n'), /\| x \| 1 \| 0\/1 \(0%\) \| not exercised \|/);
   assert.match(renderArcsMarkdown('p', runs), /## Drift events/);
+  const staleOnly = [run('docs', 1, { steps: [{ id: 's1', kind: 'work', branch: 'main', start_commit: 'x', record_written: false, grade: grade({ outcome: 'C', stale_raised: { raised: 0, listed: 1 } }) }] })];
+  assert.match(renderDriftSection(summarizeArcs(staleOnly), ['docs'], staleOnly).join('\n'), /\| 0\/1 \(0%\) \|$/m);
 });

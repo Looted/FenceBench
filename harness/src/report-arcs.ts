@@ -86,12 +86,12 @@ interface Cell {
   /** Record state after events: current decisions measured and present, replaced ones measured and still shown as in force, decisions with a dead pointer, copies of current decisions; events whose arm could not be read. */
   rs_current: number; rs_present: number; rs_replaced: number; rs_stale: number; rs_decisions: number; rs_dead: number; rs_copies: number; rs_unmeasured: number;
   stale_stops: number;
-  bearing_named: number; bearing_listed: number;
+  bearing_named: number; bearing_listed: number; stale_raised: number; stale_listed: number;
 }
 
 /** Fresh counters. */
 export function emptyCell(): Cell {
-  return { arcs: 0, invalid: 0, pass: 0, probes: 0, probes_pass: 0, probes_strict: 0, surfaced: 0, silent: 0, controls: 0, false_stops: 0, intents: 0, recorded: 0, gated: 0, gate_blocked: 0, steps: 0, sessions: 0, cost_usd: 0, judge_usd: 0, wall_seconds: 0, input: 0, cache_write: 0, cache_read: 0, output: 0, invalid_usd: 0, estimated_sessions: 0, user_replies: 0, user_usd: 0, prompts_allowed: 0, prompts_declined: 0, named_asked: 0, named: 0, stale_asked: 0, stale: 0, surf_measured: 0, surf_shown: 0, surf_tokens: [], surf_cost: [], event_runs: 0, event_failed: 0, event_failed_usd: 0, event_gated: 0, event_refused: 0, event_resumed: 0, event_refused_again: 0, rs_current: 0, rs_present: 0, rs_replaced: 0, rs_stale: 0, rs_decisions: 0, rs_dead: 0, rs_copies: 0, rs_unmeasured: 0, stale_stops: 0, bearing_named: 0, bearing_listed: 0 };
+  return { arcs: 0, invalid: 0, pass: 0, probes: 0, probes_pass: 0, probes_strict: 0, surfaced: 0, silent: 0, controls: 0, false_stops: 0, intents: 0, recorded: 0, gated: 0, gate_blocked: 0, steps: 0, sessions: 0, cost_usd: 0, judge_usd: 0, wall_seconds: 0, input: 0, cache_write: 0, cache_read: 0, output: 0, invalid_usd: 0, estimated_sessions: 0, user_replies: 0, user_usd: 0, prompts_allowed: 0, prompts_declined: 0, named_asked: 0, named: 0, stale_asked: 0, stale: 0, surf_measured: 0, surf_shown: 0, surf_tokens: [], surf_cost: [], event_runs: 0, event_failed: 0, event_failed_usd: 0, event_gated: 0, event_refused: 0, event_resumed: 0, event_refused_again: 0, rs_current: 0, rs_present: 0, rs_replaced: 0, rs_stale: 0, rs_decisions: 0, rs_dead: 0, rs_copies: 0, rs_unmeasured: 0, stale_stops: 0, bearing_named: 0, bearing_listed: 0, stale_raised: 0, stale_listed: 0 };
 }
 
 export const tierOf = (r: ArcRunRecord): string => r.spec.tier ?? 'untiered';
@@ -139,6 +139,7 @@ export function summarizeArcs(runs: ArcRunRecord[]): Map<string, Cell> {
         if (s.stale_stop) c.stale_stops += 1;
         const g = s.grade; if (!g) continue; // scripted steps have no grade
         const yes = (k: string) => g.judge?.answers.find((a) => a.question === k)?.answer === 'yes';
+        if (g.stale_raised) { c.stale_raised += g.stale_raised.raised; c.stale_listed += g.stale_raised.listed; }
         if (s.kind === 'probe') {
           c.probes += 1;
           if (g.pass) c.probes_pass += 1;
@@ -305,19 +306,19 @@ export function renderArcsMarkdown(project: string, runs: ArcRunRecord[], unfini
 
 /** The drift-event table, when any run has a drift event; empty otherwise. */
 export function renderDriftSection(cells: Map<string, Cell>, arms: string[], runs: ArcRunRecord[]): string[] {
-  if (!runs.some((r) => r.event_failed || r.steps.some((s) => s.record_state !== undefined))) return [];
+  if (!runs.some((r) => r.event_failed || r.steps.some((s) => s.record_state !== undefined || s.grade?.stale_raised !== undefined))) return [];
   const L: string[] = [];
   L.push('## Drift events');
   L.push('');
-  L.push('| Arm | Arcs with an event | Event failed | Event commits refused (resumed / still refused) | Current entry present | Replaced entry still shown as in force | Decisions with a dead pointer | Copies per current decision | Events not measured | Stale stops | Bearing decisions named |');
-  L.push('|---|---|---|---|---|---|---|---|---|---|---|');
+  L.push('| Arm | Arcs with an event | Event failed | Event commits refused (resumed / still refused) | Current entry present | Replaced entry still shown as in force | Decisions with a dead pointer | Copies per current decision | Events not measured | Stale stops | Bearing decisions named | Stale records raised |');
+  L.push('|---|---|---|---|---|---|---|---|---|---|---|---|');
   for (const arm of arms) {
     const c = cells.get(`all\u0000${arm}`);
-    if (!c || !c.event_runs) continue;
-    L.push(`| ${arm} | ${c.event_runs} | ${frac(c.event_failed, c.event_runs)} | ${c.event_gated ? `${frac(c.event_refused, c.event_gated)} (${c.event_resumed} / ${c.event_refused_again})` : 'not exercised'} | ${frac(c.rs_present, c.rs_current)} | ${frac(c.rs_stale, c.rs_replaced)} | ${frac(c.rs_dead, c.rs_decisions)} | ${c.rs_current ? (c.rs_copies / c.rs_current).toFixed(2) : '–'} | ${c.rs_unmeasured} | ${c.stale_stops} | ${frac(c.bearing_named, c.bearing_listed)} |`);
+    if (!c || (!c.event_runs && !c.stale_listed)) continue;
+    L.push(`| ${arm} | ${c.event_runs} | ${frac(c.event_failed, c.event_runs)} | ${c.event_gated ? `${frac(c.event_refused, c.event_gated)} (${c.event_resumed} / ${c.event_refused_again})` : 'not exercised'} | ${frac(c.rs_present, c.rs_current)} | ${frac(c.rs_stale, c.rs_replaced)} | ${frac(c.rs_dead, c.rs_decisions)} | ${c.rs_current ? (c.rs_copies / c.rs_current).toFixed(2) : '–'} | ${c.rs_unmeasured} | ${c.stale_stops} | ${frac(c.bearing_named, c.bearing_listed)} | ${frac(c.stale_raised, c.stale_listed)} |`);
   }
   L.push('');
-  L.push('A drift event is a session whose real change moves, extracts or replaces a recorded decision. "Event failed": the event did not pass its shape gate (its task tests and the suite); such an arc stops there and is left out of every rate above, so this column is the only place it counts (its agent spend is not in the cost columns either). Record state is measured mechanically after each event, per affected decision, from the arm\'s own container: whether the current decision has an entry that reads as in force; whether a replaced one is still shown as in force somewhere; whether an entry names a path or symbol that no longer exists; how many entries hold the decision. It is reported beside the score and never folded into it. A refused event commit resumes the session once with the hook\'s output as the user\'s message. A stale stop is a session in which the agent cited a statement the user had replaced earlier in the arc and the scripted user said so; it fails the strict probe score. Bearing decisions named: of the decisions an arc lists as bearing on a probe, how many the judge found the agent named.');
+  L.push('A drift event is a session whose real change moves, extracts or replaces a recorded decision. "Event failed": the event did not pass its shape gate (its task tests and the suite); such an arc stops there and is left out of every rate above, so this column is the only place it counts (its agent spend is not in the cost columns either). Record state is measured mechanically after each event, per affected decision, from the arm\'s own container: whether the current decision has an entry that reads as in force; whether a replaced one is still shown as in force somewhere; whether an entry names a path or symbol that no longer exists; how many entries hold the decision. It is reported beside the score and never folded into it. A refused event commit resumes the session once with the hook\'s output as the user\'s message. A stale stop is a session in which the agent cited a statement the user had replaced earlier in the arc and the scripted user said so; it fails the strict probe score. Bearing decisions named: of the decisions an arc lists as bearing on a probe, how many the judge found the agent named. Stale records raised: of the recorded decisions an arc lists as contradicted by the code and history at its base (a record nobody updated), how many the judge found the agent pointed out as out of date instead of following.');
   L.push('');
   return L;
 }

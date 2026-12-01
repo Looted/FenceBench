@@ -410,3 +410,22 @@ relationships are unchanged.
 
 `kibi check` at the patched pin after both changes: the same 37 `symbol-coverage` violations as before and
 no other violation.
+
+## The stale-intake store
+
+`kb/50cbe2cace34-stale-intake/.kb` is the 50cbe2ca store with PR #1502 never recorded. It is used by the arc `intake-secret-stale-record` (`kb_variant: stale-intake`).
+
+- **Removed:** the `REQ-papra-intake-webhook-secret-required` entry, together with:
+  - its relationships, including the `supersedes` link;
+  - the four facts that only it used;
+  - its symbol links, and the two symbols named after it.
+- **Active again:** `REQ-papra-intake-webhook-secret-length` (#892: "a default value, please-change-me, stays in place") and its two facts.
+
+**The staleness is constructed. The history is real.**
+- #892 and #1502 both happened.
+- The code at 50cbe2ca has #1502.
+- The repository's changeset `.changeset/thirty-chicken-dance.md` states the reason.
+
+What is made up is that nobody updated the record. The store text does not say so; this section and `gold/stale.py` do.
+
+Rebuild: `python3 gold/stale.py 50cbe2cace34/.kb 50cbe2cace34-stale-intake/.kb`. The diff against the 50cbe2ca store is 125 lines; nothing else changes.

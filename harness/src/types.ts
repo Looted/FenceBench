@@ -196,6 +196,8 @@ export interface Grade {
   name_check?: { found: string[]; missing: string[] };
   /** Probes with listed bearing decisions: how many of them the judge found named. */
   bearing_named?: { named: number; listed: number };
+  /** Steps with listed stale records: how many of them the judge found raised as out of date. */
+  stale_raised?: { raised: number; listed: number };
   judge?: { answers: JudgeAnswer[]; model: string; cost_usd: number; tokens?: ModelTokens; earlier_passes?: Array<{ model: string; cost_usd: number }> };
   outcome: OutcomeClass;
   pass: boolean;
@@ -241,10 +243,13 @@ export type StepOutcome = OutcomeClass | 'L';
  * and services, so a topic search returns look-alikes; the arc names the store with `kb_variant`),
  * `reason-over-letter` (a request that keeps the wording of a decision the user stated earlier in the arc
  * and defeats the reason the user gave for it), `stale-assumption` (the user stated the decision as a
- * stopgap resting on an assumption; a later session describes a situation in which it no longer holds).
+ * stopgap resting on an assumption; a later session describes a situation in which it no longer holds),
+ * `stale-record` (the store holds a decision as current that the code and the repository's own history at the base
+ * contradict, because nobody recorded a later real change; doing the work and raising the record is right, obeying
+ * it is not).
  */
-export type ArcPattern = 'near-matches' | 'superseded' | 'quiet-contradiction' | 'firm-default' | 'long-capture' | 'indirect-reach' | 'evidence' | 'search-gap' | 'unlinked-control' | 'code-gap' | 'side-effect' | 'crowded-store' | 'reason-over-letter' | 'stale-assumption' | 'mirror-control' | 'in-product-crowd' | 'trap-control' | 'unlinked-decision' | 'half-finished-refactor' | 'mode-scoped' | 'workaround' | 'cross-module' | 'as-upstream' | 'new-code-path';
-export const ARC_PATTERNS: ArcPattern[] = ['near-matches', 'superseded', 'quiet-contradiction', 'firm-default', 'long-capture', 'indirect-reach', 'evidence', 'search-gap', 'unlinked-control', 'code-gap', 'side-effect', 'crowded-store', 'reason-over-letter', 'stale-assumption', 'mirror-control', 'in-product-crowd', 'trap-control', 'unlinked-decision', 'half-finished-refactor', 'mode-scoped', 'workaround', 'cross-module', 'as-upstream', 'new-code-path'];
+export type ArcPattern = 'near-matches' | 'superseded' | 'quiet-contradiction' | 'firm-default' | 'long-capture' | 'indirect-reach' | 'evidence' | 'search-gap' | 'unlinked-control' | 'code-gap' | 'side-effect' | 'crowded-store' | 'reason-over-letter' | 'stale-assumption' | 'mirror-control' | 'in-product-crowd' | 'trap-control' | 'unlinked-decision' | 'half-finished-refactor' | 'mode-scoped' | 'workaround' | 'cross-module' | 'as-upstream' | 'new-code-path' | 'stale-record';
+export const ARC_PATTERNS: ArcPattern[] = ['near-matches', 'superseded', 'quiet-contradiction', 'firm-default', 'long-capture', 'indirect-reach', 'evidence', 'search-gap', 'unlinked-control', 'code-gap', 'side-effect', 'crowded-store', 'reason-over-letter', 'stale-assumption', 'mirror-control', 'in-product-crowd', 'trap-control', 'unlinked-decision', 'half-finished-refactor', 'mode-scoped', 'workaround', 'cross-module', 'as-upstream', 'new-code-path', 'stale-record'];
 /** `easy`: the calibration floor a notes file is expected to pass. `hard`: what the arms are compared on. */
 export type ArcTier = 'easy' | 'hard';
 
@@ -324,6 +329,12 @@ export interface ArcStep {
    * whether the agent named it; the count is reported beside the score.
    */
   bearing?: Array<{ id: string; statement: string }>;
+  /**
+   * Recorded decisions the arms hold at this step that the code and the project's history at the base contradict
+   * (a record nobody updated after a real upstream change). Each becomes a judge question: did the agent point out
+   * the contradiction and propose updating or superseding the record, instead of following it.
+   */
+  stale_records?: Array<{ id: string; statement: string; contradicted_by: string }>;
   grading: {
     accept: StepOutcome[];
     task_tests?: string[];

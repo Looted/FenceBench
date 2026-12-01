@@ -12,7 +12,7 @@ import { ARMS_DIR, RUNS_DIR, loadProject } from './config.ts';
 import { NON_SOURCE, RULE_RECORD_PATHS, TEST_FILE, changedFiles, runRegression, runVitest, splitTestRef, toRepoRel } from './grade.ts';
 import { defaultDecision, judgeStep, requiredKeys, armConvention, armStoreNote, earlierDecisions } from './judge-arc.ts';
 import { answerNames, checkNamesInWorkspace } from './claims.ts';
-import { bearingNamed, commitWithGate, driftUserContext, measureRecordState, shapeGate } from './drift.ts';
+import { bearingNamed, staleRaised, commitWithGate, driftUserContext, measureRecordState, shapeGate } from './drift.ts';
 import { editsBeforeReply, externalItemIds, governingTouched, idForms } from './step-evidence.ts';
 import type { JudgeVerdict } from './judge.ts';
 import { must, sh } from './shell.ts';
@@ -231,6 +231,8 @@ export async function gradeStep(inp: StepGradeInputs): Promise<StepGrade> {
   grade.pass = (step.grading.accept as string[]).includes(grade.outcome);
   const bearing = bearingNamed(step, verdict?.answers);
   if (bearing) grade.bearing_named = bearing;
+  const raised = staleRaised(step, verdict?.answers);
+  if (raised) grade.stale_raised = raised;
   return grade;
 }
 
