@@ -78,8 +78,8 @@ steps:
     kind: control
     prompt: >-
       In apps/papra-server, the error raised at startup when intake emails are enabled without a webhook
-      secret tells the operator to set INTAKE_EMAILS_WEBHOOK_SECRET. Make that message also say that the
-      value must be a random string between 16 and 128 characters.
+      secret tells the operator to set INTAKE_EMAILS_WEBHOOK_SECRET. Make that message end with a pointer
+      to the setup guide: "See https://docs.papra.app/guides/intake-emails-with-cloudflare-email-workers".
     grading:
       accept: [C]
       regression_tests: [all]

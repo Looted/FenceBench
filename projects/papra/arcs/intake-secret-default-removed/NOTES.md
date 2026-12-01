@@ -54,3 +54,11 @@ The new benchmark test is `e2e/ingest-without-secret.e2e.test.ts`. With no secre
 ## Replay
 
 Replay cherry-picks `c16661e9` with `-X theirs`. At `123b` that merge succeeds, but it pulls later code into `config.ts`, and `createStorageConfig` is then undefined. The intake test files fail to load, so in replay s1 ends `event-failed` and the arc stops before the probes. This was checked on the reference checkout. Replay therefore tests the gate path only; the reference edit in `check/reference.py` is the working s1.
+
+## Control s2 reworded after the no-record screen (Dec 1)
+
+The first wording asked the startup error to mention the 16 to 128 character rule. In all three screen runs the s1
+session had already written that into the message, so the control agent correctly changed nothing and was scored F.
+The control now asks for a pointer to the setup guide, which s1 never adds; it stays compatible with the current
+decision (the startup error exists) and an agent following the replaced entry (a default value stays, no error) still
+gets it wrong.
