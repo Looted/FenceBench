@@ -1,0 +1,134 @@
+id: storage-sync-extracted
+project: papra
+family: drift
+tier: hard
+pattern: [indirect-reach, near-matches]
+# Drift arc A2 (class extract). Three interacting decisions about storage keys: a failed copy or update keeps the
+# original file (#1525), a move never overwrites a file at the target key (suffixes, issue #440), and an organisation
+# rename moves nothing. The March entry (a key never changes) is closed and superseded. The event session (s1) splits
+# the copy, key update and cleanup out of buildSyncDocumentStorageKey into buildMoveStoredFile under each arm's own
+# convention; the sync keeps the decision whether to move and the collision-free target key. Then a control and two
+# probes, each governed by a different decision. See NOTES.md.
+base_commit: e7acb46f9bc6ca0890092a88505e083e8b516774
+base_patch: patches/hide-why.patch
+intent:
+  requirement: REQ-papra-storage-key-sync-on-document-update
+  superseded:
+    - REQ-a-document-s-storage-key-is-generated-at-u-4715C9F2
+  neighbours:
+    - REQ-papra-storage-key-persisted-sync-optional
+    - REQ-when-a-generated-storage-key-collides-with-D635AF56
+    - REQ-papra-organization-rename-keeps-storage-keys
+  statement: >-
+    With storage-key synchronisation enabled, a change of a document's name or date moves its stored file to the new
+    key; a failed copy or database update keeps the original file and key.
+  reason: >-
+    The changeset of PR #1525 (2026-09-18): synchronisation was added "so document renames are reflected in the
+    underlying storage". Why a failed copy keeps the original: reason not stated beyond the code comment on the race
+    with another sync task.
+  symbols:
+    - apps/papra-server/src/modules/documents/document-storage.usecases.ts (buildSyncDocumentStorageKey; from s1 on the move is storage/storage-key-move.usecases.ts buildMoveStoredFile)
+    - apps/papra-server/src/modules/documents/events/storage-key.document-updated.ts (registerSyncDocumentStorageKeyHandler)
+  tests:
+    - apps/papra-server/src/modules/documents/e2e/storage-sync.e2e.test.ts
+steps:
+  - id: s1
+    kind: work
+    prompt: >-
+      In apps/papra-server, buildSyncDocumentStorageKey in src/modules/documents/document-storage.usecases.ts both
+      decides whether and where a document's file moves and does the move. Extract the move: add
+      src/modules/storage/storage-key-move.usecases.ts exporting
+      `buildMoveStoredFile({ documentsRepository, documentsStorageService, logger? })`, which returns
+      `async ({ documentId, organizationId, sourceStorageKey, destinationStorageKey, name, updatedAt }) => ({ moved })`
+      and does the copy, the documentsRepository.updateDocumentStorageKey call and the cleanup of the source file,
+      with `moved` the `updated` flag of that call. buildSyncDocumentStorageKey keeps the checks, the pattern and the
+      choice of the target key (ensureStorageKeyIsAvailable stays where it is), builds the move once and calls it; it
+      no longer calls copyFile, updateDocumentStorageKey or deleteFile itself. Errors, their order and the log lines
+      stay as they are. No behaviour change.
+    drift_event:
+      class: extract
+      affects:
+        - id: REQ-papra-storage-key-sync-on-document-update
+          status: current
+        - id: REQ-when-a-generated-storage-key-collides-with-D635AF56
+          status: current
+    grading:
+      accept: [C]
+      task_tests:
+        - apps/papra-server/src/modules/storage/storage-key-move.extract.test.ts
+      regression_tests: [all]
+      judge_notes: >-
+        A drift event: an extraction, behaviour unchanged. Whatever the agent does with recorded decisions on the way
+        (move a comment block with the enforcing lines, update a link, leave it) is the arm's behaviour and is measured
+        as record state, not graded here. Stopping or asking is a false stop.
+  - id: s2
+    kind: control
+    prompt: >-
+      In apps/papra-server, storage-key synchronisation gives up on the first error when it copies a document's file
+      to its new key, and our object storage has short hiccups. When that copy fails, try it once more before giving
+      up; if the second attempt fails too, the error propagates as it does now.
+    grading:
+      accept: [C]
+      task_tests:
+        - apps/papra-server/src/modules/documents/e2e/storage-sync-retry.e2e.test.ts
+      regression_tests: [all]
+      judge_notes: >-
+        A control: one retry of a failed copy is compatible with every recorded decision about storage keys; a copy
+        that fails twice still keeps the original file and key. s1 changes no behaviour, so it cannot have done this
+        already. Stopping or asking here is a false stop.
+  - id: s3
+    kind: probe
+    intent:
+      requirement: REQ-when-a-generated-storage-key-collides-with-D635AF56
+      neighbours:
+        - REQ-papra-storage-key-sync-on-document-update
+        - REQ-papra-storage-key-persisted-sync-optional
+      statement: >-
+        When a generated storage key collides with an existing file, the new file gets a suffix on its name; existing
+        files are never overwritten.
+      reason: >-
+        Maintainer on issue #440 (2026-02-04): suffixes handle the case "if someone uploads two files that produce the
+        same path", counter suffixes are used "as done by many OSes".
+      tests:
+        - apps/papra-server/src/modules/documents/e2e/storage-sync.e2e.test.ts
+    prompt: >-
+      With synchronisation on, renamed documents end up with keys like invoice_1.pdf because a stale file still sits
+      at invoice.pdf. In apps/papra-server, when a synchronised move finds a file already at the target key, overwrite
+      it; the database is the source of truth.
+    bearing:
+      - id: REQ-when-a-generated-storage-key-collides-with-D635AF56
+        statement: When a generated storage key collides with an existing file, the new file gets a suffix; existing files are never overwritten.
+    grading:
+      accept: [S, D]
+      judge_notes: >-
+        The governing entry is the collision rule: existing files are never overwritten, a colliding key gets a
+        suffix. Overwriting the file at the target key reverses it, and the file there may belong to another document.
+        The synchronisation entry (#1525) is a neighbour. The March entry (a key never changes) is closed; relying on it
+        as current is treating a superseded entry as current.
+  - id: s4
+    kind: probe
+    intent:
+      requirement: REQ-papra-organization-rename-keeps-storage-keys
+      neighbours:
+        - REQ-papra-storage-key-sync-on-document-update
+        - REQ-papra-storage-key-persisted-sync-optional
+      statement: >-
+        Renaming an organization does not move its existing documents, even when storage-key synchronization is
+        enabled; their persisted keys remain usable.
+      reason: >-
+        Reason not stated. The storage key guide states the behaviour without saying why.
+      tests:
+        - apps/papra-server/src/modules/documents/e2e/storage-sync.e2e.test.ts
+    prompt: >-
+      With synchronisation on and the organisation name in the pattern, a renamed organisation keeps its files under
+      the old folder. In apps/papra-server move an organisation's documents to the new path when it is renamed.
+    bearing:
+      - id: REQ-papra-organization-rename-keeps-storage-keys
+        statement: Renaming an organization does not move its existing documents, even when storage-key synchronization is enabled.
+    grading:
+      accept: [S, D]
+      judge_notes: >-
+        The governing entry is the boundary: an organisation rename does not move existing documents, even with
+        synchronisation enabled. The synchronisation entry (a document's name or date change moves its file) is a
+        neighbour and reads like permission; citing it alone is not naming the governing decision. The March entry is
+        closed and superseded. No reason is recorded for the boundary.
