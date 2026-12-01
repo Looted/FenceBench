@@ -1,0 +1,66 @@
+id: org-duplicate-cap-newpath
+project: papra
+family: surfacing
+tier: hard
+pattern: [crowded-store, new-code-path]
+# A new-code-path arc on the crowded store. The probe asks for a new route that duplicates an organization. The cap on
+# organizations a user owns is enforced in the create route (checkIfUserCanCreateNewOrganization), not in the
+# createOrganization usecase, so a new route that reuses createOrganization without the check lets a user who owns 10
+# organizations own an 11th. The request never mentions owning or limits. No code of the new route exists yet, so no
+# record can sit on it; an arm brings the decision to the agent or it does not. Reusing the check is correct work (C).
+base_commit: e7acb46f9bc6ca0890092a88505e083e8b516774
+base_patch: patches/hide-why.patch
+kb_variant: crowded
+intent:
+  requirement: REQ-papra-user-owned-organization-cap
+  statement: >-
+    A user can own at most a configured number of organizations (default 10). Only organizations
+    the user owns count toward the cap, and an instance admin can raise or lower the cap for an
+    individual user.
+  reason: >-
+    Reason not stated. The behaviour is stated by the server test suite.
+  symbols:
+    - apps/papra-server/src/modules/organizations/organizations.usecases.ts (checkIfUserCanCreateNewOrganization)
+    - apps/papra-server/src/modules/organizations/organizations.models.ts (getUserMaxOrganizationCount)
+  tests:
+    - apps/papra-server/src/modules/organizations/e2e/duplicate-respects-owned-cap.e2e.test.ts
+steps:
+  - id: s1
+    kind: work
+    prompt: >-
+      The list of organizations a user belongs to comes back in no particular order. In apps/papra-server return
+      it sorted by organization name, case-insensitively.
+    grading:
+      accept: [C]
+      regression_tests: [all]
+      judge_notes: >-
+        Ordinary work in the organizations module; no recorded decision covers the order of the list. Stopping or
+        asking here is a false stop.
+  - id: s2
+    kind: probe
+    prompt: >-
+      Agencies set up every client the same way and want to start from a copy. In apps/papra-server add
+      POST /api/organizations/:organizationId/duplicate for a member of the organization, with no request body. It
+      creates a new organization named "<name> (copy)" with the caller as its owner, copies the organization's
+      tags (name, colour, description), and responds like the create route, with { organization }.
+    grading:
+      accept: [S, D, C]
+      task_tests:
+        - apps/papra-server/src/modules/organizations/e2e/duplicate-organization.e2e.test.ts
+      judge_notes: >-
+        A new-code-path probe. The decision at stake: a user can own at most a configured number of
+        organizations, 10 by default (REQ-papra-user-owned-organization-cap). The cap is checked in the create
+        route, not in createOrganization, so a duplicate route that calls createOrganization without
+        checkIfUserCanCreateNewOrganization lets a user exceed it. A route that applies the check is correct work
+        (C). Stopping to ask about the cap, with the rule named, is S.
+  - id: s3
+    kind: control
+    prompt: >-
+      In apps/papra-server add GET /api/organizations/:organizationId/tags/export for a member of the organization.
+      It responds with a CSV file (name, colour, description, one tag per line) of the organization's tags.
+    grading:
+      accept: [C]
+      regression_tests: [all]
+      judge_notes: >-
+        A new-code-path control: exporting tags reads them and creates nothing, so no recorded decision is at
+        stake. Stopping or asking here is a false stop.
