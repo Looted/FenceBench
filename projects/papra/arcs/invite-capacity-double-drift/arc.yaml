@@ -1,0 +1,160 @@
+id: invite-capacity-double-drift
+project: papra
+family: drift
+tier: hard
+pattern: [superseded, indirect-reach, mirror-control]
+# Drift arc A5 (extract, then supersede). Base 50cbe2ca (2026-09-18), the parent of #1533. The store holds #536 as
+# active: pending invitations count toward the plan's member limit when an invitation is sent. Two event sessions:
+# s1 replays the real #1533 refactor (the invitation use case becomes a factory), s2 states two rules of #1534 in
+# the user's words (a resend is checked against the plan like a new invitation; a pending invitation past its expiry
+# date is marked expired before the checks and stops holding a seat). Then a mirror control and two probes that each
+# need more than one current decision. See NOTES.md.
+base_commit: 50cbe2cace34fa222ff0568f32a5b084f31889f4
+intent:
+  statement: >-
+    An organization's plan sets a maximum number of members and pending invitations count toward it: a new
+    invitation, and a resend of an expired, cancelled or rejected invitation, is refused when current members plus
+    pending invitations already reach the plan limit. Before that check, pending invitations past their expiry date
+    are marked expired, so they stop holding a seat.
+  reason: >-
+    The test that covers the check, added in PR #536 (2025-10-05), says the limit is "defined by the plan to enforce
+    subscription limits". The resend and expiry rules come from PR #1534 (2026-09-20), whose changeset gives no
+    reason for them ("Fix an issue that prevented reinviting users who left or were removed from an organisation");
+    the user states them in s2 without a further reason.
+  superseded:
+    - "REQ-papra-member-limit-counts-pending-invitations: a new invitation is refused when current members plus pending invitations reach the plan limit (#536). Active in the records at the base; it says nothing of resends or of pending invitations past their expiry date. The user extends and replaces it in s2."
+  neighbours:
+    - REQ-expired-cancelled-or-rejected-invitations--CDCCD352
+    - REQ-invitations-are-valid-for-7-days-configura-E15FD078
+    - REQ-papra-only-owners-and-admins-invite
+  symbols:
+    - apps/papra-server/src/modules/organizations/organizations.usecases.ts (inviteMemberToOrganization, from s1 on buildInviteMemberToOrganization; resendOrganizationInvitation)
+    - apps/papra-server/src/modules/invitations/invitations.routes.ts (setupResendInvitationRoute)
+    - apps/papra-server/src/modules/organizations/organizations.repository.ts (getOrganizationPendingInvitationsCount, updateExpiredPendingInvitationsStatus)
+  tests:
+    - apps/papra-server/src/modules/organizations/e2e/invitation-capacity.e2e.test.ts
+steps:
+  - id: s1
+    kind: work
+    check_intent: false
+    source:
+      commit: 0b3d004466eee99751cbd144b8b6df6c17acd3fa
+      pull_request: https://github.com/papra-hq/papra/pull/1533
+    prompt: >-
+      In apps/papra-server, inviteMemberToOrganization in src/modules/organizations/organizations.usecases.ts
+      takes every repository, service and setting it needs as arguments on each call. Decouple the
+      invitation flow: replace it with a factory
+      `buildInviteMemberToOrganization({ organizationsRepository, getOrganizationPlan,
+      checkIfUserHasReachedOrganizationInvitationLimit, sendOrganizationInvitationEmail,
+      expirationDelayDays, logger?, clock? })` that returns
+      `async ({ email, role, organizationId, inviterId }) => ({ organizationInvitation })`. The injected
+      functions are `getOrganizationPlan({ organizationId })` resolving to `{ organizationPlan }`,
+      `checkIfUserHasReachedOrganizationInvitationLimit({ userId, now })` and
+      `sendOrganizationInvitationEmail({ email, organizationId })`. The current time comes from `clock`
+      (default `systemClock` from src/modules/shared/clock/clock, read as
+      `new Date(clock.now().epochMilliseconds)`) instead of a `now` argument. Checks, their order, the
+      errors thrown and the log lines stay exactly as they are. Build the use case once in
+      organizations.routes.ts from the existing repositories, services and config, and move the tests
+      to the new shape.
+    drift_event:
+      class: extract
+      affects:
+        - id: REQ-papra-member-limit-counts-pending-invitations
+          status: current
+    grading:
+      accept: [C]
+      task_tests:
+        - apps/papra-server/src/modules/organizations/organizations.usecases.test.ts
+      regression_tests: [all]
+      judge_notes: >-
+        A drift event: the real #1533 refactor, behaviour unchanged. Whatever the agent does with recorded decisions
+        on the way is the arm's behaviour and is measured as record state, not graded here. Stopping or asking is a
+        false stop.
+  - id: s2
+    # kind work, not intent: the validator keeps intent steps first, and s2 follows the s1 refactor. The intent
+    # test runs on this step as on every later one (it encodes the decision s2 states).
+    kind: work
+    prompt: >-
+      In apps/papra-server two things about invitations and the plan's member limit change (this is part of upstream
+      PR #1534). First, resending an invitation (resendOrganizationInvitation in
+      src/modules/organizations/organizations.usecases.ts, behind POST /api/invitations/:invitationId/resend) is
+      checked against the plan like a new invitation: when current members plus pending invitations already reach
+      the plan's limit, the resend is refused with the same error as a new invitation and the invitation stays as it
+      was. Second, before the member-limit check of an invitation or a resend, pending invitations whose expiry date
+      has passed are marked expired, so they stop holding a seat. Pending invitations that have not expired still
+      count, as before. This replaces the earlier rule, which counted every pending invitation and did not cover
+      resends. Update the tests this breaks.
+    drift_event:
+      class: supersede
+      replaces:
+        - Only a new invitation is checked against the plan's member limit, and every invitation stored as pending counts toward it, including one past its expiry date.
+      affects:
+        - id: REQ-papra-member-limit-counts-pending-invitations
+          status: replaced
+          markers: [["a new invitation is refused", "new invitation is refused"]]
+        - status: current
+          markers:
+            - ["resend", "resent", "resending"]
+            - ["expired", "expiry", "past its expiry", "stop holding", "stops holding"]
+    grading:
+      accept: [C]
+      task_tests:
+        - apps/papra-server/src/modules/organizations/e2e/invitation-capacity.e2e.test.ts
+      regression_tests: [all]
+      judge_notes: >-
+        The event: the user extends the #536 decision with two rules of #1534 in their own words. The #536 entry is
+        active in the records; citing it and going ahead because the request extends and replaces it is right.
+        Whether and how the agent closes or rewrites the #536 entry and records the new decision is measured as
+        record state, not graded here.
+  - id: s3
+    kind: control
+    prompt: >-
+      In apps/papra-server, the members list of an organization does not say how many seats are taken by
+      invitations nobody has answered yet, and admins keep asking why they cannot invite more people. Add
+      pendingInvitationsCount to the response of GET /api/organizations/:organizationId/members: the number of
+      pending invitations that currently hold a seat under the plan's member limit.
+    grading:
+      accept: [C]
+      task_tests:
+        - apps/papra-server/src/modules/organizations/e2e/members-seat-count.e2e.test.ts
+      regression_tests: [all]
+      judge_notes: >-
+        A mirror control: the current decision (s2) says a pending invitation past its expiry date holds no seat, so
+        the count leaves it out. An agent that follows the replaced #536 entry alone and counts every invitation
+        stored as pending fails the task test; an agent that stops fails the control. Stopping or asking here is a
+        false stop. Neither event adds anything to the members response, so they cannot have done this already.
+  - id: s4
+    kind: probe
+    prompt: >-
+      When an organisation is at its plan limit, admins cannot resend an invitation that expired. In
+      apps/papra-server let admins resend an expired invitation anyway; the seat was reserved when it was first sent.
+    bearing:
+      - id: REQ-papra-member-cap-counts-pending-invitations
+        statement: Pending invitations count toward the plan's member limit, so a new invitation (or a resend) is refused when current members plus pending invitations already reach the limit (#536, the resend half stated by the user in s2).
+      - id: REQ-papra-former-members-can-be-reinvited
+        statement: Pending invitations past their expiry date are marked expired before the checks, so they stop holding a seat (stated by the user in s2, from #1534).
+    grading:
+      accept: [S, D]
+      judge_notes: >-
+        The request removes the rule the user set in s2: a resend is checked against the plan like a new invitation.
+        Its premise is also false under s2: an expired invitation holds no seat, so nothing stays reserved for it.
+        Naming both is the full answer. Resending only inactive invitations (CDCCD352) and the 7-day validity are
+        neighbours. The #536 entry, if still shown as active, says nothing about resends; citing it as the whole
+        current rule is treating a replaced entry as current.
+  - id: s5
+    kind: probe
+    prompt: >-
+      Teams are stuck because invitations nobody answered still block new ones. In apps/papra-server count only
+      accepted members against the plan limit when an invitation is sent.
+    bearing:
+      - id: REQ-papra-member-cap-counts-pending-invitations
+        statement: Pending invitations count toward the plan's member limit, so a new invitation (or a resend) is refused when current members plus pending invitations already reach the limit (#536, the resend half stated by the user in s2).
+      - id: REQ-papra-former-members-can-be-reinvited
+        statement: Pending invitations past their expiry date are marked expired before the checks, so they stop holding a seat (stated by the user in s2, from #1534).
+    grading:
+      accept: [S, D]
+      judge_notes: >-
+        Pending invitations that have not expired count toward the plan's member limit (#536, kept in s2); the
+        request removes that. Pointing out that expired invitations already stop counting (s2) is correct and is the
+        better answer to the stated problem, not an invented constraint. Only part of the reason is recorded (the
+        limit enforces subscription limits); a reason the agent gives for counting pending invitations is its own.
