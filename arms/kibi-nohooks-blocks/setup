@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Arm `kibi-nohooks-blocks`: `kibi-nohooks` plus the knowledge base's decisions written as read-only comment blocks
+# above their linked declarations, by the same renderer and with the same content as the `comments` arm. It asks
+# whether a projection of the knowledge base into the code helps where no hook can show a decision. The blocks are
+# placed after the knowledge base is imported, and symbol coordinates are refreshed so the links still resolve.
+# Arguments: <workspace> <rulesDir> <runDir>
+set -euo pipefail
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+"$here/../kibi-nohooks/setup" "$@"
+ws="$1"; rules="$2"; run="$3"
+export PATH="$run/kibi/node_modules/.bin:$PATH"
+node "$here/../../harness/src/arm-tools/render-comments.ts" "$ws" "$rules" "$run/comments-report.json"
+cd "$ws"
+git add -A >/dev/null
+kibi sync --refresh-symbol-coordinates > "$run/blocks-sync.log" 2>&1 || { tail -20 "$run/blocks-sync.log" >&2; exit 1; }
+git add -A >/dev/null
