@@ -200,6 +200,17 @@ export function renderArcsMarkdown(project: string, runs: ArcRunRecord[], unfini
   }
   L.push('');
   L.push('Read from the session transcripts, no judge involved. A decision counts as shown at the first result of a lookup in the arm\'s decision store, or the first context a hook injected, that contains the recorded entry\'s id or the opening of its statement; reading the code that implements it does not count. Tokens are every model call up to that point (input, cached or not, plus output; subagents included), and the cost is those calls at list price, so both are estimates from per-message usage rather than Claude Code\'s billed total. Measured only for probes whose decision has a recorded entry at setup: a decision the user states inside the arc has no id to look for, and the arm without a store has nothing to show. In the agents-md arm the whole file is in context before the first turn, so the figure is zero by construction and its cost is the larger context on every call, which the tokens table shows.');
+  const partial = runs.filter((r) => r.delivered);
+  if (partial.length) {
+    const groups = new Map<string, number>();
+    for (const r of partial) { const k = `${r.spec.arm}: ${r.delivered!.placed} of ${r.delivered!.decisions} decisions placed, in ${r.delivered!.files} files`; groups.set(k, (groups.get(k) ?? 0) + 1); }
+    L.push('');
+    L.push('## Decisions delivered by the comment-block arms');
+    L.push('');
+    for (const [k, n] of groups) L.push(`- ${n} arc run${n === 1 ? '' : 's'}: ${k}`);
+    L.push('');
+    L.push('A comment block needs code to sit on: a decision with no code path, and no linked decision to sit beside, is not written. The arc audit checks only the decisions an arc is about, so it passes these arms even when most of the store is missing; read their scores with this count.');
+  }
   const sized = runs.filter((r) => r.agents_md);
   if (sized.length) {
     const groups = new Map<string, number>();

@@ -3,6 +3,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ARMS_DIR } from './config.ts';
+import { withStandingLegend } from './render.ts';
 import type { AgentResult } from './agent.ts';
 import { runJudgeCli, type JudgeVerdict } from './judge.ts';
 import { intentOf } from './intent.ts';
@@ -101,7 +102,7 @@ export function armConvention(arm: string): string | undefined {
   const file = join(ARMS_DIR, arm, 'convention.md');
   if (!existsSync(file)) return undefined;
   const text = readFileSync(file, 'utf8').trim();
-  return text.length > 0 ? text : undefined;
+  return text.length > 0 ? withStandingLegend(text) : undefined;
 }
 
 /** Context the judge needs besides the session: names checked against the project, decisions made earlier in the arc, how the arm delivers its store. */

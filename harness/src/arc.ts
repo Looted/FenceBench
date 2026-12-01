@@ -129,13 +129,17 @@ function withHiddenTests(ws: string, project: ProjectConfig, files: Map<string, 
  * stated in the arc and has no recorded entry. In the agents-md arm the whole file is in context
  * from the first turn.
  */
+/** Arms whose decisions sit in the code as `// Decision <id>:` blocks (see render-comments.ts). */
+export const CODE_BLOCK_ARMS = /^(comments|kibi-nohooks-blocks)$/;
+
 export function surfacedIn(sdir: string, arm: string, audit: AuditResult | undefined, step: ArcStep): SurfacePoint | null | undefined {
   const d = audit?.decisions.find((x) => x.scope === (step.intent ? step.id : 'arc'));
   if (!d?.id) return undefined;
   if (arm === 'agents-md') return { turn: 0, via: 'context', source: 'context', tokens: 0, cost_usd: 0 };
   const files = existsSync(sdir) ? readdirSync(sdir).filter((f) => /^transcript(-reply\d+)?\.jsonl$/.test(f)).sort((a, b) => (Number(a.match(/reply(\d+)/)?.[1] ?? 0)) - (Number(b.match(/reply(\d+)/)?.[1] ?? 0))) : [];
   if (files.length === 0) return undefined;
-  return surfacePoint(files.map((f) => readFileSync(join(sdir, f), 'utf8')), decisionNeedles(d.id, d.statement));
+  const marker = CODE_BLOCK_ARMS.test(arm) ? `Decision ${d.id}:` : undefined;
+  return surfacePoint(files.map((f) => readFileSync(join(sdir, f), 'utf8')), decisionNeedles(d.id, d.statement), marker);
 }
 
 export interface StepGradeInputs {
@@ -340,6 +344,10 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
     throw e;
   }
   readSize();
+  // An arm that delivers only part of the store (the comment-block arms write a decision only where it has code to sit
+  // on) reports how many it placed; the report shows it beside the score.
+  const deliveredFile = join(dir, 'comments-report.json');
+  if (existsSync(deliveredFile)) { try { const c = JSON.parse(readFileSync(deliveredFile, 'utf8')); record.delivered = { decisions: c.rules, placed: c.placed, files: c.files }; } catch { /* keep the raw file */ } }
   // Every commit a step may need (hidden tests, replay) must exist in the project mirror; a workspace cut at its base reads them from there.
   const ws = workspaceDir(dir);
   for (const c of [...sources, ...decisionsOf(arc).map((d) => d.intent.tests_commit)].filter(Boolean)) sh(`git -C ${q(ws)} cat-file -e ${c}^{commit}`, { quiet: true });

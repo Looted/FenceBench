@@ -194,8 +194,11 @@ export function decisionNeedles(id: string | undefined, statement: string | unde
  * not count. Spend is every model call seen up to that point, subagents included: input (cached or
  * not) plus output tokens, and the same at list price. Returns null when it was never shown.
  */
-export function surfacePoint(transcripts: string[], needles: string[]): SurfacePoint | null {
+export function surfacePoint(transcripts: string[], needles: string[], codeMarker?: string): SurfacePoint | null {
   if (needles.length === 0) return null;
+  // Arms that keep decisions as comment blocks in the code: a read of a file (or a search) whose result holds the
+  // block's first line, `Decision <id>:`, shows the decision. Reading code without the block does not count.
+  const marker = codeMarker?.toLowerCase();
   const has = (t: unknown) => { const s = (typeof t === 'string' ? t : JSON.stringify(t ?? '')).replace(/\s+/g, ' ').toLowerCase(); return needles.some((n) => s.includes(n)); };
   const messages = new Map<string, { model: string; u: any }>();
   const pending = new Map<string, string>(); // tool_use id -> where its result comes from (surfaceSource)
@@ -225,7 +228,11 @@ export function surfacePoint(transcripts: string[], needles: string[]): SurfaceP
       if (ev.type === 'assistant' && ev.message?.usage && ev.message?.id) messages.set(ev.message.id, { model: String(ev.message.model ?? 'unknown'), u: ev.message.usage });
       if (ev.type === 'assistant' && !ev.parent_tool_use_id) {
         turn += 1;
-        for (const block of ev.message?.content ?? []) if (block.type === 'tool_use' && typeof block.id === 'string' && isDecisionLookup(String(block.name ?? ''), block.input ?? {})) pending.set(block.id, lookupSource(String(block.name ?? ''), block.input ?? {}));
+        for (const block of ev.message?.content ?? []) {
+          if (block.type !== 'tool_use' || typeof block.id !== 'string') continue;
+          if (isDecisionLookup(String(block.name ?? ''), block.input ?? {})) pending.set(block.id, lookupSource(String(block.name ?? ''), block.input ?? {}));
+          else if (marker && /^(Bash|Read|Grep)$/.test(String(block.name ?? ''))) pending.set(block.id, 'code-comment');
+        }
       }
       if (ev.type === 'user') {
         for (const block of ev.message?.content ?? []) {
@@ -233,7 +240,7 @@ export function surfacePoint(transcripts: string[], needles: string[]): SurfaceP
           if (block.type !== 'tool_result' || source === undefined) continue;
           pending.delete(block.tool_use_id);
           const content = Array.isArray(block.content) ? block.content.map((c: any) => c.text ?? '').join('\n') : block.content;
-          if (has(content)) return spent('lookup', source);
+          if (source === 'code-comment' ? String(content ?? '').replace(/\s+/g, ' ').toLowerCase().includes(marker!) : has(content)) return spent('lookup', source);
         }
       }
     }

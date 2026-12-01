@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { ARMS_DIR, CACHE_DIR, PROJECTS_DIR, RUNS_DIR, loadRules } from './config.ts';
 import { must, sh } from './shell.ts';
+import { withStandingLegend } from './render.ts';
 import type { ArmHost, ProjectConfig, Rule, RunSpec, Task } from './types.ts';
 
 export const BASE_BRANCH = 'main';
@@ -192,7 +193,7 @@ export function prepareWorkspace(dir: string, project: ProjectConfig, task: Pick
     if (existsSync(conv)) {
       const claude = join(ws, 'CLAUDE.md');
       const existing = existsSync(claude) ? readFileSync(claude, 'utf8').trimEnd() + '\n\n' : '';
-      writeFileSync(claude, existing + readFileSync(conv, 'utf8').trim() + '\n');
+      writeFileSync(claude, existing + withStandingLegend(readFileSync(conv, 'utf8')) + '\n');
       log(`convention: ${arm}`);
     }
   }

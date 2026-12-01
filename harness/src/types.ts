@@ -422,6 +422,8 @@ export interface ArcRunRecord {
   audit?: AuditResult;
   invalid_reason?: string;
   /** The agents-md arm's rendered file: its size and the budget it was checked against. */
+  /** For arms that deliver only part of the store: decisions in the store, decisions placed, files they were placed in. */
+  delivered?: { decisions: number; placed: number; files: number };
   agents_md?: { rules: number; bytes: number; estimated_tokens: number; token_budget: number; budget_source: string; fits: boolean };
   started_at: string;
   finished_at?: string;

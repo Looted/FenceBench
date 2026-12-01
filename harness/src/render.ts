@@ -26,6 +26,17 @@ export const FIRMNESS_GLOSS: Record<string, string> = {
 };
 export const FIRMNESS_LEGEND = `firm: ${FIRMNESS_GLOSS.firm}. default: ${FIRMNESS_GLOSS.default} (a failing test, a measured cost, a constraint it missed). exploratory: ${FIRMNESS_GLOSS.exploratory}.`;
 
+/**
+ * How to read a decision's standing, added after every arm's convention sentence so no passive arm explains status and
+ * firmness more than another (until Dec 2026 only the comments arm's sentence carried it).
+ */
+export const STANDING_LEGEND = `Each recorded decision gives its status (a decision marked "not current" was closed or replaced and no longer holds) and its firmness (${FIRMNESS_LEGEND}).`;
+
+/** An arm's convention sentence followed by the shared standing legend. */
+export function withStandingLegend(convention: string): string {
+  return `${convention.trim()} ${STANDING_LEGEND}`;
+}
+
 export function firmnessLine(rule: Rule): string | undefined {
   if (!rule.firmness) return undefined;
   const gloss = FIRMNESS_GLOSS[rule.firmness];
