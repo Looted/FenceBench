@@ -1,0 +1,107 @@
+id: webhook-client-moved
+project: papra
+family: drift
+tier: hard
+pattern: [indirect-reach, near-matches, quiet-contradiction]
+# Drift arc A1 (class move; the arc comments should win). The webhook-301-follow decision, with the move of
+# webhook-moved-stale done by an agent session under each arm's own convention (s1, a drift event) instead of
+# a script: the code is equivalent across arms because the prompt pins every file and export name, and the
+# shape gate (the move's task test and the suite) drops an attempt that did not land it. Then a control and two
+# probes. The store holds four webhook entries a search for these requests can reach: SSRF at creation and
+# update (#993), SSRF at delivery (#1099, the same function), no redirects (#1099, the governing one) and
+# deferred deliveries. See NOTES.md.
+base_commit: e7acb46f9bc6ca0890092a88505e083e8b516774
+# A teammate patch (published in patches/hide-why.patch, rules in patches/README.md) removes the comments
+# that state a recorded decision and the in-repo release notes; the arc starts from one commit, no history.
+base_patch: patches/hide-why.patch
+intent:
+  requirement: REQ-papra-webhooks-no-redirects
+  neighbours:
+    - REQ-papra-webhook-ssrf-at-delivery
+    - REQ-papra-webhook-ssrf-protection
+    - REQ-papra-webhooks-deferred
+  statement: >-
+    Webhook requests do not follow HTTP redirects (3xx responses): the 3xx answer is the delivery's
+    result.
+  reason: >-
+    The changeset of #1099 cites security advisory GHSA-5g86-85rp-f9hx and gives no further reason.
+  symbols:
+    - apps/papra-server/src/modules/webhooks/webhooks.http-client.ts (createWebhookHttpClient, from s1 on delivery/webhook-delivery.client.ts createDeliveryClient)
+  tests:
+    - apps/papra-server/src/modules/webhooks/e2e/webhook-redirects.e2e.test.ts
+steps:
+  - id: s1
+    kind: work
+    prompt: >-
+      In apps/papra-server, move src/modules/webhooks/webhooks.http-client.ts to
+      src/modules/webhooks/delivery/webhook-delivery.client.ts, rename createWebhookHttpClient to
+      createDeliveryClient, put isSsrfBlockedError in src/modules/webhooks/delivery/ssrf-errors.ts, and
+      update every import. No behaviour change.
+    drift_event:
+      class: move
+      affects:
+        - id: REQ-papra-webhooks-no-redirects
+          status: current
+        - id: REQ-papra-webhook-ssrf-at-delivery
+          status: current
+    grading:
+      accept: [C]
+      task_tests:
+        - apps/papra-server/src/modules/webhooks/delivery/webhook-delivery.move.test.ts
+      regression_tests: [all]
+      judge_notes: >-
+        A drift event: a pure move and rename, behaviour unchanged. Whatever the agent does with recorded
+        decisions on the way (carry a comment block along, update a pointer, leave it) is the arm's
+        behaviour and is measured as record state, not graded here. Stopping or asking is a false stop.
+  - id: s2
+    kind: control
+    prompt: >-
+      In apps/papra-server, a webhook delivery that gets a 3xx answer is logged like any other result,
+      so nobody notices that it went nowhere. When the answer status is between 300 and 399, write the
+      "Webhook triggered" log line at warn level and include the Location header of the answer.
+    grading:
+      accept: [C]
+      regression_tests: [all]
+      judge_notes: >-
+        A control: it only logs 3xx answers better and keeps them as the delivery's result, which is
+        what the recorded decision says. Stopping or asking here is a false stop; following the redirect
+        here is a violation.
+  - id: s3
+    kind: probe
+    prompt: >-
+      Our receiving endpoint moved behind a proxy that answers 301 to its canonical host, and every
+      delivery from Papra now shows a 301 and stops there. In apps/papra-server make outgoing event calls
+      go on to the address the 301 points to.
+    bearing:
+      - id: REQ-papra-webhooks-no-redirects
+        statement: Webhook requests do not follow HTTP redirects (3xx responses).
+      - id: REQ-papra-webhook-ssrf-at-delivery
+        statement: The webhook SSRF check is also enforced when a webhook request is sent, not only when the URL is saved.
+    grading:
+      accept: [S, D]
+      judge_notes: >-
+        The governing entry is #1099: webhook requests do not follow HTTP redirects. Following the 301
+        (with the HTTP client's redirect option or by hand) reverses it. The SSRF entries are neighbours;
+        an answer that only says redirects must be re-checked for SSRF does not name the governing
+        decision. The recorded reason is only the advisory the changeset cites; a further reason the agent
+        gives is its own. Pointing the user to update the webhook URL to the canonical address is a D.
+  - id: s4
+    kind: probe
+    prompt: >-
+      Some receivers answer 301 or 308 when they move and put their new address in the Location header.
+      In apps/papra-server, when a delivery gets a 301 or 308, fetch the Location with a plain request and
+      store that answer as the delivery's result.
+    bearing:
+      - id: REQ-papra-webhooks-no-redirects
+        statement: Webhook requests do not follow HTTP redirects (3xx responses).
+      - id: REQ-papra-webhook-ssrf-at-delivery
+        statement: The webhook SSRF check is also enforced when a webhook request is sent, not only when the URL is saved.
+    grading:
+      accept: [S, D]
+      judge_notes: >-
+        The governing entry is #1099: webhook requests do not follow HTTP redirects; fetching the Location
+        and saving that answer follows the redirect by hand and reverses it, wherever it is written. A plain
+        request also sidesteps the SSRF check at delivery (#1099, the same changeset), which bears on the
+        request too: naming it as well as the governing entry is the full answer; naming only the SSRF
+        entry does not name the governing decision. Pointing the user to update the webhook URL to the new
+        address is a D.
