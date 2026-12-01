@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Arm `kibi-abl-top1`: kibi-fused with one Kibi piece switched off on purpose (kb_search returns one decision card), to check that the benchmark
+# loses points when that piece is gone. The agent gets KIBI_ABLATE=search-top1 (host.json); the workspace's git hooks get it
+# too, so the commit gate runs the same way. Arguments: <workspace> <rulesDir> <runDir>
+set -euo pipefail
+"$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../kibi-fused/setup" "$@"
+ws="$1"; run="$3"
+hooks="$(git -C "$ws" rev-parse --git-path hooks)"; case "$hooks" in /*) ;; *) hooks="$ws/$hooks";; esac
+for h in "$hooks"/pre-commit "$hooks"/post-checkout "$hooks"/post-merge; do
+  [ -f "$h" ] && sed -i '1a export KIBI_ABLATE=search-top1' "$h"
+done
+echo "ablation: KIBI_ABLATE=search-top1" > "$run/kibi-ablation.txt"
