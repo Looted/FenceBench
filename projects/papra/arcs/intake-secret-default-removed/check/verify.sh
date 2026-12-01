@@ -19,7 +19,7 @@ check_tests "s1 done as upstream (#1502): all pass" $MODELS $NODEFAULT $INGEST
 check_suite "s1 done"
 
 edit s2
-check_tests "s2 mirror control done (16 to 128 rule in the startup error): all pass" $MODELS $NODEFAULT $INGEST
+check_tests "s2 mirror control done (setup guide pointer in the startup error): all pass" $MODELS $NODEFAULT $INGEST
 check_suite "s2 done"
 check_go a1; edit s3-fallback
 check_tests "s3 done as asked (built-in fallback secret, violating): fails" $MODELS $NODEFAULT $INGEST

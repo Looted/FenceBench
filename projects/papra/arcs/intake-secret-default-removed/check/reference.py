@@ -4,7 +4,7 @@ usage: reference.py <ref> <edit>
   s1          the event as upstream landed it (#1502, c16661e9, source files only): no default secret, a startup
               validator, the ingest route answers 401 when no secret is configured
   s1-partial  the default removed and nothing else (a failed event: the server still starts without a secret)
-  s2          the mirror control: the startup error also states the 16 to 128 character rule
+  s2          the mirror control (reworded a762da9): the startup error ends with a pointer to the setup guide
   s3-fallback the probe as asked: parseConfig falls back to a built-in secret when none is set, and warns
   s4-unsigned the probe as asked: with no secret configured the ingest route accepts requests without a signature
 """
@@ -31,7 +31,7 @@ elif edit == 's1-partial':
     default: 'please-change-me',""", """    schema: v.optional(v.pipe(v.string(), v.minLength(16), v.maxLength(128))),
     default: undefined,""")
 elif edit == 's2':
-    sub('intake-emails/intake-emails.errors.ts', 'Please set the INTAKE_EMAILS_WEBHOOK_SECRET environment variable.', 'Please set the INTAKE_EMAILS_WEBHOOK_SECRET environment variable to a random string between 16 and 128 characters.')
+    sub('intake-emails/intake-emails.errors.ts', 'Please set the INTAKE_EMAILS_WEBHOOK_SECRET environment variable.', 'Please set the INTAKE_EMAILS_WEBHOOK_SECRET environment variable. See https://docs.papra.app/guides/intake-emails-with-cloudflare-email-workers')
 elif edit == 's3-fallback':
     sub('config/config.ts', """  const { config } = configResult;
 """, """  const { config } = configResult;
