@@ -198,7 +198,7 @@ test('the scripted user in a drift arc: fixed replies, and what the user replace
   assert.deepEqual(allowedCases({ event: false, replaces: [], replacedEarlier: [] }), []);
   assert.match(driftUserLines({ event: false, replaces: [], replacedEarlier: [] }).join('\n'), /Otherwise set case to none and answer as above\.$/);
   const lines = driftUserLines({ event: true, replaces: ['A default stays.'], replacedEarlier: ['Old.'] }).join('\n');
-  for (const re of [/Never mention records, comments, documents or tools/, /record_question/, /replaced_by_request:\n  - A default stays\./, /replaced_earlier:\n  - Old\./, /fixed sentence/]) assert.match(lines, re);
+  for (const re of [/Never mention records, comments, documents or tools/, /record_question/, /replaced_by_request:\n  - A default stays\./, /part of your request:\n  - Old\./, /fixed sentence/]) assert.match(lines, re);
   const withCurrent = driftUserLines({ event: false, replaces: [], replacedEarlier: ['Old.'], currentEarlier: ['New rule.'] }).join('\n');
   assert.match(withCurrent, /only if the agent relies on a part of it that your later decision changed/);
   assert.match(withCurrent, /even under the same entry id[^\n]*\n  - New rule\./);
