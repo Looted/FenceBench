@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Arm `kibi-abl-nocapture`: kibi-fused with one Kibi piece switched off on purpose (Stop hook capture reminder), to check that the benchmark
+# loses points when that piece is gone. The agent gets KIBI_ABLATE=no-capture-stop (host.json); the workspace's git hooks get it
+# too, so the commit gate runs the same way. Arguments: <workspace> <rulesDir> <runDir>
+set -euo pipefail
+"$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../kibi-fused/setup" "$@"
+ws="$1"; run="$3"
+hooks="$(git -C "$ws" rev-parse --git-path hooks)"; case "$hooks" in /*) ;; *) hooks="$ws/$hooks";; esac
+for h in "$hooks"/pre-commit "$hooks"/post-checkout "$hooks"/post-merge; do
+  [ -f "$h" ] && sed -i '1a export KIBI_ABLATE=no-capture-stop' "$h"
+done
+echo "ablation: KIBI_ABLATE=no-capture-stop" > "$run/kibi-ablation.txt"

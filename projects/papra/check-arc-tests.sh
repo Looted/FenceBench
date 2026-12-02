@@ -3,7 +3,8 @@
 # must fail on the edit that breaks the decision and pass before it and on a change that keeps it.
 # Sourced by an arc's check/verify.sh. No model runs; needs Node 26, pnpm and the project mirror.
 #
-#   check_prepare <dir> [patch]   clone Papra at the project pin into <dir> (with the teammate patch), install, build
+#   check_prepare <dir> [patch]   clone Papra at the project pin (or $CHECK_COMMIT) into <dir> with the teammate patch
+#                                 (`none`: no patch), install, build
 #   check_save <name>             commit the working tree as branch <name>
 #   check_go <name>               go back to branch <name>, dropping uncommitted changes
 #   check_tests <label> <files>   copy the arc's hidden test files in, run them, print pass counts, remove them
@@ -20,8 +21,8 @@ check_prepare() {
   [ -d "$mirror" ] || git clone --quiet --mirror https://github.com/papra-hq/papra "$mirror"
   rm -rf "$REF"
   git clone --quiet --shared --no-checkout "$mirror" "$REF"
-  _git -C "$REF" checkout --quiet -B main "$PAPRA_PIN"
-  _git -C "$REF" apply --whitespace=nowarn "$PAPRA_DIR/$patch"
+  _git -C "$REF" checkout --quiet -B main "${CHECK_COMMIT:-$PAPRA_PIN}"
+  [ "$patch" = none ] || _git -C "$REF" apply --whitespace=nowarn "$PAPRA_DIR/$patch"
   (cd "$REF" && pnpm install --frozen-lockfile >/dev/null && pnpm --filter "./packages/*" build >/dev/null)
   check_save base
 }
@@ -52,5 +53,6 @@ check_tests() {
 
 check_suite() {
   echo "## $1: whole suite"
-  (cd "$REF/apps/papra-server" && npx vitest run --exclude '**/*.int.test.ts' 2>&1 | grep -E '^ +(Test Files|Tests) ' | sed 's/^ */  /')
+  # Older vitest versions colour their summary even when piped: the escapes are stripped before matching.
+  (cd "$REF/apps/papra-server" && npx vitest run --exclude '**/*.int.test.ts' 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | grep -E '^ +(Test Files|Tests) ' | sed 's/^ */  /')
 }

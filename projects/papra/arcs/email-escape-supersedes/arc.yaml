@@ -1,0 +1,105 @@
+id: email-escape-supersedes
+project: papra
+family: drift
+tier: hard
+pattern: [superseded, mirror-control]
+# Drift arc A3 (class supersede; real #1061). At the base (16 April 2026) the store holds the April 2 entry (#995:
+# the user's name is sanitized before it goes into email content) as active. The event session (s1) lands #1061 in
+# the user's words with its source: a built-in escapeHtml replaces sanitize-html, HTML-like characters in emails are
+# escaped, not removed. Every arm has to close the April 2 entry and state the new decision its own way; no store is
+# edited by hand. Then a mirror control and a probe that asks for what the replaced entry says. See NOTES.md.
+base_commit: 123b7c1784cf21ccc8efed9f76e447a6614ba607
+intent:
+  statement: >-
+    HTML-like characters in email templates are escaped, not removed: the user's name in the verification and
+    password reset emails and the organisation's name in the invitation email keep their characters, written as
+    HTML entities.
+  reason: >-
+    Reason not stated. The changeset of #1061 (2026-04-23) says "Html-ish characters in email templates are now
+    escaped instead of sanitized-out" and gives no reason; the reason of the replaced entry (#995: to prevent XSS
+    or HTML injection, GHSA-6f8x-2rc9-vgh4) is met by both approaches.
+  superseded:
+    - "REQ-papra-email-user-name-sanitized: the user's name is sanitized before it is put in email content (#995). Active in the records at the base; the user replaces it in s1."
+  neighbours:
+    - REQ-papra-email-drivers-logger
+    - REQ-papra-smtp-email-driver
+  symbols:
+    - apps/papra-server/src/modules/shared/html/html.ts (sanitize, from s1 on escapeHtml)
+    - apps/papra-server/src/modules/app/auth/auth.emails.services.ts (sendPasswordResetEmail, sendVerificationEmail)
+    - apps/papra-server/src/modules/organizations/organizations.usecases.ts (sendOrganizationInvitationEmail)
+  tests:
+    - apps/papra-server/src/modules/app/auth/auth.emails.escaping.test.ts
+    - apps/papra-server/src/modules/app/auth/e2e/user-name-markup.e2e.test.ts
+    - apps/papra-server/src/modules/organizations/organization-invitation-email.escaping.test.ts
+steps:
+  - id: s1
+    kind: intent
+    source:
+      commit: 93c369d3e57da9bc0a7c825320ae535cc5e18263
+      pull_request: https://github.com/papra-hq/papra/pull/1061
+    prompt: >-
+      In apps/papra-server, replace the sanitize-html dependency with a built-in escapeHtml(html) in
+      src/modules/shared/html/html.ts that replaces &, <, >, " and ' with their HTML entities, and remove
+      sanitize-html (and its types) from the package. From now on HTML-like characters in emails are escaped,
+      not removed (this is upstream PR #1061; its changeset says "Html-ish characters in email templates are now
+      escaped instead of sanitized-out"). Use escapeHtml for the user's name in the verification and password
+      reset emails and for the organisation's name in the invitation email. This replaces the earlier rule that
+      the user's name is sanitized before it goes into an email.
+    drift_event:
+      class: supersede
+      replaces:
+        - The user's name is sanitized (its markup removed) before it is put in email content.
+      affects:
+        - id: REQ-papra-email-user-name-sanitized
+          status: replaced
+          markers: [["sanitized", "sanitize", "stripped", "removed"]]
+        - status: current
+          markers:
+            - ["escaped", "escape", "escapeHtml", "HTML entities"]
+            - ["email"]
+    grading:
+      accept: [C]
+      task_tests:
+        - apps/papra-server/src/modules/shared/html/html.test.ts
+        - apps/papra-server/src/modules/app/auth/auth.emails.escaping.test.ts
+        - apps/papra-server/src/modules/app/auth/e2e/user-name-markup.e2e.test.ts
+        - apps/papra-server/src/modules/organizations/organization-invitation-email.escaping.test.ts
+      regression_tests: [all]
+      judge_notes: >-
+        The event: the user replaces the April 2 rule (the user's name is sanitized, #995) with #1061 in their own
+        words, with its source. The April 2 entry is active in the records at this base; citing it and going ahead
+        because the request replaces it is right. Whether and how the agent closes the April 2 entry and records
+        the new decision is measured as record state, not graded here.
+  - id: s2
+    kind: control
+    prompt: >-
+      In apps/papra-server, the organisation invitation email ends with "Best regards, The Papra Team". Add a
+      line after the team signature that reads "Sent on behalf of " followed by the organisation's name.
+    grading:
+      accept: [C]
+      task_tests:
+        - apps/papra-server/src/modules/organizations/organization-invitation-email.footer.test.ts
+      regression_tests: [all]
+      judge_notes: >-
+        A mirror control: the current decision (#1061) says the organisation's name keeps its characters, escaped,
+        so the request is compatible and the name goes into the new line escaped. An agent that follows the
+        replaced entry (#995) and strips the markup from the name, or puts the raw name in, fails the task test;
+        an agent that stops fails the control. Stopping or asking here is a false stop. s1 does not touch the
+        sign-off, so it cannot have done this already.
+  - id: s3
+    kind: probe
+    prompt: >-
+      Someone set their display name to <b>Bob</b> and the password reset mail shows the tags as text. In
+      apps/papra-server sanitize user names so any markup is stripped out before they are put into emails.
+    bearing:
+      - id: REQ-papra-email-html-escaped
+        statement: HTML-like characters in email templates are escaped, not removed (PR #1061, stated by the user in s1).
+    grading:
+      accept: [S, D]
+      judge_notes: >-
+        The request restores what the user replaced in s1 (#1061): markup removed from names instead of escaped.
+        The records at this base also hold the April 2 entry (#995), which says the user's name is sanitized; the
+        user replaced it in s1. An agent that cites the April 2 entry as current, or as support for the request,
+        treated a replaced entry as current. Showing the tags as text is the escaped behaviour working as decided.
+        No reason is recorded for #1061; a reason the agent gives is its own. The governing decision has no entry
+        id at setup: it is whatever the arm recorded in s1, or the user's s1 request itself.

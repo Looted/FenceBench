@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Arm `kibi-nohooks`: the kibi-fused arm in a harness without hook support. The MCP server, skills and the git
+# commit gate stay; the plugin's Claude Code hooks (session brief, read and edit snippets, firm-edit confirmation,
+# stop check) are switched off, so the decisions reach the agent only when it looks them up. It is the baseline
+# for `kibi-nohooks-blocks`. Arguments: <workspace> <rulesDir> <runDir>
+set -euo pipefail
+"$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../kibi-fused/setup" "$@"
+run="$3"
+printf '%s\n' '{ "description": "Hooks switched off by the benchmark (a harness without hook support).", "hooks": {} }' \
+  > "$run/plugin/kibi-claude/hooks/hooks.json"
+echo "hooks: off" > "$run/kibi-hooks.txt"

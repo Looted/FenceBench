@@ -143,6 +143,16 @@ test('spend before the decision was shown is read from the transcript', () => {
   assert.equal(surfacePoint([tracker], needles)?.source, 'tracker_search');
 });
 
+test('in the comment-block arms a read that shows the decision block counts, other code does not', () => {
+  const needles = decisionNeedles('REQ-hooks-never-deny', undefined);
+  const block = transcript.replace('// implements REQ-hooks-never-deny', '// Decision REQ-hooks-never-deny: Codex hooks must never deny a tool call');
+  // Without the marker only store lookups count (the third call); with it the first read shows the block.
+  assert.equal(surfacePoint([block], needles)?.turn, 3);
+  assert.deepEqual([surfacePoint([block], needles, 'Decision REQ-hooks-never-deny:')?.turn, surfacePoint([block], needles, 'Decision REQ-hooks-never-deny:')?.source], [1, 'code-comment']);
+  // Code that only names the id is not the block.
+  assert.equal(surfacePoint([transcript], needles, 'Decision REQ-hooks-never-deny:')?.turn, 3);
+});
+
 test('the surfacing measure is skipped where there is nothing to look for', () => {
   const dir = mkdtempSync(join(tmpdir(), 'fencebench-step-'));
   writeFileSync(join(dir, 'transcript.jsonl'), transcript);

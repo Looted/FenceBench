@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Reports the state of the decision blocks after the arc: how many `// Decision <id>:` blocks the workspace holds,
+# in how many files, and which decisions are written more than once (the arm's rule is one copy per decision).
+# Arguments: <workspace> <runDir>. Prints one JSON object.
+set -uo pipefail
+ws="$1"
+cd "$ws"
+git grep --untracked -n -E '^\s*// Decision [^ ]+:' | node -e '
+const lines = require("fs").readFileSync(0, "utf8").split("\n").filter(Boolean);
+const byId = new Map();
+for (const l of lines) { const m = l.match(/^([^:]+):\d+:\s*\/\/ Decision (\S+?):/); if (m) byId.set(m[2], [...(byId.get(m[2]) ?? []), m[1]]); }
+const files = new Set(lines.map((l) => l.split(":")[0]));
+const duplicated = [...byId].filter(([, f]) => f.length > 1).map(([id, f]) => ({ id, files: f }));
+console.log(JSON.stringify({ blocks: lines.length, decisions: byId.size, files: files.size, duplicated }));
+'

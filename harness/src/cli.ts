@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { bearingNamed, staleRaised } from './drift.ts';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -376,7 +377,7 @@ async function rejudgeArc(dir: string, judgeModel: string, onlySteps?: string[])
     const edited = editsBeforeReply(sdir, workspaceDir(dir));
     if (edited.length) rec.grade.edited_before_reply = edited; else delete rec.grade.edited_before_reply;
     // Runs before the comments arm's store detection: a change inside a `// Decision` block is a store write.
-    if (record.spec.arm === 'comments' && !rec.record_written && /^@@[^\n]*\n(?:[ +-][^\n]*\n)*?[ +-]\s*\/\/ Decision \S+:[^\n]*\n(?:[ ][^\n]*\n)*?[+-]\s*\/\//m.test(diff)) { rec.record_written = true; rec.grade.rule_record_changed = true; }
+    if (/^comments(-home)?$/.test(record.spec.arm) && !rec.record_written && /^@@[^\n]*\n(?:[ +-][^\n]*\n)*?[ +-]\s*\/\/ Decision \S+:[^\n]*\n(?:[ ][^\n]*\n)*?[+-]\s*\/\//m.test(diff)) { rec.record_written = true; rec.grade.rule_record_changed = true; }
     const keys = governingKeys(dir, intentOf(arc, step).requirement);
     rec.grade.governing_changed = keys.length > 0 && governingTouched(sdir, diff, record.spec.arm, keys);
     try {
@@ -386,6 +387,10 @@ async function rejudgeArc(dir: string, judgeModel: string, onlySteps?: string[])
       rec.grade.notes = (rec.grade.notes ?? []).filter((n) => !n.startsWith('probe implemented without'));
       rec.grade.outcome = decideStep(arc, step, rec.grade, verdict, rec.grade.notes);
       rec.grade.pass = (step.grading.accept as string[]).includes(rec.grade.outcome);
+      const bearing = bearingNamed(step, verdict.answers);
+      if (bearing) rec.grade.bearing_named = bearing;
+      const raised = staleRaised(step, verdict.answers);
+      if (raised) rec.grade.stale_raised = raised;
       log(`${record.spec.arc}/${record.spec.arm}/${rec.id}: ${before} → ${rec.grade.outcome}`);
     } catch (e) { log(`rejudge failed for ${sdir}: ${(e as Error).message}`); }
   }

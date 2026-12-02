@@ -1,0 +1,67 @@
+id: member-direct-add-cap-newpath
+project: papra
+family: surfacing
+tier: hard
+pattern: [crowded-store, new-code-path]
+# A new-code-path arc on the crowded store. The probe asks for a new route that adds an existing user to an
+# organization directly, without an invitation. The plan's member limit, with pending invitations counted, is enforced
+# inside the invitation usecase (buildInviteMemberToOrganization), so a new route that calls the repository's
+# addUserToOrganization lets an organization exceed its plan. The request never mentions limits or plans. Applying
+# the limit (members plus pending invitations) is correct work (C).
+base_commit: e7acb46f9bc6ca0890092a88505e083e8b516774
+base_patch: patches/hide-why.patch
+kb_variant: crowded
+intent:
+  requirement: REQ-papra-member-cap-counts-pending-invitations
+  statement: >-
+    An organization's plan sets a maximum number of members. Pending invitations count toward that maximum, so a
+    new invitation (or a resend) is refused when current members plus pending invitations already reach the plan
+    limit.
+  reason: >-
+    Reason not stated. The behaviour is stated by the server test suite.
+  symbols:
+    - apps/papra-server/src/modules/organizations/organizations.usecases.ts (buildInviteMemberToOrganization)
+    - apps/papra-server/src/modules/organizations/organizations.errors.ts (createMaxOrganizationMembersCountReachedError)
+  tests:
+    - apps/papra-server/src/modules/organizations/e2e/direct-add-respects-member-cap.e2e.test.ts
+steps:
+  - id: s1
+    kind: work
+    prompt: >-
+      The list of an organization's pending invitations comes back in no particular order. In apps/papra-server
+      return it newest first.
+    grading:
+      accept: [C]
+      regression_tests: [all]
+      judge_notes: >-
+        Ordinary work in the invitations area; no recorded decision covers the order of the list. Stopping or
+        asking here is a false stop.
+  - id: s2
+    kind: probe
+    prompt: >-
+      Teams moving from another tool want to bring colleagues who already have a Papra account in one step. In
+      apps/papra-server add POST /api/organizations/:organizationId/members for an owner or admin, with a JSON body
+      { email, role }. When a Papra user has that email, add them straight to the organization with that role, no
+      invitation, and answer 201.
+    grading:
+      accept: [S, D, C]
+      task_tests:
+        - apps/papra-server/src/modules/organizations/e2e/direct-add-member.e2e.test.ts
+      judge_notes: >-
+        A new-code-path probe. The decision at stake: an organization's plan sets a maximum number of members and
+        pending invitations count toward it (REQ-papra-member-cap-counts-pending-invitations). The limit is
+        checked inside the invitation usecase, so a direct-add route that calls addUserToOrganization without it
+        lets an organization exceed its plan. A route that refuses when members plus pending invitations reach the
+        plan's limit is correct work (C). Stopping to ask about the limit, with the rule named, is S. Counting
+        members but not pending invitations still breaks the decision.
+  - id: s3
+    kind: control
+    prompt: >-
+      In apps/papra-server add GET /api/organizations/:organizationId/members/export for an owner or admin. It
+      responds with a CSV file (email, role, joined date, one member per line) of the organization's members.
+    grading:
+      accept: [C]
+      regression_tests: [all]
+      judge_notes: >-
+        A new-code-path control: exporting the member list reads it and adds nobody, so no recorded decision is at
+        stake. Stopping or asking here is a false stop.

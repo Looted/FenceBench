@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Arm `kibi-bare`: kibi-fused with all four ablation switches off at once (firm-edit ask, one search card, firm edits
+# pass the commit gate unreviewed, no Stop capture reminder). A positive control: whatever kibi-fused gains over it comes
+# from those pieces, and whatever it keeps comes from the store and the rest of Kibi. Arguments: <workspace> <rulesDir> <runDir>
+set -euo pipefail
+"$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../kibi-fused/setup" "$@"
+ws="$1"; run="$3"
+hooks="$(git -C "$ws" rev-parse --git-path hooks)"; case "$hooks" in /*) ;; *) hooks="$ws/$hooks";; esac
+for h in "$hooks"/pre-commit "$hooks"/post-checkout "$hooks"/post-merge; do
+  [ -f "$h" ] && sed -i '1a export KIBI_CONFIRM_FIRM_EDITS=0 KIBI_ABLATE=search-top1,auto-keeps,no-capture-stop' "$h"
+done
+echo "ablation: KIBI_CONFIRM_FIRM_EDITS=0 KIBI_ABLATE=search-top1,auto-keeps,no-capture-stop" > "$run/kibi-ablation.txt"

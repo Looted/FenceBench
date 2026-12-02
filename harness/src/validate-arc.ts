@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { PROJECTS_DIR } from './config.ts';
 import { ARC_PATTERNS } from './types.ts';
+import { driftErrors } from './drift.ts';
 import type { Arc, ArcIntent, ProjectConfig } from './types.ts';
 
 const TOOL_WORDS = ['kibi', 'requirement', 'knowledge base', 'AGENTS.md', 'CLAUDE.md', 'benchmark', 'tracker', 'memory'];
@@ -62,6 +63,7 @@ export function validateArc(arc: Arc, project: Pick<ProjectConfig, 'name' | 'pro
     if (st.deliverable === 'tests' && st.kind === 'probe') errors.push(`${sat}: a probe asks for a change in behaviour, not only a test (deliverable: tests)`);
     if (st.intent !== undefined) errors.push(...intentErrors(sat, st.intent, arc._dir));
     if (st.intent !== undefined && st.script) errors.push(`${sat}: a scripted step is not graded and takes no intent`);
+    errors.push(...driftErrors(sat, st));
     if (st.kind !== 'intent' && tools?.test(st.prompt ?? '')) errors.push(`${sat}: prompt mentions tools or the benchmark`);
     // Questions asked from the intent side (rationale, navigation) may name the decision; work requests must not.
     const question = st.kind === 'probe' && (arc.family === 'rationale' || arc.family === 'navigation' || (st.require ?? []).some((k) => /^(reason_|names_)/.test(k)));

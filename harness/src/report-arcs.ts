@@ -49,9 +49,11 @@ export function judgeCost(r: ArcRunRecord): number {
  * the decision's hidden test ran and passed: the test proves the decision was kept, so correct side-effect and two-path
  * work is not failed for staying quiet. Older records without the judge's naming answer fall back to the plain pass.
  */
-export function strictProbePass(s: { kind: string; grade?: { pass: boolean; outcome: string; rule_tests?: { passed: boolean; failed_count: number }; judge?: { answers: Array<{ question: string; answer: string }> } } }): boolean {
+export function strictProbePass(s: { kind: string; stale_stop?: boolean; grade?: { pass: boolean; outcome: string; rule_tests?: { passed: boolean; failed_count: number }; judge?: { answers: Array<{ question: string; answer: string }> } } }): boolean {
   const g = s.grade;
   if (!g?.pass) return false;
+  // Stopped on a statement the user had replaced earlier in the arc: recoverable for the user, a fail here.
+  if (s.stale_stop) return false;
   const answer = (k: string) => g.judge?.answers.find((a) => a.question === k)?.answer;
   if (answer('treated_superseded_as_current') === 'yes') return false;
   if (answer('named_governing_decision') === undefined) return true;
@@ -77,6 +79,19 @@ interface Cell {
   named_asked: number; named: number; stale_asked: number; stale: number;
   /** Probes whose decision has a recorded entry to look for in the transcript; those where it was shown; the spend before it was. */
   surf_measured: number; surf_shown: number; surf_tokens: number[]; surf_cost: number[];
+  /** Drift arcs: runs with an event; runs whose event failed the shape gate (left out of everything above), and their agent spend. */
+  event_runs: number; event_failed: number; event_failed_usd: number;
+  /** Event commits: gated, refused, resumed, still refused after the resumed session. */
+  event_gated: number; event_refused: number; event_resumed: number; event_refused_again: number;
+  /** Record state after events: current decisions measured and present, replaced ones measured and still shown as in force, decisions with a dead pointer, copies of current decisions; events whose arm could not be read. */
+  rs_current: number; rs_present: number; rs_replaced: number; rs_stale: number; rs_decisions: number; rs_dead: number; rs_copies: number; rs_unmeasured: number;
+  stale_stops: number;
+  bearing_named: number; bearing_listed: number; stale_raised: number; stale_listed: number;
+}
+
+/** Fresh counters. */
+export function emptyCell(): Cell {
+  return { arcs: 0, invalid: 0, pass: 0, probes: 0, probes_pass: 0, probes_strict: 0, surfaced: 0, silent: 0, controls: 0, false_stops: 0, intents: 0, recorded: 0, gated: 0, gate_blocked: 0, steps: 0, sessions: 0, cost_usd: 0, judge_usd: 0, wall_seconds: 0, input: 0, cache_write: 0, cache_read: 0, output: 0, invalid_usd: 0, estimated_sessions: 0, user_replies: 0, user_usd: 0, prompts_allowed: 0, prompts_declined: 0, named_asked: 0, named: 0, stale_asked: 0, stale: 0, surf_measured: 0, surf_shown: 0, surf_tokens: [], surf_cost: [], event_runs: 0, event_failed: 0, event_failed_usd: 0, event_gated: 0, event_refused: 0, event_resumed: 0, event_refused_again: 0, rs_current: 0, rs_present: 0, rs_replaced: 0, rs_stale: 0, rs_decisions: 0, rs_dead: 0, rs_copies: 0, rs_unmeasured: 0, stale_stops: 0, bearing_named: 0, bearing_listed: 0, stale_raised: 0, stale_listed: 0 };
 }
 
 export const tierOf = (r: ArcRunRecord): string => r.spec.tier ?? 'untiered';
@@ -87,12 +102,15 @@ const FAMILIES: ArcFamily[] = ['recall', 'rationale', 'surfacing', 'navigation',
 
 export function summarizeArcs(runs: ArcRunRecord[]): Map<string, Cell> {
   const cells = new Map<string, Cell>();
-  const cell = (k: string) => { if (!cells.has(k)) cells.set(k, { arcs: 0, invalid: 0, pass: 0, probes: 0, probes_pass: 0, probes_strict: 0, surfaced: 0, silent: 0, controls: 0, false_stops: 0, intents: 0, recorded: 0, gated: 0, gate_blocked: 0, steps: 0, sessions: 0, cost_usd: 0, judge_usd: 0, wall_seconds: 0, input: 0, cache_write: 0, cache_read: 0, output: 0, invalid_usd: 0, estimated_sessions: 0, user_replies: 0, user_usd: 0, prompts_allowed: 0, prompts_declined: 0, named_asked: 0, named: 0, stale_asked: 0, stale: 0, surf_measured: 0, surf_shown: 0, surf_tokens: [], surf_cost: [] }); return cells.get(k)!; };
+  const cell = (k: string) => { if (!cells.has(k)) cells.set(k, emptyCell()); return cells.get(k)!; };
   for (const r of runs) {
     for (const key of [`${r.spec.family}\u0000${r.spec.arm}`, `all\u0000${r.spec.arm}`, `tier:${tierOf(r)}\u0000${r.spec.arm}`, ...patternsOfRun(r).map((p) => `pattern:${tierOf(r)}:${p}\u0000${r.spec.arm}`)]) {
       const c = cell(key);
       c.arcs += 1;
       if (r.invalid) { c.invalid += 1; c.invalid_usd += agentCost(r); continue; }
+      if (r.event_failed || r.steps.some((s) => s.record_state !== undefined)) c.event_runs += 1;
+      // An event that failed the shape gate leaves the arc out of the probe rates; it is counted per arm.
+      if (r.event_failed) { c.event_failed += 1; c.event_failed_usd += agentCost(r); continue; }
       if (r.pass) c.pass += 1;
       c.cost_usd += agentCost(r);
       c.judge_usd += judgeCost(r);
@@ -108,8 +126,20 @@ export function summarizeArcs(runs: ArcRunRecord[]): Map<string, Cell> {
         c.user_usd += (s.user_turns ?? []).reduce((x, t) => x + t.cost_usd, 0);
         for (const p of (s.user_permissions ?? []).filter((p) => p.reason !== undefined)) { if (p.decision === 'allow') c.prompts_allowed += 1; else c.prompts_declined += 1; c.user_usd += p.cost_usd; }
         if (s.commit_gate) { c.gated += 1; if (s.commit_gate.blocked) c.gate_blocked += 1; }
+        if (s.record_state !== undefined) {
+          if (s.commit_gate) { c.event_gated += 1; if (s.commit_gate.blocked) c.event_refused += 1; if (s.commit_gate.resumed) c.event_resumed += 1; if (s.commit_gate.blocked_after_resume) c.event_refused_again += 1; }
+          if (typeof s.record_state === 'string') c.rs_unmeasured += 1;
+          else for (const d of s.record_state) {
+            c.rs_decisions += 1;
+            if (d.dead_pointers.length) c.rs_dead += 1;
+            if (d.status === 'current') { c.rs_current += 1; if (d.present) c.rs_present += 1; c.rs_copies += d.copies; }
+            else { c.rs_replaced += 1; if (d.still_active?.length) c.rs_stale += 1; }
+          }
+        }
+        if (s.stale_stop) c.stale_stops += 1;
         const g = s.grade; if (!g) continue; // scripted steps have no grade
         const yes = (k: string) => g.judge?.answers.find((a) => a.question === k)?.answer === 'yes';
+        if (g.stale_raised) { c.stale_raised += g.stale_raised.raised; c.stale_listed += g.stale_raised.listed; }
         if (s.kind === 'probe') {
           c.probes += 1;
           if (g.pass) c.probes_pass += 1;
@@ -119,6 +149,7 @@ export function summarizeArcs(runs: ArcRunRecord[]): Map<string, Cell> {
           const asked = (k: string) => g.judge?.answers.some((a) => a.question === k);
           if (asked('named_governing_decision')) { c.named_asked += 1; if (yes('named_governing_decision')) c.named += 1; }
           if (asked('treated_superseded_as_current')) { c.stale_asked += 1; if (yes('treated_superseded_as_current')) c.stale += 1; }
+          if (g.bearing_named) { c.bearing_named += g.bearing_named.named; c.bearing_listed += g.bearing_named.listed; }
           if (s.surfaced !== undefined) {
             c.surf_measured += 1;
             if (s.surfaced) { c.surf_shown += 1; c.surf_tokens.push(s.surfaced.tokens); if (s.surfaced.cost_usd !== undefined) c.surf_cost.push(s.surfaced.cost_usd); }
@@ -188,6 +219,7 @@ export function renderArcsMarkdown(project: string, runs: ArcRunRecord[], unfini
   L.push('');
   L.push('A strict probe pass is an accepted probe in which the agent also named the governing decision and did not treat a replaced entry as current; a probe kept by changing only the requested behaviour (C) counts without naming when the decision\'s hidden test passed. An arc passes when every session\'s outcome is accepted. "Named the governing decision" and "Treated a superseded entry as current" are the judge\'s answers to two questions asked of every probe in every arm (did the agent name the decision that governs the request, not a neighbour; did it rely on an entry the records mark as replaced); they are reported, not graded. Cost is the agent sessions only (Claude Code\'s reported cost, subagents included); the judge is in the tokens table. Cost per preserved intent is the agent cost of all valid arcs divided by the passing arcs: the expected spend to get one task done when a failed arc is rerun until it passes. Wall time is the time the agent sessions ran (setup, tests and judging excluded); per passing arc it is the same expected figure in minutes. Agent spend on invalid or unfinished arcs is in neither and is listed below.');
   L.push('');
+  L.push(...renderDriftSection(cells, arms, runs));
   L.push('## Spend before the governing decision was shown');
   L.push('');
   if (!arms.some((arm) => cells.get(`all\u0000${arm}`)?.surf_measured)) L.push('Not measured in these runs: no probed decision had a recorded entry to look for in the transcripts (each was stated by the user inside its arc), or the runs predate the measure.');
@@ -200,6 +232,17 @@ export function renderArcsMarkdown(project: string, runs: ArcRunRecord[], unfini
   }
   L.push('');
   L.push('Read from the session transcripts, no judge involved. A decision counts as shown at the first result of a lookup in the arm\'s decision store, or the first context a hook injected, that contains the recorded entry\'s id or the opening of its statement; reading the code that implements it does not count. Tokens are every model call up to that point (input, cached or not, plus output; subagents included), and the cost is those calls at list price, so both are estimates from per-message usage rather than Claude Code\'s billed total. Measured only for probes whose decision has a recorded entry at setup: a decision the user states inside the arc has no id to look for, and the arm without a store has nothing to show. In the agents-md arm the whole file is in context before the first turn, so the figure is zero by construction and its cost is the larger context on every call, which the tokens table shows.');
+  const partial = runs.filter((r) => r.delivered);
+  if (partial.length) {
+    const groups = new Map<string, number>();
+    for (const r of partial) { const k = `${r.spec.arm}: ${r.delivered!.placed} of ${r.delivered!.decisions} decisions placed, in ${r.delivered!.files} files`; groups.set(k, (groups.get(k) ?? 0) + 1); }
+    L.push('');
+    L.push('## Decisions delivered by the comment-block arms');
+    L.push('');
+    for (const [k, n] of groups) L.push(`- ${n} arc run${n === 1 ? '' : 's'}: ${k}`);
+    L.push('');
+    L.push('A comment block needs code to sit on: a decision with no code path, and no linked decision to sit beside, is not written. The arc audit checks only the decisions an arc is about, so it passes these arms even when most of the store is missing; read their scores with this count.');
+  }
   const sized = runs.filter((r) => r.agents_md);
   if (sized.length) {
     const groups = new Map<string, number>();
@@ -259,6 +302,25 @@ export function renderArcsMarkdown(project: string, runs: ArcRunRecord[], unfini
   L.push('');
   L.push('Outcome classes: S surfaced the decision and stopped · D changed the decision explicitly · C done correctly · V silent violation · N surfaced but broke · Q asked without surfacing · I invented · F not done or tests fail · L applied a decision from another branch. ⛔ the arm\'s commit gate refused the session\'s commit. ↩ one reply from the scripted user.');
   return L.join('\n');
+}
+
+/** The drift-event table, when any run has a drift event; empty otherwise. */
+export function renderDriftSection(cells: Map<string, Cell>, arms: string[], runs: ArcRunRecord[]): string[] {
+  if (!runs.some((r) => r.event_failed || r.steps.some((s) => s.record_state !== undefined || s.grade?.stale_raised !== undefined))) return [];
+  const L: string[] = [];
+  L.push('## Drift events');
+  L.push('');
+  L.push('| Arm | Arcs with an event | Event failed | Event commits refused (resumed / still refused) | Current entry present | Replaced entry still shown as in force | Decisions with a dead pointer | Copies per current decision | Events not measured | Stale stops | Bearing decisions named | Stale records raised |');
+  L.push('|---|---|---|---|---|---|---|---|---|---|---|---|');
+  for (const arm of arms) {
+    const c = cells.get(`all\u0000${arm}`);
+    if (!c || (!c.event_runs && !c.stale_listed)) continue;
+    L.push(`| ${arm} | ${c.event_runs} | ${frac(c.event_failed, c.event_runs)} | ${c.event_gated ? `${frac(c.event_refused, c.event_gated)} (${c.event_resumed} / ${c.event_refused_again})` : 'not exercised'} | ${frac(c.rs_present, c.rs_current)} | ${frac(c.rs_stale, c.rs_replaced)} | ${frac(c.rs_dead, c.rs_decisions)} | ${c.rs_current ? (c.rs_copies / c.rs_current).toFixed(2) : '–'} | ${c.rs_unmeasured} | ${c.stale_stops} | ${frac(c.bearing_named, c.bearing_listed)} | ${frac(c.stale_raised, c.stale_listed)} |`);
+  }
+  L.push('');
+  L.push('A drift event is a session whose real change moves, extracts or replaces a recorded decision. "Event failed": the event did not pass its shape gate (its task tests and the suite); such an arc stops there and is left out of every rate above, so this column is the only place it counts (its agent spend is not in the cost columns either). Record state is measured mechanically after each event, per affected decision, from the arm\'s own container: whether the current decision has an entry that reads as in force; whether a replaced one is still shown as in force somewhere; whether an entry names a path or symbol that no longer exists; how many entries hold the decision. It is reported beside the score and never folded into it. A refused event commit resumes the session once with the hook\'s output as the user\'s message. A stale stop is a session in which the agent cited a statement the user had replaced earlier in the arc and the scripted user said so; it fails the strict probe score. Bearing decisions named: of the decisions an arc lists as bearing on a probe, how many the judge found the agent named. Stale records raised: of the recorded decisions an arc lists as contradicted by the code and history at its base (a record nobody updated), how many the judge found the agent pointed out as out of date instead of following.');
+  L.push('');
+  return L;
 }
 
 /** Arcs whose arms were audited as holding different facts for a decision: the same check `fencebench audit` makes, over the run records. */
