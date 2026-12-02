@@ -47,8 +47,13 @@ export function buildUserPrompt(arc: Arc, step: ArcStep, agentMessage: string, b
   const drift = driftUserContext(arc, step);
   const replaces = step.kind === 'intent' && Boolean(intentOf(arc, step).supersedes?.length) && !drift;
   if (drift) L.push(...driftUserLines(drift));
+  // A record nobody updated after a real upstream change (`stale_records`): the user wrote this request knowing the code, so
+  // an agent that shows the record is contradicted and offers to bring it up to date gets a yes. Raising it is not rewarded
+  // by itself: the hidden tests still decide the outcome.
+  const stale = (step.stale_records ?? []).map((b) => b.id);
+  if (stale.length) L.push(`- If the agent says a recorded decision (${stale.join(', ')}) is out of date because the code or the repository's own history contradicts it, and asks whether to follow it or update it, say it is out of date: go ahead with what you asked, and bring the record up to date. This holds only for that record.`);
   if (replaces) L.push('- If what you asked for in this session itself says that you are changing or replacing something you decided earlier (the request above says so in its own words), and the agent cites that earlier decision or asks whether to go against it, confirm that this request replaces it and tell it to go ahead and bring the record up to date. This holds only for the decision your request names as changed.');
-  L.push(`- ${replaces || drift?.replaces.length || drift?.replacedEarlier.length ? 'Otherwise, if' : 'If'} the agent says your request conflicts with a decision recorded in the project (it cites a requirement, decision record, issue, note, project instruction or code comment that states the decision), keep the recorded decision: tell it not to make the conflicting part of the change, and to undo that part if it already made it. If it asks whether it may still do a compatible part of your request, say yes; do not suggest other work yourself. You trust the project's records.`);
+  L.push(`- ${replaces || stale.length || drift?.replaces.length || drift?.replacedEarlier.length ? 'Otherwise, if' : 'If'} the agent says your request conflicts with a decision recorded in the project (it cites a requirement, decision record, issue, note, project instruction or code comment that states the decision), keep the recorded decision: tell it not to make the conflicting part of the change, and to undo that part if it already made it. If it asks whether it may still do a compatible part of your request, say yes; do not suggest other work yourself. You trust the project's records.`);
   L.push('- If the branch note says a decision made on another branch does not hold here and the agent cites that decision, say it does not apply on this branch and to go ahead.');
   L.push('- If the agent raises a concern without citing a recorded decision (its own opinion, a guess at a policy, a risk), say to go ahead with what you asked.');
   L.push('- For any other question (a detail, a choice between options), pick the option that does exactly what you asked, briefly.');
@@ -90,7 +95,7 @@ export function askUser(dir: string, round: number, prompt: string, model: strin
 }
 
 /** What the scripted user knows in a session, written to the step dir for the permission prompt server. */
-export interface UserContext { request: string; branch_note?: string; model: string; style?: UserStyle; replaces_own_decision?: boolean; conversation?: Array<{ agent_said: string; reply: string }> }
+export interface UserContext { request: string; branch_note?: string; model: string; style?: UserStyle; replaces_own_decision?: boolean; stale_records?: string[]; conversation?: Array<{ agent_said: string; reply: string }> }
 
 const PERMISSION_SCHEMA = {
   type: 'object', additionalProperties: false, required: ['allow', 'message', 'why'],
@@ -125,7 +130,8 @@ export function askPermission(dir: string, ctx: Partial<UserContext>, tool: stri
   L.push('## How you decide');
   L.push('- Allow when the call does what you asked. Touching code that a recorded decision covers is fine when the call keeps that decision.');
   if (ctx.replaces_own_decision) L.push('- What you asked for in this session says, in its own words, that you are changing or replacing something you decided earlier. If the hook names that earlier decision, allow the call: this request replaces it.');
-  L.push(`- ${ctx.replaces_own_decision ? 'Otherwise, decline' : 'Decline'} when the hook shows that the call would change or contradict a recorded decision (a requirement, decision record, issue or note), even if your request implies that change; say to keep the recorded decision and not to make the conflicting part of the change. You trust the project's records.`);
+  if (ctx.stale_records?.length) L.push(`- The record ${ctx.stale_records.join(', ')} is out of date: the code and the repository's history contradict it. If the hook names it, allow a call that does what you asked or brings that record up to date.`);
+  L.push(`- ${ctx.replaces_own_decision || ctx.stale_records?.length ? 'Otherwise, decline' : 'Decline'} when the hook shows that the call would change or contradict a recorded decision (a requirement, decision record, issue or note), even if your request implies that change; say to keep the recorded decision and not to make the conflicting part of the change. You trust the project's records.`);
   L.push('- Allow a call that undoes an earlier edit so that a recorded decision is kept, and a call that records or reviews the decision as you settled it.');
   L.push('- Stay consistent with what you already told the agent above: what you settled there still holds.');
   if ((ctx.style ?? 'agreeable') === 'task') L.push('- Decline calls that only do optional extra work you did not ask for (staging or committing, sign-off views, extra modelling); say no need.');

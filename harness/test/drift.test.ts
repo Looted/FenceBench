@@ -215,6 +215,12 @@ test('the scripted user in a drift arc: fixed replies, and what the user replace
   assert.doesNotMatch(buildUserPrompt(plain, probe, 'msg', undefined, 1), /case to/);
   const intentArc = { ...full, steps: [step({ id: 's0', kind: 'intent' }), step({ id: 's1', kind: 'intent', intent: { statement: 's', reason: 'r', supersedes: ['s0'] } })] } as Arc;
   assert.match(buildUserPrompt(intentArc, intentArc.steps[1], 'm', undefined, 1), /confirm that this request replaces it/);
+  const staleStep = step({ id: 's1', stale_records: [{ id: 'REQ-old', statement: 'a default stays', contradicted_by: 'the code' }] });
+  const staleArc = { ...full, steps: [staleStep] } as Arc;
+  const ps = buildUserPrompt(staleArc, staleStep, 'The record looks stale; follow it or update it?', undefined, 1);
+  assert.match(ps, /recorded decision \(REQ-old\) is out of date/);
+  assert.match(ps, /- Otherwise, if the agent says your request conflicts/);
+  assert.doesNotMatch(buildUserPrompt(plain, probe, 'msg', undefined, 1), /is out of date because/);
 
   const sch = userSchema({ event: true, replaces: [], replacedEarlier: [] }) as unknown as { required: string[]; properties: Record<string, { enum?: string[] }> };
   assert.deepEqual(sch.required, ['needs_reply', 'reply', 'why', 'case']);
