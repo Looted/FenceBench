@@ -563,6 +563,8 @@ symbols:
     relationships:
       - type: implements
         target: REQ-inbound-intake-email-webhooks-are-signed-w-27EFD88D
+      - type: implements
+        target: REQ-papra-intake-webhook-secret-length
       - type: covered_by
         target: TEST-papra-server-src-modules-intake-emails-intake-emails-services
       - type: covered_by

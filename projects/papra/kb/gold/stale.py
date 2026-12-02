@@ -12,7 +12,8 @@ contradict. The store text does not say so; this file, kb/README.md and the arc'
 Changes, all on the intake webhook secret:
   - REQ-papra-intake-webhook-secret-required (the #1502 entry) is removed, with its relationships (the supersedes
     link included), the facts only it uses, and its links from symbols (symbols named after it are removed);
-  - REQ-papra-intake-webhook-secret-length (#892) is active again, and so are its two facts.
+  - REQ-papra-intake-webhook-secret-length (#892) is active again, and so are its two facts;
+  - the config definition (intake-emails.config.ts), where #892 put the length rule, links to the #892 entry instead.
 
 Deterministic: no clock, no randomness.
 """
@@ -21,6 +22,7 @@ import os, re, shutil, sys
 src, out = sys.argv[1], sys.argv[2]
 GONE = 'REQ-papra-intake-webhook-secret-required'
 BACK = 'REQ-papra-intake-webhook-secret-length'
+HOME = 'apps/papra-server/src/modules/intake-emails/intake-emails.config.ts'
 
 if os.path.exists(out): shutil.rmtree(out)
 shutil.copytree(src, out)
@@ -80,7 +82,11 @@ head, recs = blocks(sp, '  - id: ')
 kept = []
 for r in recs:
     if GONE.replace('REQ-', 'SYM-') in field(r, 'id'): continue
-    r = re.sub(rf'      - type: \w+\n        target: {re.escape(GONE)}\n', '', r)
+    if field(r, 'sourceFile') == HOME:
+        # #892 put the length rule in the config definition; its link from there survives in a store that never recorded #1502.
+        r = r.replace(f'        target: {GONE}\n', f'        target: {BACK}\n')
+    else:
+        r = re.sub(rf'      - type: \w+\n        target: {re.escape(GONE)}\n', '', r)
     kept.append(r)
 open(sp, 'w').write(head + ''.join(kept))
 
