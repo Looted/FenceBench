@@ -416,7 +416,7 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
         sh(`git -C ${q(ws)} commit --quiet --no-verify --allow-empty -m ${q(step.commit_message ?? 'Refactor')}`, { quiet: true, env: ENV });
       }
       rec.end_commit = git(ws, 'rev-parse HEAD').trim();
-      if (step.drift_event) rec.record_state = measureRecordState(arm, ws, dir, step.drift_event.affects);
+      if (step.drift_event) rec.record_state = measureRecordState(arm, ws, dir, step.drift_event.affects, rec.start_commit);
       rec.terminal_reason = 'scripted';
       save();
       continue;
@@ -498,7 +498,7 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
 
     if (step.drift_event) {
       rec.end_commit = git(ws, 'rev-parse HEAD').trim();
-      rec.record_state = measureRecordState(arm, ws, dir, step.drift_event.affects);
+      rec.record_state = measureRecordState(arm, ws, dir, step.drift_event.affects, rec.start_commit);
       // The shape gate: an event that did not leave the code as its prompt pins is `event-failed`, and the arc stops.
       const shape = shapeGate(rec.grade);
       if (!shape.ok) {

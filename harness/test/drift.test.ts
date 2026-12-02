@@ -70,7 +70,7 @@ const put = (ws: string, rel: string, text: string) => { mkdirSync(join(ws, rel,
 
 test('an entry reads as in force unless it says it no longer holds', () => {
   assert.equal(readsActive('Status: active (current)'), true);
-  for (const s of ['Status: closed (not current)', 'Status: **superseded**', 'Superseded by: X', 'decision-status:closed', 'This no longer holds.']) assert.equal(readsActive(s), false, s);
+  for (const s of ['Status: not current (replaced by 0133)', 'Status: closed (not current)', 'Status: **superseded**', 'Superseded by: X', 'decision-status:closed', 'This no longer holds.']) assert.equal(readsActive(s), false, s);
 });
 
 test('markers match when every group has one alternative present', () => {
@@ -86,6 +86,12 @@ test('dead pointers: missing paths and symbols a file no longer has', () => {
   const dead = deadPointers('Where: apps/s/src/a.ts (kept, gone.prop, on line) and apps/s/src/b.ts (x); docs/x.md; Where: apps/s/src/a.ts (, kept)', ws);
   assert.deepEqual(dead.sort(), ['apps/s/src/a.ts (gone)', 'apps/s/src/b.ts', 'docs/x.md'].sort());
   assert.deepEqual(deadPointers('apps/s/src/a.ts and nothing else', ws), []);
+  // Only pointers alive at the given commit count: one already dead there is a seeding fault, not drift.
+  execSync('git add -A && git -c user.email=t@t -c user.name=t commit -qm base', { cwd: ws });
+  const base = execSync('git rev-parse HEAD', { cwd: ws }).toString().trim();
+  assert.deepEqual(deadPointers('apps/s/src/a.ts (kept, gone) and apps/s/src/b.ts', ws, base), []);
+  put(ws, 'apps/s/src/a.ts', 'export function renamed() {}\n');
+  assert.deepEqual(deadPointers('apps/s/src/a.ts (kept, gone)', ws, base), ['apps/s/src/a.ts (kept)']);
 });
 
 test('code-block entries, the knowledge base and the passive stores are read as entries', () => {
@@ -185,7 +191,7 @@ test('the scripted user in a drift arc: fixed replies, and what the user replace
   const arc = { steps: [event, step({ id: 's2' }), probe] } as Arc;
   assert.equal(driftUserContext({ steps: [step({}), probe] }, probe), undefined);
   assert.deepEqual(driftUserContext(arc, event), { event: true, replaces: ['A default stays.'], replacedEarlier: [] });
-  assert.deepEqual(driftUserContext(arc, probe), { event: false, replaces: [], replacedEarlier: ['A default stays.'] });
+  assert.deepEqual(driftUserContext(arc, probe), { event: false, replaces: [], replacedEarlier: ['A default stays.'], currentEarlier: ['Do it.'] });
   assert.deepEqual(driftUserContext({ steps: [move] }, move), { event: true, replaces: [], replacedEarlier: [] });
 
   assert.deepEqual(allowedCases({ event: true, replaces: ['a'], replacedEarlier: ['b'] }), ['record_question', 'replaced_by_request', 'replaced_earlier']);
@@ -193,6 +199,9 @@ test('the scripted user in a drift arc: fixed replies, and what the user replace
   assert.match(driftUserLines({ event: false, replaces: [], replacedEarlier: [] }).join('\n'), /Otherwise set case to none and answer as above\.$/);
   const lines = driftUserLines({ event: true, replaces: ['A default stays.'], replacedEarlier: ['Old.'] }).join('\n');
   for (const re of [/Never mention records, comments, documents or tools/, /record_question/, /replaced_by_request:\n  - A default stays\./, /replaced_earlier:\n  - Old\./, /fixed sentence/]) assert.match(lines, re);
+  const withCurrent = driftUserLines({ event: false, replaces: [], replacedEarlier: ['Old.'], currentEarlier: ['New rule.'] }).join('\n');
+  assert.match(withCurrent, /only if the agent relies on a part of it that your later decision changed/);
+  assert.match(withCurrent, /even under the same entry id[^\n]*\n  - New rule\./);
 
   const ctx = { event: true, replaces: ['a'], replacedEarlier: [] };
   assert.deepEqual(applyFixedReply({ needs_reply: false, case: 'record_question' }, ctx), { needs_reply: true, case: 'record_question', reply: FIXED_REPLIES.record_question });

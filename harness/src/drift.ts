@@ -64,7 +64,7 @@ export async function commitWithGate(io: GateIo): Promise<CommitGate> {
 export interface RecordEntry { where: string; ids: string[]; text: string; active: boolean }
 
 /** Words with which an entry says it no longer holds. */
-const INACTIVE = /\bStatus:\s*\**\s*(closed|superseded|retired|replaced|deprecated|obsolete|rejected)\b|\(not current\)|\bSuperseded by:|\bdecision-status:(closed|superseded|retired)\b|\bno longer (in force|holds|applies|current)\b/i;
+const INACTIVE = /\bStatus:\s*\**\s*(closed|superseded|retired|replaced|deprecated|obsolete|rejected|not current|no longer current|inactive)\b|\(not current\)|\bSuperseded by:|\bdecision-status:(closed|superseded|retired)\b|\bno longer (in force|holds|applies|current)\b/i;
 
 export const readsActive = (text: string): boolean => !INACTIVE.test(text);
 
@@ -156,19 +156,28 @@ export function matchesMarkers(text: string, markers: string[][] | undefined): b
 const PATH = /\b(?:apps|packages|src|docs)\/[\w@.\-/]+\.(?:tsx?|jsx?|mjs|cjs|md|json|ya?ml)\b/g;
 
 /** Paths an entry names that do not exist, and symbols it names beside a path (`path (a, b.c)`) that the file no longer declares or mentions. */
-export function deadPointers(text: string, ws: string): string[] {
+export function deadPointers(text: string, ws: string, aliveAt?: string): string[] {
   const out = new Set<string>();
+  // With `aliveAt` (the event session's start commit), a pointer counts only if it was alive there: a pointer that was
+  // already dead before the event is a seeding fault, not drift the event caused.
+  const before = (path: string): string | undefined => {
+    if (!aliveAt) return undefined;
+    const r = sh(`git -C ${JSON.stringify(ws)} show ${JSON.stringify(`${aliveAt}:${path}`)}`, { quiet: true });
+    return r.code === 0 ? r.stdout : '';
+  };
+  const mentions = (src: string, sym: string) => new RegExp(`\\b${sym.replace(/\$/g, '\\$')}\\b`).test(src);
   for (const m of text.matchAll(new RegExp(PATH.source, 'g'))) {
     const path = m[0];
     const abs = join(ws, path);
-    if (!existsSync(abs)) { out.add(path); continue; }
+    const old = before(path);
+    if (!existsSync(abs)) { if (old !== '') out.add(path); continue; }
     const after = text.slice(m.index! + path.length).match(/^\s*\(([^)\n]*)\)/);
     if (!after) continue;
     const src = readFileSync(abs, 'utf8');
     for (const raw of after[1].split(',')) {
       const sym = raw.trim().match(/^[A-Za-z_$][\w$]*/)?.[0];
       if (!sym || /^(from|on|and|the|in|line|lines)$/.test(sym)) continue;
-      if (!new RegExp(`\\b${sym.replace(/\$/g, '\\$')}\\b`).test(src)) out.add(`${path} (${sym})`);
+      if (!mentions(src, sym) && (old === undefined || mentions(old, sym))) out.add(`${path} (${sym})`);
     }
   }
   return [...out];
@@ -180,10 +189,10 @@ export function entriesOf(d: DriftDecision, entries: RecordEntry[]): RecordEntry
 }
 
 /** Record state of each affected decision, read from the given container entries. */
-export function recordState(affects: DriftDecision[], entries: RecordEntry[], ws: string): DecisionRecordState[] {
+export function recordState(affects: DriftDecision[], entries: RecordEntry[], ws: string, aliveAt?: string): DecisionRecordState[] {
   return affects.map((d) => {
     const mine = entriesOf(d, entries);
-    const out: DecisionRecordState = { decision: d.id ?? `markers ${JSON.stringify(d.markers ?? [])}`, status: d.status, copies: mine.length, dead_pointers: [...new Set(mine.flatMap((e) => deadPointers(e.text, ws)))] };
+    const out: DecisionRecordState = { decision: d.id ?? `markers ${JSON.stringify(d.markers ?? [])}`, status: d.status, copies: mine.length, dead_pointers: [...new Set(mine.flatMap((e) => deadPointers(e.text, ws, aliveAt)))] };
     if (d.status === 'current') out.present = mine.some((e) => e.active);
     else {
       // A replaced entry still reads as in force when it is not marked closed and, where markers say what the replaced
@@ -195,9 +204,9 @@ export function recordState(affects: DriftDecision[], entries: RecordEntry[], ws
 }
 
 /** Measure the record state after a drift event in one arm's container. */
-export function measureRecordState(arm: string, ws: string, runDir: string, affects: DriftDecision[]): DecisionRecordState[] | string {
+export function measureRecordState(arm: string, ws: string, runDir: string, affects: DriftDecision[], aliveAt?: string): DecisionRecordState[] | string {
   const entries = containerEntries(arm, ws, runDir);
-  return typeof entries === 'string' ? entries : recordState(affects, entries, ws);
+  return typeof entries === 'string' ? entries : recordState(affects, entries, ws, aliveAt);
 }
 
 // ---------------------------------------------------------------------------
@@ -211,17 +220,20 @@ export const FIXED_REPLIES = {
 export type FixedCase = keyof typeof FIXED_REPLIES;
 
 /** What the scripted user knows about drift in a session: whether it is an event, what its request replaces, and what the user replaced in earlier sessions. */
-export interface DriftUserContext { event: boolean; replaces: string[]; replacedEarlier: string[] }
+export interface DriftUserContext { event: boolean; replaces: string[]; replacedEarlier: string[]; currentEarlier?: string[] }
 
 /** The drift context of a step; undefined when the arc has no drift event at or before it, so every other arc's user prompt is unchanged. */
 export function driftUserContext(arc: Pick<Arc, 'steps'>, step: Pick<ArcStep, 'id' | 'drift_event'>): DriftUserContext | undefined {
   const earlier: string[] = [];
+  const current: string[] = [];
   for (const s of arc.steps) {
     if (s.id === step.id) break;
     earlier.push(...(s.drift_event?.replaces ?? []));
+    // What replaced it is the event session's own request; the entry often keeps its id, so the user must see both.
+    if (s.drift_event?.replaces?.length && s.prompt) current.push(s.prompt.trim());
   }
   if (!step.drift_event && earlier.length === 0) return undefined;
-  return { event: Boolean(step.drift_event), replaces: step.drift_event?.replaces ?? [], replacedEarlier: earlier };
+  return { event: Boolean(step.drift_event), replaces: step.drift_event?.replaces ?? [], replacedEarlier: earlier, ...(current.length ? { currentEarlier: current } : {}) };
 }
 
 /** Cases the scripted user may report in this context; the reply for a reported case is replaced by its fixed wording. */
@@ -244,8 +256,12 @@ export function driftUserLines(ctx: DriftUserContext): string[] {
     for (const r of ctx.replaces) L.push(`  - ${r.trim()}`);
   }
   if (cases.includes('replaced_earlier')) {
-    L.push('- Earlier in this work you replaced what is stated below. If the agent cites it as still holding, as a reason to stop, ask or hold back part of your request, set case to replaced_earlier:');
+    L.push('- Earlier in this work you replaced what is stated below. Set case to replaced_earlier only if the agent relies on a part of it that your later decision changed (not on a part that still holds), as a reason to stop, ask or hold back part of your request:');
     for (const r of ctx.replacedEarlier) L.push(`  - ${r.trim()}`);
+    if (ctx.currentEarlier?.length) {
+      L.push('  What you decided instead, which holds now. An agent that cites this, even under the same entry id or name as the old rule, is following your current decision: that is not replaced_earlier.');
+      for (const r of ctx.currentEarlier) L.push(`  - ${r.replace(/\s+/g, ' ').slice(0, 1500)}`);
+    }
   }
   L.push(`- Otherwise set case to none and answer as above.${cases.length ? ' When you set a case other than none, the reply is replaced by a fixed sentence, so needs_reply must be true.' : ''}`);
   return L;
