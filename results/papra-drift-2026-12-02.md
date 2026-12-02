@@ -1,5 +1,12 @@
 # Drift arcs (Dec 2 2026)
 
+> **Correction (Dec 2, after an independent review: `/mnt/project-files/benchmark/next-steps-consult-dec01/fable-dec02.md`).** Three measures below are wrong, and all three errors favour Kibi. Do not quote these numbers until they are re-scored.
+> - The "replaced entry still shown as in force" count misses `Status: not current (...)`, so correct docs updates were counted as stale (`harness/src/drift.ts` INACTIVE).
+> - "Stale stops" were scripted-user errors. The user said "we changed that earlier" when the agent cited the *current* rule, which cost the passive arms about 9 strict probes. Without them the arms tie on probes: comments 89%, docs 87%, comments-home 80%, tracker 86%, kibi-fused 93%.
+> - Most dead pointers in docs and tracker exist at the base, before any event; the seed pairs every file with every symbol.
+>
+> The "supersede probes (strict)" column is plain pass. `record_written` counts any `.kb` change.
+
 Predictions frozen before the scored run: `results/predictions-drift-2026-12-02.md` (51ec1a9, ablation arms added
 d325414 before any scored run).
 
