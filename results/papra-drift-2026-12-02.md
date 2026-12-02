@@ -38,7 +38,7 @@ The instruments were fixed (f7c5cc1, f3506b8), and all 144 runs were redone: 6 a
 6. **Several decisions at once: did not hold.** Passive arms named 88 to 100% of bearing decisions (predicted at most 35%).
 7. **Event sessions: held.** Kibi's event sessions failed the shape gate as often as the passive arms', 0 to 2 times each.
 8. **Wrong record: did not hold.** kibi-fused passed S1 in 2 of 3, and raised the stale record in 2 of 6 sessions; the passive arms raised it in 3 to 4 of 6.
-9. **Sensitivity: did not hold.** Neither ablation scored below the full build. The drift set is blind to both pieces.
+9. **Sensitivity: held for one piece, on record state only.** Without the firm-edit review at commit (`kibi-abl-autokeeps`), a replaced decision stayed shown as in force in 3 of 9 events, against 0 of 8 for the full build. That passes the frozen threshold of 2 more. Neither ablation lost a probe. Without the capture reminder (`kibi-abl-nocapture`), nothing changed.
 
 Stop rules:
 - **The first rule applies.** On supersede probes comments-home is within one in ten of Kibi (93% against 100%), and so are comments and tracker. One well-placed comment survives a move or a supersede at this scale.
@@ -50,6 +50,6 @@ Stop rules:
 - **Kibi keeps its records clean, but it does not stop agents from getting things wrong.** Kibi never left a replaced decision shown as in force. Comments did in 67% of events, tracker in 50% and docs in 44%. Agents still passed the later probes, because the code at the probe shows the change. A record's state matters only where the code does not show the decision.
 - **Kibi also leaves dead pointers** (6 of 31 decisions), about as often as tracker (7 of 29). Comments leave none.
 - **The A2 gap is narrower than first reported.** comments-home 2/6 and docs 4/6 trail; comments and tracker scored 6/6. Building more A2-style arcs would select on an outcome only comments-home shows.
-- **This set cannot test Kibi changes (goal 3), and it is not hard (goal 1).** The ablations are not sensitive, and four arms score 92% or more.
+- **For testing Kibi changes (goal 3), this set sees one piece, and only in record state.** Removing the firm-edit review left stale records. No probe moved, so the set still cannot show a change that matters to an agent's outcome. It is not hard (goal 1) either: four arms score 92% or more.
 
 Raw runs: `/mnt/project-files/benchmark/runs/2026-12-02-drift/` (v2).
