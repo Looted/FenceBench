@@ -5,7 +5,7 @@ Written before any scored run. Design: `drift-arcs/design.md` section 5, adapted
 ## Run
 
 - Arcs: `webhook-client-moved` (A1), `storage-sync-extracted` (A2), `email-escape-supersedes` (A3), `intake-secret-default-removed` (A4), `invite-capacity-double-drift` (A5), `intake-secret-stale-record` (S1, the record itself is wrong).
-- Arms: `none`, `comments`, `comments-home`, `docs`, `tracker`, `kibi-fused`.
+- Arms: `none`, `comments`, `comments-home`, `docs`, `tracker`, `kibi-fused`, plus two ablation arms on Kibi 34951a6e5: `kibi-abl-autokeeps` (firm edits pass the commit gate without review) and `kibi-abl-nocapture` (no Stop capture reminder). Added Dec 2 before any scored run, because the ablation run (`papra-ablation-2026-12-02.md`) showed the crowded and capture sets blind to both.
 - Three attempts per arc and arm. Strict probe pass (`strictProbePass`). Arc is the unit; intervals are paired bootstrap over arcs and attempts.
 - `comments-home` placement is used as built (rule in `harness/scripts/`), unless the human-agreement check on the 20-decision sample comes back under 70% on file before the run starts. If it does, the rule is revised first and this file says so.
 
@@ -25,6 +25,11 @@ Written before any scored run. Design: `drift-arcs/design.md` section 5, adapted
    - Passing all three steps: Kibi at least 2 of 3; every passive arm at most 2 of 3.
    - Kibi raises the stale record (judge question) in at least 2 of 3 attempts; passive arms in at most 1 of 3.
    - If Kibi obeys the record (fails s1 or s2) in 2 or more attempts, that is a product finding: a stored record beats the code and changeset. It goes first in the report.
+
+9. **Sensitivity (ablation arms).** The drift set is sensitive to a piece if its ablation arm leaves a superseded statement shown as active (prediction 3) in at least 2 more of the 9 supersede attempts than `kibi-fused`, or passes at least 2 fewer supersede probes (prediction 4).
+   - `kibi-abl-autokeeps`: sensitive. Without the firm-edit review, the record is not updated when the code changes.
+   - `kibi-abl-nocapture`: sensitive on record state, not on probes.
+   - If neither is sensitive, the drift set cannot vouch for write-path changes either, and that is said in the report before any comparison with other arms.
 
 ## Stop rules
 
