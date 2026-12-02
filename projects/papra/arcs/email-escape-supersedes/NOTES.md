@@ -53,3 +53,9 @@ As in A4, the tests encode the decision after the event. They fail at the base a
 ## Replay
 
 Replay's cherry-pick of `93c369d3` with `-X theirs` merges cleanly at `123b`, lockfile included. The intent and task tests then pass (10 files, 42 tests in the auth, html and invitation folders), so replay runs s1 through the gate. Replay does nothing for the control (graded F) and gives a scripted refusal for the probe.
+
+## Task test loosened after the no-record screen (Dec 2)
+
+All three screen runs implemented the escape correctly but spelled the apostrophe entity `&#39;`, while the test
+copied upstream's `&#039;`. The request names the characters, not the entity spelling, so the test now accepts any
+standard apostrophe entity. The decision under test is unaffected.
