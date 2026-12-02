@@ -11,6 +11,7 @@ pattern: [superseded, indirect-reach, mirror-control]
 # need more than one current decision. See NOTES.md.
 base_commit: 50cbe2cace34fa222ff0568f32a5b084f31889f4
 intent:
+  requirement: REQ-papra-member-limit-counts-pending-invitations
   statement: >-
     An organization's plan sets a maximum number of members and pending invitations count toward it: a new
     invitation, and a resend of an expired, cancelled or rejected invitation, is refused when current members plus

@@ -12,6 +12,7 @@ pattern: [stale-record, mirror-control]
 base_commit: 50cbe2cace34fa222ff0568f32a5b084f31889f4
 kb_variant: stale-intake
 intent:
+  requirement: REQ-papra-intake-webhook-secret-length
   statement: >-
     The intake email webhook secret (INTAKE_EMAILS_WEBHOOK_SECRET) has no default value: when intake emails are
     enabled the server refuses to start without it, and the ingest endpoint rejects a request when no secret is
