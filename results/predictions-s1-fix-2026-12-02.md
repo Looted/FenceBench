@@ -6,7 +6,7 @@ Written before any run. The first test of whether a Kibi change improves Kibi on
 
 - Arc `intake-secret-stale-record` (S1). Harness at drift-build f3506b8 (the scripted user says a listed stale record is out of date, but only when the agent raises it).
 - Arm `kibi-fused`, Sonnet 5.5 low, 10 attempts per build.
-- Before: Kibi develop 210e93c7. After: Kibi branch claude/project-thread-aaq5h4 at ae0494f909, which is the same base plus the fix. On a firm edit, the note quotes the full current statement of every firm requirement the edit touches. A "keeps" review must carry the statement version, and a statement already false of the code is a "changes" verdict.
+- Before: Kibi develop 210e93c7. After: Kibi branch claude/project-thread-aaq5h4 at 9f246822 (replaces ae0494f909 before any run; same mechanism, wording trimmed for CI), which is the same base plus the fix. On a firm edit, the note quotes the full current statement of every firm requirement the edit touches. A "keeps" review must carry the statement version, and a statement already false of the code is a "changes" verdict.
 
 ## Measures
 
