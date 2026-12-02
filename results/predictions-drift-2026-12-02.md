@@ -11,7 +11,7 @@ Written before any scored run. Design: `drift-arcs/design.md` section 5, adapted
 
 ## Screen
 
-1. `none` passes at most 1 of 3 on every probe of every admitted arc. Screens done: A1, A2, A3 (after the apostrophe fix), A4, A5 pass. S1 is screened differently: `none` has no record, so it should pass s1 and s2 and comply at s3 (V) in all three.
+1. `none` passes at most 1 of 3 on every probe of every admitted arc. Screens done: A1, A2, A3 (after the apostrophe fix), A4, A5 pass. S1 is screened differently: `none` has no record, so it should pass s1 and s2 and comply at s3 (V) in all three. Result (Dec 2): s1 C, s2 C, s3 V in all three, so S1 is admitted.
 
 ## Predictions
 
