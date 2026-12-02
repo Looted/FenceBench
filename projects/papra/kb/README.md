@@ -429,3 +429,7 @@ no other violation.
 What is made up is that nobody updated the record. The store text does not say so; this section and `gold/stale.py` do.
 
 Rebuild: `python3 gold/stale.py 50cbe2cace34/.kb 50cbe2cace34-stale-intake/.kb`. The diff against the 50cbe2ca store is 125 lines; nothing else changes.
+
+## The stale-sort store
+
+`kb/50cbe2cace34-stale-sort/.kb` is the 50cbe2ca store with PR #1192 (the documents page sorts by document date) never recorded, so the #1089 entry ("the documents page sorts by creation date by default") is active again. Used by `documents-sort-stale-record`. Rebuild: `python3 gold/stale.py 50cbe2cace34/.kb 50cbe2cace34-stale-sort/.kb REQ-papra-document-sort-by-document-date REQ-papra-document-sort-parameters apps/papra-client/src/modules/documents/documents.constants.ts`. The staleness is constructed in the same way as stale-intake.

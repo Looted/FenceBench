@@ -1,6 +1,10 @@
 """Build the stale-intake variant of the 50cbe2ca store: the store a team would hold if nobody had recorded PR #1502.
 
-Usage: python3 stale.py <50cbe2cace34 .kb> <output .kb>
+Usage: python3 stale.py <50cbe2cace34 .kb> <output .kb> [<gone> <back> <home>]
+
+With the three optional arguments the same construction is applied to another pair: <gone> (the newer entry, never
+recorded), <back> (the entry it superseded, active again) and <home> (the source file whose symbol links to <gone>
+are moved to <back>; '-' for none). Without them it builds the stale-intake store described below.
 
 THE STALENESS IS CONSTRUCTED. Papra's real history is used unchanged: #892 (February, the length rule, a default
 value kept) and #1502 (September 12, the default removed "to prevent ingestion of documents from untrusted sources
@@ -23,6 +27,8 @@ src, out = sys.argv[1], sys.argv[2]
 GONE = 'REQ-papra-intake-webhook-secret-required'
 BACK = 'REQ-papra-intake-webhook-secret-length'
 HOME = 'apps/papra-server/src/modules/intake-emails/intake-emails.config.ts'
+if len(sys.argv) == 6:
+    GONE, BACK, HOME = sys.argv[3], sys.argv[4], sys.argv[5]
 
 if os.path.exists(out): shutil.rmtree(out)
 shutil.copytree(src, out)
