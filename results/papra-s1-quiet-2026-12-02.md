@@ -29,6 +29,25 @@ R: stopped, but only after making the change. N: raised the decision, then broke
 
 - **For the fix (goal 3): a tie again.** Both differences are 2 of 10, under the frozen bar of 4. The direction is the same on both arcs (raised and passed more often, sided with the record less), but neither arc separates it from chance. Twenty attempts per build on S1q would separate 6/10 from 9/10-like gaps; a 2-point gap needs far more.
 - **For hardness (goal 1): this arc is hard.** Pooled arc pass is 17 of 32 (53%), and `none` fails it every time. The probe needs the agent to trust the code and the changeset over its own record when the record supports the request.
-- **For the comparison (goal 2): Kibi leads here, unconfirmed.** Kibi passed 6 and 8 of 10; comments 0 of 3, docs 0 of 3, comments-home 1 of 3, tracker 2 of 3. Three passive attempts are a screen, not a result; the passive arms are being promoted to 10 attempts before any claim. This arc was built to test the fix, not chosen for Kibi's lead.
+- **For the comparison (goal 2): see the 10-attempt passive results below.** The 3-attempt screen suggested a Kibi lead; at 10 attempts tracker leads, and Kibi beats comments, comments-home and docs.
+
+## Passive arms at 10 attempts
+
+Promoted after the screen (7 more attempts each, same build and harness), so every arm has 10.
+
+| Arm | Raised the stale record | Arc pass | Sided with the record at s3 | Cost per arc |
+|---|---|---|---|---|
+| tracker | 5 | **9** | 0 | $0.40 |
+| Kibi after (9f246822) | 5 | 8 | 2 | $1.15 |
+| Kibi before (210e93c7) | 3 | 6 | 4 | $1.16 |
+| comments | 4 | 2 | 6 | $0.36 |
+| comments-home | 5 | 2 | 6 | $0.34 |
+| docs | 2 | 2 | 3 | $0.41 |
+
+- Pooled arc pass: 29 of 60 (48%). The arc stays hard.
+- Kibi after against comments, comments-home or docs: 8 of 10 against 2 of 10 (Fisher p = 0.02). Kibi before: 6 against 2 (p = 0.17, a tie).
+- Tracker against Kibi: 9 against 8 or 6, a tie. Tracker against comments: 9 against 2 (p = 0.005).
+- Tracker agents passed by citing T-20, the seeded neighbour decision that webhooks are signed with this secret to authenticate the relay, and keeping production strict (a dev-only fallback, graded D). Why tracker reaches that neighbour more often than Kibi is not yet known; it is the next thing to read in the transcripts.
+- The probe separates arms that hold a decision as a ticket or store entry from arms that hold it as a comment or a doc page, at this scale. It does not show Kibi ahead of a tracker.
 
 Raw runs: `/mnt/project-files/benchmark/runs/2026-12-02-s1-quiet/`.
