@@ -65,7 +65,7 @@ function pluginHooks(dir: string): Record<string, string> {
 }
 
 /** A fresh Vibe home for one session: the operator's key, the arm's plugins (enabled), the workspace trusted, auto-approval. */
-export function prepareVibeHome(home: string, ws: string, arm: string, host: ArmHost, hostDir: string): PluginInfo[] {
+export function prepareVibeHome(home: string, ws: string, arm: string, host: ArmHost, hostDir: string, agent?: AgentConfig): PluginInfo[] {
   mkdirSync(join(home, 'plugins'), { recursive: true });
   const env = join(operatorVibeHome(), '.env');
   if (existsSync(env)) cpSync(env, join(home, '.env'));
@@ -88,6 +88,12 @@ export function prepareVibeHome(home: string, ws: string, arm: string, host: Arm
     'enable_telemetry = false',
     `enabled_plugins = [${plugins.map((p) => tomlStr(p.name)).join(', ')}]`,
   ];
+  // Model and thinking level are set here rather than with session/set_config_option, which writes the config file
+  // mid-session and was seen to hang.
+  if (agent) {
+    lines.push(`active_model = ${tomlStr(agent.model)}`, '', '[[models]]', `alias = ${tomlStr(agent.model)}`);
+    if (agent.effort) lines.push(`thinking = ${tomlStr(agent.effort)}`);
+  }
   writeFileSync(join(home, 'config.toml'), lines.join('\n') + '\n');
   writeFileSync(join(home, 'trusted_folders.toml'), `trusted = [${tomlStr(ws)}]\nuntrusted = []\n`);
   writeFileSync(join(home, 'plugins.json'), JSON.stringify(plugins, null, 2));
@@ -137,7 +143,7 @@ function previousCumulative(dir: string, round: number): { input: number; output
 export async function runVibeAgent(dir: string, arm: string, agent: AgentConfig, prompt: string, host: ArmHost, ws: string, hostDir: string, resume?: { session: string; round: number }): Promise<AgentResult> {
   const sfx = resume ? `-reply${resume.round}` : '';
   const home = join(dir, 'vibe-home');
-  const plugins = resume && existsSync(join(home, 'plugins.json')) ? JSON.parse(readFileSync(join(home, 'plugins.json'), 'utf8')) as PluginInfo[] : prepareVibeHome(home, ws, arm, host, hostDir);
+  const plugins = resume && existsSync(join(home, 'plugins.json')) ? JSON.parse(readFileSync(join(home, 'plugins.json'), 'utf8')) as PluginInfo[] : prepareVibeHome(home, ws, arm, host, hostDir, agent);
   const hookTypes: Record<string, string> = Object.assign({}, ...plugins.map((p) => p.hooks));
   const mcpServers = acpMcpServers(host.mcp_config ? expandHostValue(host.mcp_config, hostDir, arm) : undefined);
   const env = vibeEnv(home, arm, host, hostDir);
@@ -155,7 +161,13 @@ export async function runVibeAgent(dir: string, arm: string, agent: AgentConfig,
   let nextId = 0;
   const pending = new Map<number, { res: (v: any) => void; rej: (e: any) => void }>();
   const write = (msg: object) => { appendFileSync(acpFile, JSON.stringify({ dir: 'out', ...msg }) + '\n'); child.stdin.write(JSON.stringify(msg) + '\n'); };
-  const request = (method: string, params: object) => new Promise<any>((res, rej) => { const id = ++nextId; pending.set(id, { res, rej }); write({ jsonrpc: '2.0', id, method, params }); });
+  // Setup requests answer in seconds; one that does not is a stuck agent, not a long session.
+  const request = (method: string, params: object, timeoutMs?: number) => new Promise<any>((res, rej) => {
+    const id = ++nextId;
+    const t = timeoutMs ? setTimeout(() => { if (pending.delete(id)) rej(new Error(`${method}: no answer in ${timeoutMs / 1000}s`)); }, timeoutMs) : undefined;
+    pending.set(id, { res: (v) => { clearTimeout(t); res(v); }, rej: (e) => { clearTimeout(t); rej(e); } });
+    write({ jsonrpc: '2.0', id, method, params });
+  });
   let exited = false;
   const exitPromise = new Promise<number | null>((r) => child.on('close', (code) => { exited = true; for (const p of pending.values()) p.rej(new Error(`vibe-acp exited (${code})`)); pending.clear(); r(code); }));
 
@@ -239,18 +251,19 @@ export async function runVibeAgent(dir: string, arm: string, agent: AgentConfig,
     setTimeout(() => { if (!exited) child.kill('SIGKILL'); }, 30_000).unref();
   }, agent.timeout_minutes * 60_000);
   try {
-    await request('initialize', { protocolVersion: 1, clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false }, clientInfo: { name: 'fencebench', version: '1' } });
+    await request('initialize', { protocolVersion: 1, clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false }, clientInfo: { name: 'fencebench', version: '1' } }, 120_000);
     if (resume) {
       replaying = true;
-      await request('session/load', { sessionId: resume.session, cwd: ws, mcpServers });
+      await request('session/load', { sessionId: resume.session, cwd: ws, mcpServers }, 300_000);
       replaying = false;
     } else {
-      const s = await request('session/new', { cwd: ws, mcpServers });
+      const s = await request('session/new', { cwd: ws, mcpServers }, 300_000);
       sessionId = s.sessionId;
       emit({ type: 'system', subtype: 'init', session_id: sessionId, model: agent.model, tools: [], vibe_config_options: (s.configOptions ?? []).map((o: any) => o.id) });
-      await request('session/set_config_option', { sessionId, configId: 'model', value: agent.model });
-      if (agent.effort) await request('session/set_config_option', { sessionId, configId: 'thinking', value: agent.effort });
-      await request('session/set_config_option', { sessionId, configId: 'max_turns', value: String(agent.max_turns) });
+      // The model the session runs (set through config.toml), from its config options.
+      const modelOpt = (s.configOptions ?? []).find((o: any) => o.id === 'model');
+      if (modelOpt && modelOpt.currentValue !== agent.model) throw new Error(`vibe session runs ${modelOpt.currentValue}, not ${agent.model}`);
+      await request('session/set_config_option', { sessionId, configId: 'max_turns', value: String(agent.max_turns) }, 90_000);
     }
     const r = await request('session/prompt', { sessionId, prompt: [{ type: 'text', text: prompt }] });
     stopReason = r?.stopReason; promptUsage = r?.usage;
