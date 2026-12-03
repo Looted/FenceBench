@@ -5,6 +5,8 @@ export interface ModelPrice { input: number; output: number; cache_read: number;
 
 const DEFAULT_PRICES: Record<string, ModelPrice> = {
   'claude-sonnet-5-5': { input: 2, output: 10, cache_read: 0.1, cache_write_5m: 2.5, cache_write_1h: 4 },
+  // Mistral's API list price (mistral.ai/pricing/api, standard tier); Mistral has no cache-write charge.
+  'mistral-large-4-0': { input: 1.36, output: 4.18, cache_read: 0.14, cache_write_5m: 0, cache_write_1h: 0 },
 };
 
 export function priceFor(model: string): ModelPrice | undefined {

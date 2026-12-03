@@ -17,6 +17,7 @@ import { ARMS_DIR } from './config.ts';
 import { hostPathPrepend, parseTranscript, type AgentResult } from './agent.ts';
 import type { AgentConfig, ArmHost } from './types.ts';
 import { expandHostValue } from './workspace.ts';
+import { priceTokens } from './pricing.ts';
 
 const HOST_ONLY_ENV = /^(CLAUDECODE|CLAUDE_CODE_\w+|CLAUDE_CONFIG_DIR|CLAUDE_COWORK_\w+|CLAUDE_MEMORY_STORES|CLAUDE_ADDITIONAL_DIRECTORIES|CCR_\w+|VIBE_\w+|MISTRAL_API_KEY)$/;
 
@@ -257,7 +258,11 @@ export async function runVibeAgent(dir: string, arm: string, agent: AgentConfig,
   const input = Number(promptUsage?.inputTokens ?? usageMeta.promptTokens ?? 0);
   const output = Number(promptUsage?.outputTokens ?? usageMeta.completionTokens ?? 0);
   const cached = Number(promptUsage?.cachedReadTokens ?? usageMeta.cachedTokens ?? 0);
-  const cost = Math.max(0, costNow - (costBase ?? 0));
+  // Vibe's own price of the calls when it reports one (it does not when the key is on a plan); else the model's list price.
+  const reported = Math.max(0, costNow - (costBase ?? 0));
+  const listed = priceTokens(agent.model, { input: Math.max(0, input - cached), output, cache_read: cached, cache_write_5m: 0, cache_write_1h: 0 });
+  const cost = reported > 0 ? reported : listed ?? 0;
+  const costSource = reported > 0 ? 'vibe' : listed !== undefined ? 'list_price' : 'none';
   // A resumed part reports the session's cumulative usage, as Claude Code's result event does (mergeAgentResults subtracts the earlier part).
   const before = resume ? previousCumulative(dir, resume.round) : { input: 0, output: 0, cached: 0, cost: 0 };
   const cum = { input: before.input + input, output: before.output + output, cached: before.cached + cached, cost: before.cost + cost };
@@ -266,13 +271,13 @@ export async function runVibeAgent(dir: string, arm: string, agent: AgentConfig,
     type: 'result', subtype: terminal, terminal_reason: terminal, session_id: sessionId, result: lastText, num_turns: turn,
     total_cost_usd: cum.cost,
     modelUsage: { [agent.model]: { inputTokens: Math.max(0, cum.input - cum.cached), outputTokens: cum.output, cacheReadInputTokens: cum.cached, cacheCreationInputTokens: 0, costUSD: cum.cost } },
-    permission_denials: [], vibe_permission_requests: permissionRequests, vibe_cumulative: cum, ...(error ? { error } : {}),
+    permission_denials: [], vibe_cost_source: costSource, vibe_permission_requests: permissionRequests, vibe_cumulative: cum, ...(error ? { error } : {}),
   });
 
   const parsed = parseTranscript(readFileSync(transcriptFile, 'utf8'));
   parsed.usage.wall_seconds = Math.round((Date.now() - start) / 1000);
-  // Vibe prices its own calls; a model it does not price stays at 0 and is marked estimated.
-  if (cum.cost === 0) parsed.usage.cost_estimated = true;
+  // A list-price cost (or none) is an estimate.
+  if (costSource !== 'vibe') parsed.usage.cost_estimated = true;
   delete parsed.usage.cost_mismatch;
   return { code, timed_out: timedOut, ...parsed, session_id: sessionId };
 }
