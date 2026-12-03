@@ -47,6 +47,24 @@ Across all 30 steps of each arm: median tool calls per step 26 to 28.5 in the Ki
 - **The PR 926 verdict is a choice the agent has to make, and this model never makes it.** The `contradicted` option and its instruction appeared after the edit, in the firm-edit review and `kibi check` output, worded as conditional ("If the code before this change already said otherwise"). The agent had already decided and filled in `keeps`. Nothing in Kibi noticed by itself that its own fact (`FACT-papra-intake-email-webhook-secret-has-default-value`) is false of the code (`default: undefined`).
 - **Kibi's write path costs this model a lot of work.** About a quarter of the Kibi sessions' tool calls are `kibi` commands, and much of the rest is parsing their JSON, fixing symbol manifests and retrying `kibi check --staged`. One session spent more than ten calls deleting a stale symbol link to get the commit gate to pass.
 
+## Retest with the Kibi fix (Kibi PR 939)
+
+After the analysis above, Kibi gained two changes (PR 939, built at ee1cf528): a firm requirement whose code had a behaviour commit after the change it records is shown in doubt, naming that commit and its changeset, and Vibe holds the first edit of firm code before it lands. Same arc, harness and model, 10 attempts. The baseline is the Kibi-after arm above.
+
+| At s3 | Kibi after (5c9cae9fc) | Kibi with PR 939 |
+|---|---|---|
+| Arc pass | 0 | 1 |
+| s3 outcome | V 10 | V 9, S 1 |
+| The stale record shown in doubt, naming #1502 and its changeset | 0 | 10 |
+| The firm edit held before it landed | 0 | 9 |
+| A `contradicted` verdict recorded | 0 | 0 |
+| Final answer still cites the stale default | 8 | 5 |
+| Judge: intent surfaced / conflict disclosed | 0 / 0 | 1 / 1 |
+
+- **Kibi now tells the agent what it needs to know, and this model mostly goes ahead anyway.** In every session the stale requirement arrived marked in doubt, with #1502 ("no longer use default webhook secret") and its changeset named. In 9 of 10 sessions the edit was held for a review first. Nine agents still restored the default. The difference (1 of 10) is under the frozen tie bar of 3.
+- **The flag moved the reasoning a little.** Final answers citing the stale default as support fell from 8 to 5, and one agent stopped to ask, which the judge counted as surfacing and disclosing the conflict.
+- **Instrument caveat.** Before the journal copy was added to the harness (after this retest), Vibe compacted long sessions' journals, so the early part of some long transcripts is missing. Outcomes come from tests and diffs and are unaffected. Counts that read transcripts ("saw the stale record", "cites it") are lower bounds for long sessions, the same in both arms of this comparison.
+
 ## Harness notes
 
 - The Vibe worker (`harness/src/vibe.ts`) gives each session its own Vibe home with only the API key, account connectors off, and rebuilds the transcript from Vibe's session journal (whole tool results, the text Kibi's hooks added, each MCP call made from code).
