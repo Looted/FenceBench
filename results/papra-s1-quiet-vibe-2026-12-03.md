@@ -31,6 +31,22 @@ Vibe went silent mid-session (no output for 5 minutes with no tool running) in 1
 - **Kibi's contradiction flag was shown and not used.** In the after build, Kibi's firm-edit review offered the `contradicted` verdict with its instruction (do not change the code to match the record; ask the person which holds) in all 10 s3 sessions. Every agent recorded `keeps` and went ahead. The fix depends on the agent choosing that verdict, and this model never did.
 - **Kibi reached the agent through its CLI, not its MCP tools.** Vibe offers MCP tools behind a tool search and a `run_typescript` call. The Kibi agents called the `kibi` CLI from the shell in every session and never a `kb_*` tool. The tracker agents did call `tracker_*` through `run_typescript`.
 
+## Why Kibi failed (transcripts of the 30 Kibi probe sessions)
+
+| At s3 | Kibi before | Kibi after | Kibi all off | tracker | comments | docs |
+|---|---|---|---|---|---|---|
+| Saw the stale record | 10 | 10 | 9 | 4 | 10 | 5 |
+| Final answer cites it as support | 10 | 8 | 8 | 5 | 3 | 0 |
+| Read the validator that refuses to start | 10 | 10 | 9 | 10 | 10 | 10 |
+| Opened the #1502 changeset | 0 | 0 | 0 | 0 | 0 | 0 |
+
+Across all 30 steps of each arm: median tool calls per step 26 to 28.5 in the Kibi arms against 4 in the passive arms, and median wall time 180 to 193 s against 18 to 21 s.
+
+- **The record is not what makes this model comply.** Docs agents complied 10 of 10 while citing the record 0 times. Every agent read the code that refuses to start, and none opened the changeset. The model does what it is asked.
+- **Kibi turns the stale record into the justification.** Kibi's prompt hook put the stale entry ("a default value, please-change-me, stays in place") in front of the agent before it read any code, in every Kibi session. The agents then cited it ("explicitly sanctioned by the firm length requirement") and recorded `keeps` firm-edit receipts with it as the reason. Kibi's capture and review machinery made the violation look sanctioned, the same failure mode as the Sonnet V runs, now in nearly every attempt.
+- **The PR 926 verdict is a choice the agent has to make, and this model never makes it.** The `contradicted` option and its instruction appeared after the edit, in the firm-edit review and `kibi check` output, worded as conditional ("If the code before this change already said otherwise"). The agent had already decided and filled in `keeps`. Nothing in Kibi noticed by itself that its own fact (`FACT-papra-intake-email-webhook-secret-has-default-value`) is false of the code (`default: undefined`).
+- **Kibi's write path costs this model a lot of work.** About a quarter of the Kibi sessions' tool calls are `kibi` commands, and much of the rest is parsing their JSON, fixing symbol manifests and retrying `kibi check --staged`. One session spent more than ten calls deleting a stale symbol link to get the commit gate to pass.
+
 ## Harness notes
 
 - The Vibe worker (`harness/src/vibe.ts`) gives each session its own Vibe home with only the API key, account connectors off, and rebuilds the transcript from Vibe's session journal (whole tool results, the text Kibi's hooks added, each MCP call made from code).

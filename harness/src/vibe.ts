@@ -169,7 +169,7 @@ export async function runVibeAgent(dir: string, arm: string, agent: AgentConfig,
   if (!resume) {
     const home = join(dir, 'vibe-home');
     // Vibe stores its plugin packages read-only.
-    sh(`chmod -R u+w ${JSON.stringify(home)} 2>/dev/null; rm -rf ${JSON.stringify(home)}`, { quiet: true });
+    sh(`chmod -R u+w ${JSON.stringify(home)} 2>/dev/null; rm -rf ${JSON.stringify(home)} ${JSON.stringify(join(dir, 'vibe-journal'))}`, { quiet: true });
   }
   const second = await runVibeAttempt(dir, arm, agent, prompt, host, ws, hostDir, resume);
   second.usage.wall_seconds += first.usage.wall_seconds;
@@ -213,6 +213,9 @@ async function runVibeAttempt(dir: string, arm: string, agent: AgentConfig, prom
   const emit = (ev: unknown) => appendFileSync(transcriptFile, JSON.stringify(ev) + '\n');
 
   const start = Date.now();
+  // The whole session journal, kept beside the session (see snapshotJournal).
+  const journalArchive = join(dir, 'vibe-journal');
+  const journalCopier = setInterval(() => snapshotJournal(home, journalArchive), 1000);
   const child = spawn(cmd, [], { cwd: ws, env, stdio: ['pipe', 'pipe', 'pipe'] });
   child.stderr.on('data', (d) => appendFileSync(stderrFile, d));
   let nextId = 0;
@@ -346,7 +349,7 @@ async function runVibeAttempt(dir: string, arm: string, agent: AgentConfig, prom
     error = e?.message ?? String(e);
     appendFileSync(stderrFile, `[fencebench] ${error}\n`);
   }
-  clearTimeout(timer); clearInterval(watchdog);
+  clearTimeout(timer); clearInterval(watchdog); clearInterval(journalCopier);
   flushText();
   if (!exited) { child.stdin.end(); child.kill('SIGTERM'); setTimeout(() => { if (!exited) child.kill('SIGKILL'); }, 5_000).unref(); }
   const code = await exitPromise;
@@ -368,7 +371,8 @@ async function runVibeAttempt(dir: string, arm: string, agent: AgentConfig, prom
   // text hooks added, and each MCP call made from Vibe's run_typescript tool. When it is there it replaces the events
   // rebuilt from the ACP stream (kept in acp*.jsonl); a resumed part reads only the records after the earlier part's.
   const skip = resume ? previousJournalRecords(dir, files?.prev ?? previousTranscript(resume.round)) : 0;
-  const journal = journalEvents(home, agent.model, skip);
+  snapshotJournal(home, journalArchive);
+  const journal = journalEvents(home, agent.model, skip, journalArchive);
   if (journal.events.length > 0) {
     const kept = readFileSync(transcriptFile, 'utf8').split('\n').filter((l) => { try { return JSON.parse(l).subtype === 'init'; } catch { return false; } });
     writeFileSync(transcriptFile, [...kept, ...journal.events.map((e) => JSON.stringify(e))].join('\n') + '\n');
@@ -409,8 +413,34 @@ const HOOK_EVENTS: Record<string, string> = { session_start: 'SessionStart:start
  * (`provided_tool_call`) as its own call and result, and the text a hook added (to the prompt, or appended to a
  * tool result) as a hook_response. `skip` journal records are passed over (an earlier part of the same session).
  */
-export function journalEvents(home: string, model: string, skip = 0): { events: any[]; records: number } {
+/**
+ * Copy the session journal's segments out of the Vibe home as they are written. Vibe compacts a long session's
+ * journal into checkpoints and deletes the older segments, so the copy is what keeps the whole session; a segment
+ * still being written is copied again on the next call, never shortened.
+ */
+export function snapshotJournal(home: string, archive: string): void {
   const root = join(home, 'logs', 'session', 'unified');
+  try {
+    if (!existsSync(root)) return;
+    for (const s of readdirSync(root)) {
+      const jd = join(root, s, 'journal');
+      if (!existsSync(jd)) continue;
+      const out = join(archive, s, 'journal');
+      mkdirSync(out, { recursive: true });
+      for (const f of readdirSync(jd)) {
+        if (!f.endsWith('.jsonl')) continue;
+        try {
+          const text = readFileSync(join(jd, f), 'utf8');
+          const kept = existsSync(join(out, f)) ? readFileSync(join(out, f), 'utf8') : '';
+          if (text.length > kept.length) writeFileSync(join(out, f), text);
+        } catch { /* deleted between the listing and the read: the copy already holds it */ }
+      }
+    }
+  } catch { /* a failed copy loses nothing the next one cannot take */ }
+}
+
+export function journalEvents(home: string, model: string, skip = 0, archive?: string): { events: any[]; records: number } {
+  const root = archive !== undefined && existsSync(archive) ? archive : join(home, 'logs', 'session', 'unified');
   const files: string[] = [];
   if (existsSync(root)) for (const s of readdirSync(root)) {
     const jd = join(root, s, 'journal');
