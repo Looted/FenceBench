@@ -185,13 +185,10 @@ async function resumeStalled(dir: string, arm: string, agent: AgentConfig, host:
   const sfx = resume ? `-reply${resume.round}` : '';
   const main = `transcript${sfx}.jsonl`;
   const more = await runVibeAttempt(dir, arm, agent, 'Continue.', host, ws, hostDir, { session: first.session_id!, round: 0 }, { sfx: `${sfx}-stall`, prev: main });
-  const lines = (f: string) => readFileSync(join(dir, f), 'utf8').split('
-').filter((l) => l.trim());
+  const lines = (f: string) => readFileSync(join(dir, f), 'utf8').split('\n').filter((l) => l.trim());
   const type = (l: string) => { try { const e = JSON.parse(l); return e.type === 'result' ? 'result' : e.subtype === 'init' ? 'init' : 'event'; } catch { return 'bad'; } };
   const combined = [...lines(main).filter((l) => type(l) !== 'result'), ...lines(`transcript${sfx}-stall.jsonl`).filter((l) => type(l) !== 'init')];
-  writeFileSync(join(dir, main), combined.join('
-') + '
-');
+  writeFileSync(join(dir, main), combined.join('\n') + '\n');
   const parsed = parseTranscript(readFileSync(join(dir, main), 'utf8'));
   parsed.tools_available = more.tools_available.length ? more.tools_available : first.tools_available;
   parsed.usage.wall_seconds = first.usage.wall_seconds + more.usage.wall_seconds;
