@@ -6,6 +6,7 @@ import { stream } from './shell.ts';
 import { priceTokens } from './pricing.ts';
 import type { AgentConfig, ArmHost, ModelTokens, SurfacePoint, Usage } from './types.ts';
 import { expandHostValue, workspaceDir } from './workspace.ts';
+import { runVibeAgent } from './vibe.ts';
 
 export interface AgentResult {
   code: number | null;
@@ -123,6 +124,7 @@ export async function runAgent(dir: string, arm: string, agent: AgentConfig, pro
 
 export async function runAgentWithHost(dir: string, arm: string, agent: AgentConfig, prompt: string, host: ArmHost, workspace?: string, hostDir = dir, resume?: { session: string; round: number }): Promise<AgentResult> {
   const ws = workspace ?? workspaceDir(dir);
+  if (agent.host === 'vibe') return runVibeAgent(dir, arm, agent, prompt, host, ws, hostDir, resume);
   const env = buildEnv(dir, arm, host, hostDir, Boolean(resume));
   const args = buildArgs(agent, dir, arm, host, prompt, hostDir, resume?.session);
   const sfx = resume ? `-reply${resume.round}` : '';

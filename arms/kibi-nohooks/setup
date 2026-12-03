@@ -8,4 +8,6 @@ set -euo pipefail
 run="$3"
 printf '%s\n' '{ "description": "Hooks switched off by the benchmark (a harness without hook support).", "hooks": {} }' \
   > "$run/plugin/kibi-claude/hooks/hooks.json"
+# The same for Kibi's Vibe plugin when the agent is Vibe: no hooks.toml, no hooks.
+if [ -d "$run/plugin/kibi-vibe/ai.mistral.vibe" ]; then rm -f "$run/plugin/kibi-vibe/ai.mistral.vibe/hooks.toml"; fi
 echo "hooks: off" > "$run/kibi-hooks.txt"

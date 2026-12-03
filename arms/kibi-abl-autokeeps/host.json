@@ -2,6 +2,9 @@
   "plugin_dirs": [
     "${RUN_DIR}/plugin/kibi-claude"
   ],
+  "vibe_plugin_dirs": [
+    "${RUN_DIR}/plugin/kibi-vibe"
+  ],
   "path_prepend": [
     "kibi"
   ],

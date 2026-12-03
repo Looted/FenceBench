@@ -88,6 +88,8 @@ export interface Task {
 export interface ArmHost {
   /** Extra `--plugin-dir` values, relative to the arm directory or absolute. */
   plugin_dirs?: string[];
+  /** Mistral Vibe plugin directories (Agent Plugins format), installed and enabled in the session's own Vibe home when the agent is Vibe; `${RUN_DIR}` expands. */
+  vibe_plugin_dirs?: string[];
   /** Environment variables added to the agent process. */
   env?: Record<string, string>;
   /** Directories (relative to the run dir) whose `node_modules/.bin` goes on PATH. */
@@ -101,7 +103,8 @@ export interface ArmHost {
 }
 
 export interface AgentConfig {
-  host: 'claude-code';
+  /** The agent host: Claude Code (`claude -p`) or Mistral Vibe over ACP (`vibe-acp`). */
+  host: 'claude-code' | 'vibe';
   model: string;
   effort?: string;
   max_turns: number;

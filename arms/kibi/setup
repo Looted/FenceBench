@@ -60,6 +60,24 @@ if [ ! -d "$run/plugin/kibi-claude" ]; then
   mv "$run/plugin/packages/claude" "$run/plugin/kibi-claude" && rmdir "$run/plugin/packages"
 fi
 
+# When the agent is Mistral Vibe (FENCEBENCH_AGENT_HOST=vibe), Kibi reaches it through Kibi's own Vibe plugin
+# (packages/vibe: the kibi MCP server, the same skills, Vibe-native hooks), from the same build as the rest: the
+# source checkout's packages/vibe (KIBI_SOURCE_VIBE_PLUGIN) or the pinned commit of the Kibi repository.
+if [ "${FENCEBENCH_AGENT_HOST:-}" = vibe ] && [ ! -d "$run/plugin/kibi-vibe" ]; then
+  mkdir -p "$run/plugin"
+  if [ -n "${KIBI_SOURCE_VIBE_PLUGIN:-}" ]; then
+    cp -R "$KIBI_SOURCE_VIBE_PLUGIN" "$run/plugin/kibi-vibe" && rm -rf "$run/plugin/kibi-vibe/node_modules"
+  else
+    cache="${FENCEBENCH_CACHE_DIR:-$here/../../cache}/kibi-repo"
+    if [ ! -d "$cache/.git" ]; then git clone --quiet --filter=blob:none https://github.com/Looted/kibi "$cache"; fi
+    git -C "$cache" cat-file -e "$KIBI_REPO_COMMIT" 2>/dev/null || git -C "$cache" fetch --quiet origin "$KIBI_REPO_COMMIT" 2>/dev/null || git -C "$cache" fetch --quiet origin
+    git -C "$cache" cat-file -e "$KIBI_REPO_COMMIT:packages/vibe" 2>/dev/null || { echo "kibi arm: Kibi $KIBI_REPO_COMMIT has no Vibe plugin (packages/vibe)" >&2; exit 1; }
+    git -C "$cache" archive "$KIBI_REPO_COMMIT" packages/vibe | tar -x -C "$run/plugin"
+    mv "$run/plugin/packages/vibe" "$run/plugin/kibi-vibe" && rmdir "$run/plugin/packages"
+  fi
+  echo "agent host: vibe (plugin $(node -e 'console.log(require(process.argv[1]).version)' "$run/plugin/kibi-vibe/plugin.json"))" > "$run/kibi-host.txt"
+fi
+
 cd "$ws"
 # A team installs kibi-cli as a dev dependency, so `npx --no-install kibi` (what Kibi's own messages suggest)
 # resolves in the workspace. The packages live one directory up to keep the lockfile untouched; link the

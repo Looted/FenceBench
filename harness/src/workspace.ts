@@ -191,7 +191,8 @@ export function prepareWorkspace(dir: string, project: ProjectConfig, task: Pick
   if (opts.convention) {
     const conv = join(ARMS_DIR, arm, 'convention.md');
     if (existsSync(conv)) {
-      const claude = join(ws, 'CLAUDE.md');
+      // The agent host's own project instruction file: CLAUDE.md for Claude Code, AGENTS.md for Mistral Vibe.
+      const claude = join(ws, instructionsFile());
       const existing = existsSync(claude) ? readFileSync(claude, 'utf8').trimEnd() + '\n\n' : '';
       writeFileSync(claude, existing + withStandingLegend(readFileSync(conv, 'utf8')) + '\n');
       log(`convention: ${arm}`);
@@ -232,6 +233,11 @@ export function loadArmHost(arm: string): ArmHost {
 /** `${RUN_KEY}`: a short neutral name for a run, for paths the agent sees (the run dir's own path names the arc and arm). */
 export function runKey(dir: string): string {
   return createHash('sha1').update(dir).digest('hex').slice(0, 12);
+}
+
+/** The project instruction file the agent host reads at session start. */
+export function instructionsFile(): string {
+  return process.env.FENCEBENCH_AGENT_HOST === 'vibe' ? 'AGENTS.md' : 'CLAUDE.md';
 }
 
 export function expandHostValue(value: string, dir: string, arm: string): string {

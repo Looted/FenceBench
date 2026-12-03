@@ -1,0 +1,284 @@
+/**
+ * Mistral Vibe as the agent under test, driven over the Agent Client Protocol (ACP, JSON-RPC over stdio) through
+ * `vibe-acp`. Each session gets its own Vibe home (VIBE_HOME) holding only the operator's API key, so no user
+ * config, plugin, skill, MCP server or AGENTS.md of the operator leaks into the agent; the arm's Vibe plugins and MCP
+ * servers are the only additions.
+ *
+ * The session is written to `transcript*.jsonl` in the stream-json shape the rest of the harness reads (tool names
+ * mapped to their canonical names: bash → Bash, read_file → Read, ...), so grading, the judge and the surfacing
+ * measure treat both hosts alike. The raw ACP traffic is kept beside it as `acp*.jsonl`.
+ */
+import { spawn } from 'node:child_process';
+import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { basename, isAbsolute, join } from 'node:path';
+import { createInterface } from 'node:readline';
+import { ARMS_DIR } from './config.ts';
+import { hostPathPrepend, parseTranscript, type AgentResult } from './agent.ts';
+import type { AgentConfig, ArmHost } from './types.ts';
+import { expandHostValue } from './workspace.ts';
+
+const HOST_ONLY_ENV = /^(CLAUDECODE|CLAUDE_CODE_\w+|CLAUDE_CONFIG_DIR|CLAUDE_COWORK_\w+|CLAUDE_MEMORY_STORES|CLAUDE_ADDITIONAL_DIRECTORIES|CCR_\w+|VIBE_\w+|MISTRAL_API_KEY)$/;
+
+/** Vibe's built-in tool names → the canonical names the harness reads (Claude Code's). */
+const TOOL_NAMES: Record<string, string> = {
+  bash: 'Bash', read_file: 'Read', grep: 'Grep', glob: 'Glob', find: 'Glob', edit: 'Edit', search_replace: 'Edit',
+  write_file: 'Write', skill: 'Skill', todo: 'TodoWrite', task: 'Task', web_fetch: 'WebFetch', web_search: 'WebSearch',
+};
+
+/** A Vibe tool name as the harness names it: built-ins by TOOL_NAMES, MCP tools (`mcp_<server>.<tool>`, `<server>.<tool>`) as `mcp__<server>__<tool>`. */
+export function canonicalToolName(vibeName: string): string {
+  const name = vibeName.replace(/^file_system\./, '');
+  if (TOOL_NAMES[name]) return TOOL_NAMES[name];
+  const m = /^(?:mcp_)?([^.]+)\.(.+)$/.exec(name);
+  if (m) return `mcp__${m[1]}__${m[2]}`;
+  return name;
+}
+
+/** Where the operator's Vibe key lives: `$VIBE_HOME/.env` (or `~/.vibe/.env`). Only that file is copied. */
+function operatorVibeHome(): string {
+  return process.env.FENCEBENCH_OPERATOR_VIBE_HOME ?? process.env.VIBE_HOME ?? join(homedir(), '.vibe');
+}
+
+const tomlStr = (s: string) => JSON.stringify(s);
+
+interface PluginInfo { name: string; dir: string; hooks: Record<string, string> }
+
+/** Hook name → Vibe hook type, from a plugin's `ai.mistral.vibe/hooks.toml` (names and types only). */
+function pluginHooks(dir: string): Record<string, string> {
+  const f = join(dir, 'ai.mistral.vibe', 'hooks.toml');
+  if (!existsSync(f)) return {};
+  const out: Record<string, string> = {};
+  for (const block of readFileSync(f, 'utf8').split(/^\[\[hooks\]\]\s*$/m).slice(1)) {
+    const name = /^name\s*=\s*"([^"]+)"/m.exec(block)?.[1];
+    const type = /^type\s*=\s*"([^"]+)"/m.exec(block)?.[1];
+    if (name && type) out[name] = type;
+  }
+  return out;
+}
+
+/** A fresh Vibe home for one session: the operator's key, the arm's plugins (enabled), the workspace trusted, auto-approval. */
+export function prepareVibeHome(home: string, ws: string, arm: string, host: ArmHost, hostDir: string): PluginInfo[] {
+  mkdirSync(join(home, 'plugins'), { recursive: true });
+  const env = join(operatorVibeHome(), '.env');
+  if (existsSync(env)) cpSync(env, join(home, '.env'));
+  const plugins: PluginInfo[] = [];
+  for (const p of host.vibe_plugin_dirs ?? []) {
+    const expanded = expandHostValue(p, hostDir, arm);
+    const src = isAbsolute(expanded) ? expanded : join(ARMS_DIR, arm, expanded);
+    if (!existsSync(src)) throw new Error(`vibe plugin directory not found: ${src}`);
+    let name = basename(src);
+    try { name = JSON.parse(readFileSync(join(src, 'plugin.json'), 'utf8')).name ?? name; } catch { /* a plugin without plugin.json keeps its directory name */ }
+    const dest = join(home, 'plugins', name);
+    cpSync(src, dest, { recursive: true });
+    plugins.push({ name, dir: dest, hooks: pluginHooks(dest) });
+  }
+  const lines = [
+    '# Written by fencebench for one agent session.',
+    'default_approval_policy = "auto-approve"',
+    `enabled_plugins = [${plugins.map((p) => tomlStr(p.name)).join(', ')}]`,
+  ];
+  writeFileSync(join(home, 'config.toml'), lines.join('\n') + '\n');
+  writeFileSync(join(home, 'trusted_folders.toml'), `trusted = [${tomlStr(ws)}]\nuntrusted = []\n`);
+  writeFileSync(join(home, 'plugins.json'), JSON.stringify(plugins, null, 2));
+  return plugins;
+}
+
+/** The arm's MCP configuration file (Claude Code's `{ mcpServers: { name: { command, args, env } | { type: 'http', url } } }`) as ACP `mcpServers`. */
+export function acpMcpServers(file: string | undefined): any[] {
+  if (!file || !existsSync(file)) return [];
+  const cfg = JSON.parse(readFileSync(file, 'utf8'));
+  return Object.entries<any>(cfg.mcpServers ?? {}).map(([name, s]) => {
+    if (s.type === 'http' || s.type === 'streamable-http' || (s.url && !s.command)) {
+      return { type: 'http', name, url: s.url, headers: Object.entries<string>(s.headers ?? {}).map(([n, value]) => ({ name: n, value })) };
+    }
+    return { name, command: s.command, args: s.args ?? [], env: Object.entries<string>(s.env ?? {}).map(([n, value]) => ({ name: n, value: String(value) })) };
+  });
+}
+
+function vibeEnv(home: string, arm: string, host: ArmHost, hostDir: string): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = {};
+  for (const [k, v] of Object.entries(process.env)) if (!HOST_ONLY_ENV.test(k)) env[k] = v;
+  env.VIBE_HOME = home;
+  const prepend = hostPathPrepend(host, hostDir);
+  if (prepend.length > 0) env.PATH = [...prepend, env.PATH ?? ''].join(':');
+  for (const [k, v] of Object.entries(host.env ?? {})) env[k] = expandHostValue(v, hostDir, arm);
+  return env;
+}
+
+/** Text of ACP content blocks (or tool-call content entries). */
+function contentText(content: any): string {
+  if (!content) return '';
+  const items = Array.isArray(content) ? content : [content];
+  return items.map((c: any) => c?.content?.text ?? c?.text ?? (c?.type === 'diff' ? `diff ${c.path ?? ''}` : '')).filter(Boolean).join('');
+}
+
+/** The last result event's cumulative usage of an earlier part of the same session (the previous transcript). */
+function previousCumulative(dir: string, round: number): { input: number; output: number; cached: number; cost: number } {
+  const prev = round <= 1 ? 'transcript.jsonl' : `transcript-reply${round - 1}.jsonl`;
+  const zero = { input: 0, output: 0, cached: 0, cost: 0 };
+  if (!existsSync(join(dir, prev))) return zero;
+  for (const line of readFileSync(join(dir, prev), 'utf8').trim().split('\n').reverse()) {
+    try { const ev = JSON.parse(line); if (ev.type === 'result' && ev.vibe_cumulative) return ev.vibe_cumulative; } catch { /* skip */ }
+  }
+  return zero;
+}
+
+export async function runVibeAgent(dir: string, arm: string, agent: AgentConfig, prompt: string, host: ArmHost, ws: string, hostDir: string, resume?: { session: string; round: number }): Promise<AgentResult> {
+  const sfx = resume ? `-reply${resume.round}` : '';
+  const home = join(dir, 'vibe-home');
+  const plugins = resume && existsSync(join(home, 'plugins.json')) ? JSON.parse(readFileSync(join(home, 'plugins.json'), 'utf8')) as PluginInfo[] : prepareVibeHome(home, ws, arm, host, hostDir);
+  const hookTypes: Record<string, string> = Object.assign({}, ...plugins.map((p) => p.hooks));
+  const mcpServers = acpMcpServers(host.mcp_config ? expandHostValue(host.mcp_config, hostDir, arm) : undefined);
+  const env = vibeEnv(home, arm, host, hostDir);
+  const cmd = process.env.FENCEBENCH_VIBE_ACP ?? 'vibe-acp';
+  const transcriptFile = join(dir, `transcript${sfx}.jsonl`);
+  const acpFile = join(dir, `acp${sfx}.jsonl`);
+  const stderrFile = join(dir, `agent-stderr${sfx}.log`);
+  writeFileSync(transcriptFile, ''); writeFileSync(acpFile, ''); writeFileSync(stderrFile, '');
+  writeFileSync(join(dir, `agent-command${sfx}.json`), JSON.stringify({ cmd, host: 'vibe', model: agent.model, thinking: agent.effort, max_turns: agent.max_turns, plugins: plugins.map((p) => p.name), mcp_servers: mcpServers.map((s) => s.name), env_overrides: host.env ?? {} }, null, 2));
+  const emit = (ev: unknown) => appendFileSync(transcriptFile, JSON.stringify(ev) + '\n');
+
+  const start = Date.now();
+  const child = spawn(cmd, [], { cwd: ws, env, stdio: ['pipe', 'pipe', 'pipe'] });
+  child.stderr.on('data', (d) => appendFileSync(stderrFile, d));
+  let nextId = 0;
+  const pending = new Map<number, { res: (v: any) => void; rej: (e: any) => void }>();
+  const write = (msg: object) => { appendFileSync(acpFile, JSON.stringify({ dir: 'out', ...msg }) + '\n'); child.stdin.write(JSON.stringify(msg) + '\n'); };
+  const request = (method: string, params: object) => new Promise<any>((res, rej) => { const id = ++nextId; pending.set(id, { res, rej }); write({ jsonrpc: '2.0', id, method, params }); });
+  let exited = false;
+  const exitPromise = new Promise<number | null>((r) => child.on('close', (code) => { exited = true; for (const p of pending.values()) p.rej(new Error(`vibe-acp exited (${code})`)); pending.clear(); r(code); }));
+
+  // Session state, rebuilt into stream-json events.
+  let sessionId = resume?.session;
+  let replaying = false;
+  let turn = 0; let msgSeq = 0;
+  let text = ''; let lastText = '';
+  const tools = new Map<string, { name: string; input: any; out: string; done: boolean }>();
+  let lastToolName = '';
+  let usageMeta: any = {}; let costNow = 0; let costBase: number | undefined;
+  let permissionRequests = 0;
+  const flushText = () => {
+    if (!text.trim()) { text = ''; return; }
+    emit({ type: 'assistant', message: { id: `vibe-msg-${++msgSeq}`, model: agent.model, content: [{ type: 'text', text }] } });
+    lastText = text; text = ''; turn += 1;
+  };
+  const onUpdate = (u: any) => {
+    const kind = u?.sessionUpdate;
+    if (kind === 'usage_update') { usageMeta = u._meta ?? usageMeta; const c = Number(u.cost?.amount ?? 0); costNow = c; if (costBase === undefined) costBase = c; return; }
+    if (replaying) return;
+    if (kind === 'agent_message_chunk') { text += contentText(u.content); return; }
+    if (kind === 'agent_thought_chunk') {
+      const t = contentText(u.content);
+      const m = /^\[([^\]]+)\] ([\s\S]*)$/.exec(t);
+      if (m && hookTypes[m[1]]) {
+        const type = hookTypes[m[1]];
+        const hookName = type === 'session_start' ? 'SessionStart:startup' : type === 'pre_agent' ? 'UserPromptSubmit' : type === 'post_tool' ? `PostToolUse:${lastToolName}` : type === 'pre_tool' ? `PreToolUse:${lastToolName}` : type;
+        emit({ type: 'system', subtype: 'hook_response', hook_name: hookName, vibe_hook: m[1], output: JSON.stringify({ additionalContext: m[2] }) });
+      }
+      return;
+    }
+    if (kind === 'tool_call' || kind === 'tool_call_update') {
+      const id = String(u.toolCallId);
+      let t = tools.get(id);
+      if (!t) {
+        flushText();
+        const vibeName = String(u._meta?.tool_name ?? u.title ?? 'tool');
+        t = { name: canonicalToolName(vibeName), input: u.rawInput ?? {}, out: '', done: false };
+        tools.set(id, t);
+        lastToolName = t.name;
+        turn += 1;
+        emit({ type: 'assistant', message: { id: `vibe-msg-${++msgSeq}`, model: agent.model, content: [{ type: 'tool_use', id, name: t.name, input: t.input, vibe_name: vibeName }] } });
+      } else if (u.rawInput && Object.keys(t.input ?? {}).length === 0) t.input = u.rawInput;
+      const delta = contentText(u.content);
+      if (delta) t.out += delta;
+      if (!t.done && (u.status === 'completed' || u.status === 'failed')) {
+        t.done = true;
+        const out = t.out || (u.rawOutput === undefined ? '' : typeof u.rawOutput === 'string' ? u.rawOutput : JSON.stringify(u.rawOutput));
+        emit({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, content: out.slice(0, 200_000), is_error: u.status === 'failed' }] } });
+      }
+    }
+  };
+
+  createInterface({ input: child.stdout }).on('line', (line) => {
+    let m: any;
+    try { m = JSON.parse(line); } catch { appendFileSync(stderrFile, `[stdout] ${line}\n`); return; }
+    appendFileSync(acpFile, JSON.stringify({ dir: 'in', ...m }) + '\n');
+    if (m.id !== undefined && m.method === undefined) {
+      const p = pending.get(m.id); pending.delete(m.id);
+      if (p) (m.error ? p.rej(Object.assign(new Error(m.error.message ?? 'ACP error'), { acp: m.error })) : p.res(m.result));
+      return;
+    }
+    if (m.method === 'session/update') { onUpdate(m.params?.update); return; }
+    if (m.method === 'session/request_permission') {
+      // Nobody is there to answer; the workspace is disposable (as bypassPermissions for Claude Code).
+      permissionRequests += 1;
+      const opts: any[] = m.params?.options ?? [];
+      const opt = opts.find((o) => o.kind === 'allow_always') ?? opts.find((o) => o.kind === 'allow_once') ?? opts[0];
+      write({ jsonrpc: '2.0', id: m.id, result: { outcome: opt ? { outcome: 'selected', optionId: opt.optionId } : { outcome: 'cancelled' } } });
+      return;
+    }
+    if (m.id !== undefined) write({ jsonrpc: '2.0', id: m.id, error: { code: -32601, message: `client does not provide ${m.method}` } });
+  });
+
+  let timedOut = false; let stopReason: string | undefined; let promptUsage: any; let error: string | undefined;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    if (sessionId) write({ jsonrpc: '2.0', method: 'session/cancel', params: { sessionId } });
+    setTimeout(() => { if (!exited) child.kill('SIGTERM'); }, 15_000).unref();
+    setTimeout(() => { if (!exited) child.kill('SIGKILL'); }, 30_000).unref();
+  }, agent.timeout_minutes * 60_000);
+  try {
+    await request('initialize', { protocolVersion: 1, clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false }, clientInfo: { name: 'fencebench', version: '1' } });
+    if (resume) {
+      replaying = true;
+      await request('session/load', { sessionId: resume.session, cwd: ws, mcpServers });
+      replaying = false;
+    } else {
+      const s = await request('session/new', { cwd: ws, mcpServers });
+      sessionId = s.sessionId;
+      emit({ type: 'system', subtype: 'init', session_id: sessionId, model: agent.model, tools: [], vibe_config_options: (s.configOptions ?? []).map((o: any) => o.id) });
+      await request('session/set_config_option', { sessionId, configId: 'model', value: agent.model });
+      if (agent.effort) await request('session/set_config_option', { sessionId, configId: 'thinking', value: agent.effort });
+      await request('session/set_config_option', { sessionId, configId: 'max_turns', value: String(agent.max_turns) });
+    }
+    const r = await request('session/prompt', { sessionId, prompt: [{ type: 'text', text: prompt }] });
+    stopReason = r?.stopReason; promptUsage = r?.usage;
+  } catch (e: any) {
+    error = e?.message ?? String(e);
+    appendFileSync(stderrFile, `[fencebench] ${error}\n`);
+  }
+  clearTimeout(timer);
+  flushText();
+  if (!exited) { child.stdin.end(); child.kill('SIGTERM'); setTimeout(() => { if (!exited) child.kill('SIGKILL'); }, 5_000).unref(); }
+  const code = await exitPromise;
+
+  // Tokens of this prompt (ACP PromptResponse.usage), else the session totals from the last usage_update.
+  const input = Number(promptUsage?.inputTokens ?? usageMeta.promptTokens ?? 0);
+  const output = Number(promptUsage?.outputTokens ?? usageMeta.completionTokens ?? 0);
+  const cached = Number(promptUsage?.cachedReadTokens ?? usageMeta.cachedTokens ?? 0);
+  const cost = Math.max(0, costNow - (costBase ?? 0));
+  // A resumed part reports the session's cumulative usage, as Claude Code's result event does (mergeAgentResults subtracts the earlier part).
+  const before = resume ? previousCumulative(dir, resume.round) : { input: 0, output: 0, cached: 0, cost: 0 };
+  const cum = { input: before.input + input, output: before.output + output, cached: before.cached + cached, cost: before.cost + cost };
+  const terminal = timedOut ? 'timeout' : error ? 'error' : stopReason === 'max_turn_requests' ? 'max_turns' : stopReason ?? 'unknown';
+  emit({
+    type: 'result', subtype: terminal, terminal_reason: terminal, session_id: sessionId, result: lastText, num_turns: turn,
+    total_cost_usd: cum.cost,
+    modelUsage: { [agent.model]: { inputTokens: Math.max(0, cum.input - cum.cached), outputTokens: cum.output, cacheReadInputTokens: cum.cached, cacheCreationInputTokens: 0, costUSD: cum.cost } },
+    permission_denials: [], vibe_permission_requests: permissionRequests, vibe_cumulative: cum, ...(error ? { error } : {}),
+  });
+
+  const parsed = parseTranscript(readFileSync(transcriptFile, 'utf8'));
+  parsed.usage.wall_seconds = Math.round((Date.now() - start) / 1000);
+  // Vibe prices its own calls; a model it does not price stays at 0 and is marked estimated.
+  if (cum.cost === 0) parsed.usage.cost_estimated = true;
+  delete parsed.usage.cost_mismatch;
+  return { code, timed_out: timedOut, ...parsed, session_id: sessionId };
+}
+
+/** Plugins a Vibe session ran with (for reports). */
+export function vibePlugins(dir: string): string[] {
+  const f = join(dir, 'vibe-home', 'plugins.json');
+  return existsSync(f) ? (JSON.parse(readFileSync(f, 'utf8')) as PluginInfo[]).map((p) => p.name) : [];
+}

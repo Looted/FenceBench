@@ -31,7 +31,7 @@ const HELP = `FenceBench harness
   fencebench prepare --project P --task T --arm A [--out DIR]
                                        build a workspace and stop (debugging arms)
   fencebench run --project P --task T|all --arm A[,B] [--attempts N] [--model M] [--effort E]
-          [--max-turns N] [--timeout MIN] [--budget USD] [--judge-model M] [--agent claude|replay]
+          [--max-turns N] [--timeout MIN] [--budget USD] [--judge-model M] [--agent claude|vibe|replay]
           [--permissions bypass|accept-edits] [--allowed-tools "Bash(pnpm:*),Bash(npx vitest:*)"]
           [--keep] [--skip-judge]
                                        prepare, run the agent, grade, record
@@ -59,11 +59,17 @@ const { values: v, positionals } = parseArgs({
   },
 });
 const cmd = positionals[0];
+// The arm setups read the agent host (Kibi installs its plugin for that host) and the convention goes in its instruction file.
+if (v.agent === 'vibe') {
+  process.env.FENCEBENCH_AGENT_HOST = 'vibe';
+  // The default model is Claude Code's; a Vibe run names a Vibe model or gets Vibe's own.
+  if (v.model?.startsWith('claude-')) v.model = process.env.FENCEBENCH_VIBE_MODEL ?? 'mistral-large-4-0';
+}
 const log = (s: string) => process.stderr.write(`[fencebench] ${s}\n`);
 
 function agentConfig(): AgentConfig {
   return {
-    host: 'claude-code', model: v.model!, effort: v.effort, max_turns: Number(v['max-turns']), timeout_minutes: Number(v.timeout),
+    host: v.agent === 'vibe' ? 'vibe' : 'claude-code', model: v.model!, effort: v.effort, max_turns: Number(v['max-turns']), timeout_minutes: Number(v.timeout),
     max_budget_usd: v.budget ? Number(v.budget) : undefined,
     permissions: v.permissions === 'accept-edits' ? 'accept-edits' : 'bypass',
     allowed_tools: v['allowed-tools'] ? v['allowed-tools'].split(/\s*,\s*/).filter(Boolean) : undefined,
