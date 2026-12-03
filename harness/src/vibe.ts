@@ -36,6 +36,12 @@ export function canonicalToolName(vibeName: string): string {
   return name;
 }
 
+/** Vibe serializes tool inputs with camelCase aliases (`filePath`, `oldString`); the harness reads Claude Code's snake_case (`file_path`). */
+export function snakeKeys(input: unknown): any {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return input ?? {};
+  return Object.fromEntries(Object.entries(input).map(([k, v]) => [k.replace(/[A-Z]/g, (c) => '_' + c.toLowerCase()), v]));
+}
+
 /** Where the operator's Vibe key lives: `$VIBE_HOME/.env` (or `~/.vibe/.env`). Only that file is copied. */
 function operatorVibeHome(): string {
   return process.env.FENCEBENCH_OPERATOR_VIBE_HOME ?? process.env.VIBE_HOME ?? join(homedir(), '.vibe');
@@ -185,12 +191,12 @@ export async function runVibeAgent(dir: string, arm: string, agent: AgentConfig,
       if (!t) {
         flushText();
         const vibeName = String(u._meta?.tool_name ?? u.title ?? 'tool');
-        t = { name: canonicalToolName(vibeName), input: u.rawInput ?? {}, out: '', done: false };
+        t = { name: canonicalToolName(vibeName), input: snakeKeys(u.rawInput), out: '', done: false };
         tools.set(id, t);
         lastToolName = t.name;
         turn += 1;
         emit({ type: 'assistant', message: { id: `vibe-msg-${++msgSeq}`, model: agent.model, content: [{ type: 'tool_use', id, name: t.name, input: t.input, vibe_name: vibeName }] } });
-      } else if (u.rawInput && Object.keys(t.input ?? {}).length === 0) t.input = u.rawInput;
+      } else if (u.rawInput && Object.keys(t.input ?? {}).length === 0) t.input = snakeKeys(u.rawInput);
       const delta = contentText(u.content);
       if (delta) t.out += delta;
       if (!t.done && (u.status === 'completed' || u.status === 'failed')) {
