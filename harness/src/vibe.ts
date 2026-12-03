@@ -405,7 +405,8 @@ export function vibeToolsOffered(home: string): string[] {
       try {
         const j = JSON.parse(readFileSync(f, 'utf8'));
         const server = String(j.sourceName ?? '').replace(/^plugin_[0-9a-f]+_/, '');
-        for (const t of j.descriptors ?? []) if (server && t?.remoteName) out.add(`mcp__${server}__${t.remoteName}`);
+        // Session servers list `remoteName`, plugin servers `name`.
+        for (const t of j.descriptors ?? []) { const n = t?.remoteName ?? t?.name; if (server && n) out.add(`mcp__${server}__${n}`); }
       } catch { /* skip unreadable descriptor caches */ }
     }
   };
