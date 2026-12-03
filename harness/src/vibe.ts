@@ -76,8 +76,18 @@ export function prepareVibeHome(home: string, ws: string, arm: string, host: Arm
     if (!existsSync(src)) throw new Error(`vibe plugin directory not found: ${src}`);
     let name = basename(src);
     try { name = JSON.parse(readFileSync(join(src, 'plugin.json'), 'utf8')).name ?? name; } catch { /* a plugin without plugin.json keeps its directory name */ }
-    const dest = join(home, 'plugins', name);
+    // User scope: the session's Vibe home. Project scope: `<workspace>/.vibe/plugins`, kept out of Git through the
+    // repository's own exclude file so the agent's diff and commits never contain it. Vibe 3.2 starts a plugin's stdio
+    // MCP servers in the plugin's own folder and offers them no MCP roots, so a server that finds its project by
+    // walking up from its folder (Kibi's) reaches the workspace only from project scope.
+    const project = host.vibe_plugin_scope === 'project';
+    const dest = project ? join(ws, '.vibe', 'plugins', name) : join(home, 'plugins', name);
     cpSync(src, dest, { recursive: true });
+    if (project) {
+      const exclude = join(ws, '.git', 'info', 'exclude');
+      const cur = existsSync(exclude) ? readFileSync(exclude, 'utf8') : '';
+      if (!/^\/\.vibe\/$/m.test(cur)) { mkdirSync(join(ws, '.git', 'info'), { recursive: true }); writeFileSync(exclude, cur + (cur.endsWith('\n') || !cur ? '' : '\n') + '/.vibe/\n'); }
+    }
     plugins.push({ name, dir: dest, hooks: pluginHooks(dest) });
   }
   const lines = [
@@ -341,6 +351,23 @@ export function vibeToolsOffered(home: string): string[] {
     for (const v of Object.values(o)) if (v && typeof v === 'object') collect(v);
   };
   walkDir(root);
+  // MCP tools Vibe discovered from each server (it offers them to the model through its tool search): plugin servers
+  // are named `plugin_<hash>_<server>`.
+  const descriptors = join(home, 'logs', 'mcp-descriptors');
+  const walkDescriptors = (d: string) => {
+    if (!existsSync(d)) return;
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const f = join(d, e.name);
+      if (e.isDirectory()) { walkDescriptors(f); continue; }
+      if (!e.name.endsWith('.json')) continue;
+      try {
+        const j = JSON.parse(readFileSync(f, 'utf8'));
+        const server = String(j.sourceName ?? '').replace(/^plugin_[0-9a-f]+_/, '');
+        for (const t of j.descriptors ?? []) if (server && t?.remoteName) out.add(`mcp__${server}__${t.remoteName}`);
+      } catch { /* skip unreadable descriptor caches */ }
+    }
+  };
+  walkDescriptors(descriptors);
   return [...out].sort();
 }
 

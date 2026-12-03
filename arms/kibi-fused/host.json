@@ -5,6 +5,7 @@
   "vibe_plugin_dirs": [
     "${RUN_DIR}/plugin/kibi-vibe"
   ],
+  "vibe_plugin_scope": "project",
   "path_prepend": [
     "kibi"
   ],
