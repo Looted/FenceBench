@@ -9,7 +9,7 @@
  * measure treat both hosts alike. The raw ACP traffic is kept beside it as `acp*.jsonl`.
  */
 import { spawn } from 'node:child_process';
-import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, isAbsolute, join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -83,6 +83,9 @@ export function prepareVibeHome(home: string, ws: string, arm: string, host: Arm
   const lines = [
     '# Written by fencebench for one agent session.',
     'default_approval_policy = "auto-approve"',
+    // The operator's Mistral account connectors (GitHub, web search, ...) would reach the agent through the key; none do.
+    'enable_connectors = false',
+    'enable_telemetry = false',
     `enabled_plugins = [${plugins.map((p) => tomlStr(p.name)).join(', ')}]`,
   ];
   writeFileSync(join(home, 'config.toml'), lines.join('\n') + '\n');
@@ -281,11 +284,51 @@ export async function runVibeAgent(dir: string, arm: string, agent: AgentConfig,
   });
 
   const parsed = parseTranscript(readFileSync(transcriptFile, 'utf8'));
+  parsed.tools_available = vibeToolsOffered(home);
   parsed.usage.wall_seconds = Math.round((Date.now() - start) / 1000);
   // A list-price cost (or none) is an estimate.
   if (costSource !== 'vibe') parsed.usage.cost_estimated = true;
   delete parsed.usage.cost_mismatch;
   return { code, timed_out: timedOut, ...parsed, session_id: sessionId };
+}
+
+/**
+ * The tools the model was offered in this session, from the session journal in the Vibe home (ACP does not list
+ * them): MCP groups (`mcp_<server>`) as `mcp__<server>__<tool>`, the rest by their own names; connector groups as
+ * `connector:<group>/<tool>`, which the config turns off and which should never appear.
+ */
+export function vibeToolsOffered(home: string): string[] {
+  const root = join(home, 'logs', 'session');
+  const out = new Set<string>();
+  const walkDir = (d: string) => {
+    if (!existsSync(d)) return;
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const f = join(d, e.name);
+      if (e.isDirectory()) walkDir(f);
+      else if (e.name.endsWith('.json') && f.includes(`${join('chunks', '')}`)) {
+        let j: unknown; try { j = JSON.parse(readFileSync(f, 'utf8')); } catch { continue; }
+        collect(j);
+      }
+    }
+  };
+  const collect = (o: any) => {
+    if (Array.isArray(o)) { for (const x of o) collect(x); return; }
+    if (!o || typeof o !== 'object') return;
+    if (Array.isArray(o.tool_groups)) {
+      for (const g of o.tool_groups) {
+        const group = String(g?.name ?? '');
+        for (const t of g?.tools ?? []) {
+          const name = String(t?.name ?? '');
+          if (!name) continue;
+          const mcp = /^mcp_(.+)$/.exec(group);
+          out.add(mcp ? `mcp__${mcp[1]}__${name}` : /^connector_/.test(group) ? `connector:${group}/${name}` : canonicalToolName(name));
+        }
+      }
+    }
+    for (const v of Object.values(o)) if (v && typeof v === 'object') collect(v);
+  };
+  walkDir(root);
+  return [...out].sort();
 }
 
 /** Plugins a Vibe session ran with (for reports). */
