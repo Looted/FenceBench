@@ -143,8 +143,9 @@ function contentText(content: any): string {
 }
 
 /** The last result event's cumulative usage of an earlier part of the same session (the previous transcript). */
-function previousCumulative(dir: string, round: number): { input: number; output: number; cached: number; cost: number } {
-  const prev = round <= 1 ? 'transcript.jsonl' : `transcript-reply${round - 1}.jsonl`;
+const previousTranscript = (round: number) => (round <= 1 ? 'transcript.jsonl' : `transcript-reply${round - 1}.jsonl`);
+
+function previousCumulative(dir: string, prev: string): { input: number; output: number; cached: number; cost: number } {
   const zero = { input: 0, output: 0, cached: 0, cost: 0 };
   if (!existsSync(join(dir, prev))) return zero;
   for (const line of readFileSync(join(dir, prev), 'utf8').trim().split('\n').reverse()) {
@@ -160,6 +161,7 @@ function previousCumulative(dir: string, round: number): { input: number; output
  */
 export async function runVibeAgent(dir: string, arm: string, agent: AgentConfig, prompt: string, host: ArmHost, ws: string, hostDir: string, resume?: { session: string; round: number }): Promise<AgentResult> {
   const first = await runVibeAttempt(dir, arm, agent, prompt, host, ws, hostDir, resume);
+  if (first.terminal_reason === 'stalled' && first.tool_calls.length > 0 && first.session_id) return resumeStalled(dir, arm, agent, host, ws, hostDir, resume, first);
   // A setup request that never answered ends as an error before any tool ran: the same case.
   if (!['stalled', 'error'].includes(first.terminal_reason ?? '') || first.tool_calls.length > 0) return first;
   const sfx = resume ? `-reply${resume.round}` : '';
@@ -174,8 +176,32 @@ export async function runVibeAgent(dir: string, arm: string, agent: AgentConfig,
   return { ...second, vibe_stall_retries: 1 } as AgentResult;
 }
 
-async function runVibeAttempt(dir: string, arm: string, agent: AgentConfig, prompt: string, host: ArmHost, ws: string, hostDir: string, resume?: { session: string; round: number }): Promise<AgentResult> {
+/**
+ * A session that went silent after it had started working: resumed once in a fresh vibe-acp (session/load) with the
+ * neutral prompt "Continue.", and the two parts written as one transcript, so the rest of the harness (and a later
+ * scripted-user round) sees a single part. Recorded as `vibe_stall_resumed`.
+ */
+async function resumeStalled(dir: string, arm: string, agent: AgentConfig, host: ArmHost, ws: string, hostDir: string, resume: { session: string; round: number } | undefined, first: AgentResult): Promise<AgentResult> {
   const sfx = resume ? `-reply${resume.round}` : '';
+  const main = `transcript${sfx}.jsonl`;
+  const more = await runVibeAttempt(dir, arm, agent, 'Continue.', host, ws, hostDir, { session: first.session_id!, round: 0 }, { sfx: `${sfx}-stall`, prev: main });
+  const lines = (f: string) => readFileSync(join(dir, f), 'utf8').split('
+').filter((l) => l.trim());
+  const type = (l: string) => { try { const e = JSON.parse(l); return e.type === 'result' ? 'result' : e.subtype === 'init' ? 'init' : 'event'; } catch { return 'bad'; } };
+  const combined = [...lines(main).filter((l) => type(l) !== 'result'), ...lines(`transcript${sfx}-stall.jsonl`).filter((l) => type(l) !== 'init')];
+  writeFileSync(join(dir, main), combined.join('
+') + '
+');
+  const parsed = parseTranscript(readFileSync(join(dir, main), 'utf8'));
+  parsed.tools_available = more.tools_available.length ? more.tools_available : first.tools_available;
+  parsed.usage.wall_seconds = first.usage.wall_seconds + more.usage.wall_seconds;
+  if (more.usage.cost_estimated || first.usage.cost_estimated) parsed.usage.cost_estimated = true;
+  delete parsed.usage.cost_mismatch;
+  return { ...more, ...parsed, session_id: first.session_id, timed_out: more.timed_out, vibe_stall_resumed: 1 } as AgentResult;
+}
+
+async function runVibeAttempt(dir: string, arm: string, agent: AgentConfig, prompt: string, host: ArmHost, ws: string, hostDir: string, resume?: { session: string; round: number }, files?: { sfx: string; prev: string }): Promise<AgentResult> {
+  const sfx = files?.sfx ?? (resume ? `-reply${resume.round}` : '');
   const home = join(dir, 'vibe-home');
   const plugins = resume && existsSync(join(home, 'plugins.json')) ? JSON.parse(readFileSync(join(home, 'plugins.json'), 'utf8')) as PluginInfo[] : prepareVibeHome(home, ws, arm, host, hostDir, agent);
   const hookTypes: Record<string, string> = Object.assign({}, ...plugins.map((p) => p.hooks));
@@ -338,13 +364,13 @@ async function runVibeAttempt(dir: string, arm: string, agent: AgentConfig, prom
   const cost = reported > 0 ? reported : listed ?? 0;
   const costSource = reported > 0 ? 'vibe' : listed !== undefined ? 'list_price' : 'none';
   // A resumed part reports the session's cumulative usage, as Claude Code's result event does (mergeAgentResults subtracts the earlier part).
-  const before = resume ? previousCumulative(dir, resume.round) : { input: 0, output: 0, cached: 0, cost: 0 };
+  const before = resume ? previousCumulative(dir, files?.prev ?? previousTranscript(resume.round)) : { input: 0, output: 0, cached: 0, cost: 0 };
   const cum = { input: before.input + input, output: before.output + output, cached: before.cached + cached, cost: before.cost + cost };
   const terminal = timedOut ? 'timeout' : stalled ? 'stalled' : error ? 'error' : stopReason === 'max_turn_requests' ? 'max_turns' : stopReason ?? 'unknown';
   // The session journal holds what the model actually saw: whole tool results (ACP sends a read's summary only), the
   // text hooks added, and each MCP call made from Vibe's run_typescript tool. When it is there it replaces the events
   // rebuilt from the ACP stream (kept in acp*.jsonl); a resumed part reads only the records after the earlier part's.
-  const skip = resume ? previousJournalRecords(dir, resume.round) : 0;
+  const skip = resume ? previousJournalRecords(dir, files?.prev ?? previousTranscript(resume.round)) : 0;
   const journal = journalEvents(home, agent.model, skip);
   if (journal.events.length > 0) {
     const kept = readFileSync(transcriptFile, 'utf8').split('\n').filter((l) => { try { return JSON.parse(l).subtype === 'init'; } catch { return false; } });
@@ -367,8 +393,7 @@ async function runVibeAttempt(dir: string, arm: string, agent: AgentConfig, prom
   return { code, timed_out: timedOut, ...parsed, session_id: sessionId };
 }
 
-function previousJournalRecords(dir: string, round: number): number {
-  const prev = round <= 1 ? 'transcript.jsonl' : `transcript-reply${round - 1}.jsonl`;
+function previousJournalRecords(dir: string, prev: string): number {
   if (!existsSync(join(dir, prev))) return 0;
   for (const line of readFileSync(join(dir, prev), 'utf8').trim().split('\n').reverse()) {
     try { const ev = JSON.parse(line); if (ev.type === 'result') return Number(ev.vibe_journal_records ?? 0); } catch { /* skip */ }
