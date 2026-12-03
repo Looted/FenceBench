@@ -98,6 +98,8 @@ export function prepareVibeHome(home: string, ws: string, arm: string, host: Arm
     'enable_telemetry = false',
     `enabled_plugins = [${plugins.map((p) => tomlStr(p.name)).join(', ')}]`,
   ];
+  // Vibe's own log (logs/vibe.log in the session's home), for diagnosing a stuck session.
+  if (process.env.FENCEBENCH_VIBE_LOG_LEVEL) lines.push(`log_level = ${tomlStr(process.env.FENCEBENCH_VIBE_LOG_LEVEL)}`);
   // Model and thinking level are set here rather than with session/set_config_option, which writes the config file
   // mid-session and was seen to hang.
   if (agent) {
