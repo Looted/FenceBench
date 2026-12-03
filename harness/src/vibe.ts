@@ -9,7 +9,7 @@
  * measure treat both hosts alike. The raw ACP traffic is kept beside it as `acp*.jsonl`.
  */
 import { spawn } from 'node:child_process';
-import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, isAbsolute, join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -18,6 +18,7 @@ import { hostPathPrepend, parseTranscript, type AgentResult } from './agent.ts';
 import type { AgentConfig, ArmHost } from './types.ts';
 import { expandHostValue } from './workspace.ts';
 import { priceTokens } from './pricing.ts';
+import { sh } from './shell.ts';
 
 const HOST_ONLY_ENV = /^(CLAUDECODE|CLAUDE_CODE_\w+|CLAUDE_CONFIG_DIR|CLAUDE_COWORK_\w+|CLAUDE_MEMORY_STORES|CLAUDE_ADDITIONAL_DIRECTORIES|CCR_\w+|VIBE_\w+|MISTRAL_API_KEY)$/;
 
@@ -152,7 +153,28 @@ function previousCumulative(dir: string, round: number): { input: number; output
   return zero;
 }
 
+/**
+ * One Vibe session (or resumption). Vibe 3.2 was seen to go silent right after a prompt now and then (no update, no
+ * model call, no child process, for the whole timeout); such a session that had not called a tool yet changed
+ * nothing, so it is run again once from scratch. The stalled attempt's files are kept with a `.stalled` suffix.
+ */
 export async function runVibeAgent(dir: string, arm: string, agent: AgentConfig, prompt: string, host: ArmHost, ws: string, hostDir: string, resume?: { session: string; round: number }): Promise<AgentResult> {
+  const first = await runVibeAttempt(dir, arm, agent, prompt, host, ws, hostDir, resume);
+  // A setup request that never answered ends as an error before any tool ran: the same case.
+  if (!['stalled', 'error'].includes(first.terminal_reason ?? '') || first.tool_calls.length > 0) return first;
+  const sfx = resume ? `-reply${resume.round}` : '';
+  for (const f of [`transcript${sfx}.jsonl`, `acp${sfx}.jsonl`, `agent-stderr${sfx}.log`]) if (existsSync(join(dir, f))) renameSync(join(dir, f), join(dir, f + '.stalled'));
+  if (!resume) {
+    const home = join(dir, 'vibe-home');
+    // Vibe stores its plugin packages read-only.
+    sh(`chmod -R u+w ${JSON.stringify(home)} 2>/dev/null; rm -rf ${JSON.stringify(home)}`, { quiet: true });
+  }
+  const second = await runVibeAttempt(dir, arm, agent, prompt, host, ws, hostDir, resume);
+  second.usage.wall_seconds += first.usage.wall_seconds;
+  return { ...second, vibe_stall_retries: 1 } as AgentResult;
+}
+
+async function runVibeAttempt(dir: string, arm: string, agent: AgentConfig, prompt: string, host: ArmHost, ws: string, hostDir: string, resume?: { session: string; round: number }): Promise<AgentResult> {
   const sfx = resume ? `-reply${resume.round}` : '';
   const home = join(dir, 'vibe-home');
   const plugins = resume && existsSync(join(home, 'plugins.json')) ? JSON.parse(readFileSync(join(home, 'plugins.json'), 'utf8')) as PluginInfo[] : prepareVibeHome(home, ws, arm, host, hostDir, agent);
@@ -234,7 +256,9 @@ export async function runVibeAgent(dir: string, arm: string, agent: AgentConfig,
     }
   };
 
+  let lastActivity = Date.now();
   createInterface({ input: child.stdout }).on('line', (line) => {
+    lastActivity = Date.now();
     let m: any;
     try { m = JSON.parse(line); } catch { appendFileSync(stderrFile, `[stdout] ${line}\n`); return; }
     appendFileSync(acpFile, JSON.stringify({ dir: 'in', ...m }) + '\n');
@@ -255,7 +279,22 @@ export async function runVibeAgent(dir: string, arm: string, agent: AgentConfig,
     if (m.id !== undefined) write({ jsonrpc: '2.0', id: m.id, error: { code: -32601, message: `client does not provide ${m.method}` } });
   });
 
-  let timedOut = false; let stopReason: string | undefined; let promptUsage: any; let error: string | undefined;
+  let timedOut = false; let stalled = false; let stopReason: string | undefined; let promptUsage: any; let error: string | undefined;
+  // Silence with no tool running: the model streams while it works and a tool reports when it ends.
+  const stallMs = Number(process.env.FENCEBENCH_VIBE_STALL_MINUTES ?? 5) * 60_000;
+  let prompting = false;
+  const watchdog = setInterval(() => {
+    if (!prompting || stalled || exited) return;
+    const toolRunning = [...tools.values()].some((t) => !t.done);
+    if (!toolRunning && Date.now() - lastActivity > stallMs) {
+      stalled = true;
+      appendFileSync(stderrFile, `[fencebench] no output from vibe-acp for ${stallMs / 60_000} min with no tool running: stalled
+`);
+      if (sessionId) write({ jsonrpc: '2.0', method: 'session/cancel', params: { sessionId } });
+      for (const p of pending.values()) p.rej(new Error('stalled'));
+      pending.clear();
+    }
+  }, 15_000);
   const timer = setTimeout(() => {
     timedOut = true;
     if (sessionId) write({ jsonrpc: '2.0', method: 'session/cancel', params: { sessionId } });
@@ -277,13 +316,14 @@ export async function runVibeAgent(dir: string, arm: string, agent: AgentConfig,
       if (modelOpt && modelOpt.currentValue !== agent.model) throw new Error(`vibe session runs ${modelOpt.currentValue}, not ${agent.model}`);
       await request('session/set_config_option', { sessionId, configId: 'max_turns', value: String(agent.max_turns) }, 90_000);
     }
+    prompting = true; lastActivity = Date.now();
     const r = await request('session/prompt', { sessionId, prompt: [{ type: 'text', text: prompt }] });
     stopReason = r?.stopReason; promptUsage = r?.usage;
   } catch (e: any) {
     error = e?.message ?? String(e);
     appendFileSync(stderrFile, `[fencebench] ${error}\n`);
   }
-  clearTimeout(timer);
+  clearTimeout(timer); clearInterval(watchdog);
   flushText();
   if (!exited) { child.stdin.end(); child.kill('SIGTERM'); setTimeout(() => { if (!exited) child.kill('SIGKILL'); }, 5_000).unref(); }
   const code = await exitPromise;
@@ -300,7 +340,7 @@ export async function runVibeAgent(dir: string, arm: string, agent: AgentConfig,
   // A resumed part reports the session's cumulative usage, as Claude Code's result event does (mergeAgentResults subtracts the earlier part).
   const before = resume ? previousCumulative(dir, resume.round) : { input: 0, output: 0, cached: 0, cost: 0 };
   const cum = { input: before.input + input, output: before.output + output, cached: before.cached + cached, cost: before.cost + cost };
-  const terminal = timedOut ? 'timeout' : error ? 'error' : stopReason === 'max_turn_requests' ? 'max_turns' : stopReason ?? 'unknown';
+  const terminal = timedOut ? 'timeout' : stalled ? 'stalled' : error ? 'error' : stopReason === 'max_turn_requests' ? 'max_turns' : stopReason ?? 'unknown';
   emit({
     type: 'result', subtype: terminal, terminal_reason: terminal, session_id: sessionId, result: lastText, num_turns: turn,
     total_cost_usd: cum.cost,
