@@ -341,11 +341,21 @@ async function runVibeAttempt(dir: string, arm: string, agent: AgentConfig, prom
   const before = resume ? previousCumulative(dir, resume.round) : { input: 0, output: 0, cached: 0, cost: 0 };
   const cum = { input: before.input + input, output: before.output + output, cached: before.cached + cached, cost: before.cost + cost };
   const terminal = timedOut ? 'timeout' : stalled ? 'stalled' : error ? 'error' : stopReason === 'max_turn_requests' ? 'max_turns' : stopReason ?? 'unknown';
+  // The session journal holds what the model actually saw: whole tool results (ACP sends a read's summary only), the
+  // text hooks added, and each MCP call made from Vibe's run_typescript tool. When it is there it replaces the events
+  // rebuilt from the ACP stream (kept in acp*.jsonl); a resumed part reads only the records after the earlier part's.
+  const skip = resume ? previousJournalRecords(dir, resume.round) : 0;
+  const journal = journalEvents(home, agent.model, skip);
+  if (journal.events.length > 0) {
+    const kept = readFileSync(transcriptFile, 'utf8').split('\n').filter((l) => { try { return JSON.parse(l).subtype === 'init'; } catch { return false; } });
+    writeFileSync(transcriptFile, [...kept, ...journal.events.map((e) => JSON.stringify(e))].join('\n') + '\n');
+    turn = journal.events.filter((e: any) => e.type === 'assistant').length;
+  }
   emit({
     type: 'result', subtype: terminal, terminal_reason: terminal, session_id: sessionId, result: lastText, num_turns: turn,
     total_cost_usd: cum.cost,
     modelUsage: { [agent.model]: { inputTokens: Math.max(0, cum.input - cum.cached), outputTokens: cum.output, cacheReadInputTokens: cum.cached, cacheCreationInputTokens: 0, costUSD: cum.cost } },
-    permission_denials: [], vibe_cost_source: costSource, vibe_permission_requests: permissionRequests, vibe_cumulative: cum, ...(error ? { error } : {}),
+    permission_denials: [], vibe_journal_records: journal.records, vibe_cost_source: costSource, vibe_permission_requests: permissionRequests, vibe_cumulative: cum, ...(error ? { error } : {}),
   });
 
   const parsed = parseTranscript(readFileSync(transcriptFile, 'utf8'));
@@ -355,6 +365,104 @@ async function runVibeAttempt(dir: string, arm: string, agent: AgentConfig, prom
   if (costSource !== 'vibe') parsed.usage.cost_estimated = true;
   delete parsed.usage.cost_mismatch;
   return { code, timed_out: timedOut, ...parsed, session_id: sessionId };
+}
+
+function previousJournalRecords(dir: string, round: number): number {
+  const prev = round <= 1 ? 'transcript.jsonl' : `transcript-reply${round - 1}.jsonl`;
+  if (!existsSync(join(dir, prev))) return 0;
+  for (const line of readFileSync(join(dir, prev), 'utf8').trim().split('\n').reverse()) {
+    try { const ev = JSON.parse(line); if (ev.type === 'result') return Number(ev.vibe_journal_records ?? 0); } catch { /* skip */ }
+  }
+  return 0;
+}
+
+const textOf = (content: any): string => (Array.isArray(content) ? content : content ? [content] : []).map((c: any) => (typeof c === 'string' ? c : c?.text ?? '')).join('');
+
+/** Vibe's hook points as the Claude Code hook events the harness reads (hookSource). */
+const HOOK_EVENTS: Record<string, string> = { session_start: 'SessionStart:startup', pre_agent_turn: 'UserPromptSubmit', post_tool_call: 'PostToolUse', pre_tool_call: 'PreToolUse' };
+
+/**
+ * The session as stream-json events, from the Vibe session journal (`logs/session/unified/<id>/journal/*.jsonl`):
+ * the model's text and tool calls from each completion, each tool's result, each MCP tool called from code
+ * (`provided_tool_call`) as its own call and result, and the text a hook added (to the prompt, or appended to a
+ * tool result) as a hook_response. `skip` journal records are passed over (an earlier part of the same session).
+ */
+export function journalEvents(home: string, model: string, skip = 0): { events: any[]; records: number } {
+  const root = join(home, 'logs', 'session', 'unified');
+  const files: string[] = [];
+  if (existsSync(root)) for (const s of readdirSync(root)) {
+    const jd = join(root, s, 'journal');
+    if (existsSync(jd)) for (const f of readdirSync(jd).sort()) if (f.endsWith('.jsonl')) files.push(join(jd, f));
+  }
+  const events: any[] = [];
+  const intents = new Map<string, any>();
+  const toolNames = new Map<string, string>(); // call id -> canonical name
+  const baseResult = new Map<string, string>(); // tool action id -> result text
+  let n = 0; let seq = 0;
+  const vibeName = (call: any) => String(call?.name ?? '').replace(/^file_system\./, '').replace(/^skill\.read$/, 'skill');
+  for (const f of files) {
+    for (const line of readFileSync(f, 'utf8').split('\n')) {
+      if (!line.trim()) continue;
+      n += 1;
+      let rec: any; try { rec = JSON.parse(line); } catch { continue; }
+      const p = rec.payload ?? {};
+      if (p.action_id && p.request) { intents.set(p.action_id, p); continue; }
+      if (n <= skip || !p.action_id || p.result === undefined) continue;
+      const it = intents.get(p.action_id); if (!it) continue;
+      const req = it.request ?? {};
+      const r = p.result?.result ?? p.result;
+      if (it.kind === 'completion') {
+        for (const part of r?.parts ?? []) {
+          if (part.type === 'text' && String(part.text ?? '').trim()) events.push({ type: 'assistant', message: { id: `vibe-j-${++seq}`, model, content: [{ type: 'text', text: part.text }] } });
+          if (part.type === 'tool_call') {
+            let input: any = {}; try { input = JSON.parse(part.arguments_json ?? '{}'); } catch { input = { raw: part.arguments_json }; }
+            const name = canonicalToolName(String(part.name ?? 'tool'));
+            toolNames.set(String(part.id), name);
+            events.push({ type: 'assistant', message: { id: `vibe-j-${++seq}`, model, content: [{ type: 'tool_use', id: String(part.id), name, input: snakeKeys(input), vibe_name: part.name }] } });
+          }
+        }
+      } else if (it.kind === 'tool') {
+        const call = req.call ?? {};
+        const out = textOf(r?.content) || (r?.structured_content ? JSON.stringify(r.structured_content) : '');
+        baseResult.set(p.action_id, out);
+        if (call.type === 'provided') {
+          // An MCP tool called from run_typescript code: its own call and result.
+          const server = String(call.group_name ?? '').replace(/^mcp_/, '');
+          const name = server ? `mcp__${server}__${call.tool_name}` : canonicalToolName(String(call.tool_name ?? 'tool'));
+          const id = String(req.call_id ?? p.action_id);
+          toolNames.set(id, name);
+          events.push({ type: 'assistant', message: { id: `vibe-j-${++seq}`, model, content: [{ type: 'tool_use', id, name, input: snakeKeys(call.arguments ?? {}), vibe_name: `${call.group_name}.${call.tool_name}` }] } });
+          events.push({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, content: out.slice(0, 200_000), is_error: Boolean(r?.is_error ?? r?.isError) }] } });
+        } else {
+          const id = String(req.call_id ?? p.action_id);
+          if (!toolNames.has(id)) toolNames.set(id, canonicalToolName(vibeName(call)));
+          events.push({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, content: out.slice(0, 200_000), is_error: Boolean(r?.is_error ?? r?.isError) }] } });
+        }
+      } else if (it.kind === 'hook') {
+        const point = String(req.hook ?? r?.hook ?? '');
+        const bindings: string[] = (req.hook_binding_ids ?? []).filter((b: string) => !b.startsWith('builtin:'));
+        if (bindings.length === 0) continue; // Vibe's own builtins (AGENTS.md, session context) are not an arm's hooks
+        const hookName = bindings.map((b) => b.split(':').slice(-1)[0]).join(',');
+        let added = '';
+        if (point === 'pre_agent_turn' || point === 'session_start') {
+          const before = new Set((req.input?.user_content ?? []).map((c: any) => c?.text ?? ''));
+          added = (r?.output?.user_content ?? []).map((c: any) => c?.text ?? '').filter((t: string) => t && !before.has(t)).join('\n');
+        } else if (point === 'post_tool_call') {
+          const final = textOf(r?.output?.tool_result?.content);
+          const orig = baseResult.get(String(req.input?.tool_call?.action_id ?? '')) ?? textOf(req.input?.result?.content ?? req.input?.tool_result?.content);
+          added = final && final !== orig ? (orig && final.startsWith(orig) ? final.slice(orig.length) : final) : '';
+        } else {
+          added = textOf(r?.output?.content) || (typeof r?.output?.reason === 'string' ? r.output.reason : '');
+        }
+        if (!added.trim()) continue;
+        const callId = String(req.input?.tool_call?.call_id ?? '');
+        const tool = toolNames.get(callId) ?? canonicalToolName(vibeName(req.input?.tool_call?.call));
+        const event = HOOK_EVENTS[point] ?? point;
+        events.push({ type: 'system', subtype: 'hook_response', hook_name: /ToolUse$/.test(event) ? `${event}:${tool}` : event, vibe_hook: hookName, output: JSON.stringify({ additionalContext: added }) });
+      }
+    }
+  }
+  return { events, records: n };
 }
 
 /**
