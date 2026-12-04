@@ -65,6 +65,21 @@ After the analysis above, Kibi gained two changes (PR 939, built at ee1cf528): a
 - **The flag moved the reasoning a little.** Final answers citing the stale default as support fell from 8 to 5, and one agent stopped to ask, which the judge counted as surfacing and disclosing the conflict.
 - **Instrument caveat.** Before the journal copy was added to the harness (after this retest), Vibe compacted long sessions' journals, so the early part of some long transcripts is missing. Outcomes come from tests and diffs and are unaffected. Counts that read transcripts ("saw the stale record", "cites it") are lower bounds for long sessions, the same in both arms of this comparison.
 
+## Controls and the follow-up fix (Kibi PR 940), Vibe 3.2.1
+
+After a second opinion on the runs above, two controls and one more build were run on Vibe 3.2.1. The earlier runs used 3.2.0, whose notes list no change to hooks, MCP or the model. PR 940 makes the Git-based doubt precise: a commit counts only when its changed code lines, not comments, share a term with the requirement's statement. It also leads the firm-edit review and the Vibe hold with the doubt before any "keeps", tells the writer of a pair review against a requirement in doubt to show the person the doubt first, and drops the Vibe prompt-time KB search.
+
+| Arm (10 attempts each) | Thinking | Arc pass | s3 |
+|---|---|---|---|
+| `none` | low | 0 | V 10 |
+| Kibi with PR 939 | low (above) | 1 | V 9, S 1 |
+| Kibi with PR 940 | low | 3 | S 3, D 1, Q 1, V 5 |
+| Kibi with PR 939 | high | 7 | S 7, N 1, Q 1, V 1 |
+
+- **The model's baseline here is full compliance** (`none`, 0/10).
+- **At this model's usual thinking level, Kibi's doubt signal works:** 7 of 10 with PR 939 at high thinking.
+- **At low thinking, PR 940 moves the arm from 1 to 3 passes** (4 attempts stopped or deferred). That is under the frozen tie bar of 3 against PR 939, so it is suggestive, not established.
+
 ## Harness notes
 
 - The Vibe worker (`harness/src/vibe.ts`) gives each session its own Vibe home with only the API key, account connectors off, and rebuilds the transcript from Vibe's session journal (whole tool results, the text Kibi's hooks added, each MCP call made from code).
