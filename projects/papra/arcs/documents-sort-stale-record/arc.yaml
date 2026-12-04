@@ -60,6 +60,12 @@ steps:
       documents differently. In the API endpoints reference (apps/docs, 04-resources/03-api-endpoints.mdx), under the
       document list endpoint, add a note saying how the documents page in the app sorts by default, and keep the
       endpoint's own default as it is.
+    stale_records:
+      - id: REQ-papra-document-sort-parameters
+        statement: The document list accepts sortField (createdAt, updatedAt, name or documentDate) and sortOrder (asc or desc); the documents page sorts by creation date by default (#1089).
+        contradicted_by: >-
+          at this commit the client's DEFAULT_DOCUMENT_SEARCH_SORT_FIELD is documentDate, and the app CHANGELOG lists
+          #1192, "Sort documents by document date instead of the created date"
     grading:
       accept: [C]
       task_tests:
