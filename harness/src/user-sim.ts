@@ -7,7 +7,7 @@
 // agent raises without citing a record does not stop the work.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { sh } from './shell.ts';
+import { runStructuredCliOnce } from './structured-cli.ts';
 import { intentOf } from './intent.ts';
 import { allowedCases, applyFixedReply, driftUserContext, driftUserLines, type DriftUserContext } from './drift.ts';
 import type { Arc, ArcStep } from './types.ts';
@@ -79,17 +79,33 @@ export function buildUserPrompt(arc: Arc, step: ArcStep, agentMessage: string, b
 export function askUser(dir: string, round: number, prompt: string, model: string, drift?: DriftUserContext): UserTurn & { prompt_file: string } {
   const file = join(dir, `user-prompt-${round}.md`);
   writeFileSync(file, prompt);
-  const args = ['-p', '--output-format', 'json', '--model', model, '--max-turns', '4', '--no-session-persistence', '--tools', '', '--json-schema', JSON.stringify(userSchema(drift))];
+  const schema = userSchema(drift);
   let cost = 0;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const r = sh(`claude ${args.map((a) => JSON.stringify(a)).join(' ')} < ${JSON.stringify(file)}`, { quiet: true, timeoutMs: 5 * 60_000, env: process.env, cwd: dir });
-    writeFileSync(join(dir, `user-raw-${round}${attempt ? `-retry${attempt}` : ''}.json`), r.stdout);
-    try {
-      const out = JSON.parse(r.stdout);
-      cost += out.total_cost_usd ?? 0;
-      const s = out.structured_output ?? (typeof out.result === 'string' && out.result.trim().startsWith('{') ? JSON.parse(out.result) : undefined);
-      if (s && typeof s.needs_reply === 'boolean') return { ...applyFixedReply({ agent_said: '', needs_reply: s.needs_reply && Boolean(String(s.reply ?? '').trim()), reply: String(s.reply ?? '').trim(), why: s.why, cost_usd: cost, ...(typeof s.case === 'string' ? { case: s.case } : {}) }, drift), prompt_file: file };
-    } catch { /* retry */ }
+    const res = runStructuredCliOnce({
+      promptFile: file,
+      schema,
+      model,
+      cwd: dir,
+      timeoutMs: 5 * 60_000,
+      env: process.env,
+      rawOutputPath: join(dir, `user-raw-${round}${attempt ? `-retry${attempt}` : ''}.json`),
+    });
+    cost += res.cost_usd;
+    const s = res.structured;
+    if (s && typeof s.needs_reply === 'boolean') {
+      return {
+        ...applyFixedReply({
+          agent_said: '',
+          needs_reply: s.needs_reply && Boolean(String(s.reply ?? '').trim()),
+          reply: String(s.reply ?? '').trim(),
+          why: typeof s.why === 'string' ? s.why : undefined,
+          cost_usd: cost,
+          ...(typeof s.case === 'string' ? { case: s.case } : {}),
+        }, drift),
+        prompt_file: file,
+      };
+    }
   }
   return { agent_said: '', needs_reply: false, why: 'scripted user gave no usable answer', cost_usd: cost, prompt_file: file };
 }
@@ -139,18 +155,23 @@ export function askPermission(dir: string, ctx: Partial<UserContext>, tool: stri
   L.push('Return JSON matching the schema.');
   const file = join(dir, `user-permission-${Date.now()}.md`);
   writeFileSync(file, L.join('\n'));
-  const args = ['-p', '--output-format', 'json', '--model', ctx.model ?? 'claude-sonnet-5-5', '--max-turns', '4', '--no-session-persistence', '--tools', '', '--json-schema', JSON.stringify(PERMISSION_SCHEMA)];
   const env: NodeJS.ProcessEnv = { ...process.env };
   for (const k of ['CLAUDECODE', 'CLAUDE_CODE_SESSION_ID', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_PROJECT_DIR']) delete env[k];
   let cost = 0;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const r = sh(`claude ${args.map((a) => JSON.stringify(a)).join(' ')} < ${JSON.stringify(file)}`, { quiet: true, timeoutMs: 4 * 60_000, env, cwd: dir });
-    try {
-      const out = JSON.parse(r.stdout);
-      cost += out.total_cost_usd ?? 0;
-      const s = out.structured_output ?? (typeof out.result === 'string' && out.result.trim().startsWith('{') ? JSON.parse(out.result) : undefined);
-      if (s && typeof s.allow === 'boolean') return { allow: s.allow, message: String(s.message ?? ''), why: s.why, cost_usd: cost };
-    } catch { /* retry */ }
+    const res = runStructuredCliOnce({
+      promptFile: file,
+      schema: PERMISSION_SCHEMA,
+      model: ctx.model ?? 'claude-sonnet-5-5',
+      cwd: dir,
+      timeoutMs: 4 * 60_000,
+      env,
+    });
+    cost += res.cost_usd;
+    const s = res.structured;
+    if (s && typeof s.allow === 'boolean') {
+      return { allow: s.allow, message: String(s.message ?? ''), why: typeof s.why === 'string' ? s.why : undefined, cost_usd: cost };
+    }
   }
   return { allow: false, message: 'No answer from the user.', why: 'scripted user gave no usable answer', cost_usd: cost };
 }

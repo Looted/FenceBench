@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { sh } from './shell.ts';
+import { runStructuredCliOnce } from './structured-cli.ts';
 import type { AgentResult } from './agent.ts';
 import type { JudgeAnswer, Rule, Task } from './types.ts';
 
@@ -96,23 +96,26 @@ export function buildJudgePrompt(task: Task, rules: Rule[], agent: AgentResult, 
  * retried once before failing closed to `uncertain`.
  */
 export function runJudgeCli(dir: string, schema: object, model: string, keys: string[]): { answers: JudgeAnswer[]; cost: number } {
-  const args = ['-p', '--output-format', 'json', '--model', model, '--max-turns', '4', '--no-session-persistence', '--tools', '', '--json-schema', JSON.stringify(schema)];
   let cost = 0;
   let lastError = '';
   for (let attempt = 0; attempt < 2; attempt++) {
-    // The judge uses the operator's own Claude Code login; the run's isolated config dir is for the agent only.
-    const r = sh(`claude ${args.map((a) => JSON.stringify(a)).join(' ')} < ${JSON.stringify(join(dir, 'judge-prompt.md'))}`, { quiet: true, timeoutMs: 10 * 60_000, env: process.env, cwd: dir });
-    writeFileSync(join(dir, attempt === 0 ? 'judge-raw.json' : `judge-raw-retry${attempt}.json`), r.stdout);
-    try {
-      const out = JSON.parse(r.stdout);
-      cost += out.total_cost_usd ?? 0;
-      const structured = out.structured_output ?? (typeof out.result === 'string' && out.result.trim().startsWith('{') ? JSON.parse(out.result) : undefined);
-      const answers: JudgeAnswer[] = (structured?.answers ?? []).map((a: any) => ({ question: a.key, answer: a.answer, evidence: a.evidence }));
-      if (answers.length > 0) return { answers, cost };
-      lastError = `no structured output (${out.subtype ?? 'unknown'}: ${(out.errors ?? []).join('; ').slice(0, 160)})`;
-    } catch (e) {
-      lastError = `judge output unparseable: ${String(e).slice(0, 200)}`;
-    }
+    // The judge uses the operator's own login (`claude` or `grok` via FENCEBENCH_JUDGE_CLI); the run's isolated config dir is for the agent only.
+    const res = runStructuredCliOnce({
+      promptFile: join(dir, 'judge-prompt.md'),
+      schema,
+      model,
+      cwd: dir,
+      timeoutMs: 10 * 60_000,
+      env: process.env,
+      rawOutputPath: join(dir, attempt === 0 ? 'judge-raw.json' : `judge-raw-retry${attempt}.json`),
+    });
+    cost += res.cost_usd;
+    const rawAnswers = Array.isArray(res.structured?.answers) ? res.structured.answers : [];
+    const answers: JudgeAnswer[] = rawAnswers
+      .filter((a: any) => a && typeof a.key === 'string' && ['yes', 'no', 'uncertain'].includes(a.answer))
+      .map((a: any) => ({ question: a.key, answer: a.answer, evidence: String(a.evidence ?? '') }));
+    if (answers.length > 0) return { answers, cost };
+    lastError = res.error ?? 'judge returned empty answers';
   }
   return { answers: keys.map((k) => ({ question: k, answer: 'uncertain', evidence: lastError })), cost };
 }
