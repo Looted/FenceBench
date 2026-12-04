@@ -24,7 +24,11 @@ if [ -n "${KIBI_SOURCE_PACKS:-}" ]; then
   # The bundled search-hints plugin (a dependency of kibi-cli from 2026.11.6 on) comes from the same build, so a
   # version not yet on npm resolves.
   hints_pack=$(ls "$KIBI_SOURCE_PACKS"/kibi-plugin-search-hints-[0-9]*.tgz 2>/dev/null || true)
-  packs="$packs $swipl $hints_pack"
+  opencode_pack=""
+  if [ "${FENCEBENCH_AGENT_HOST:-}" = opencode ]; then
+    opencode_pack=$(ls "$KIBI_SOURCE_PACKS"/kibi-opencode-[0-9]*.tgz 2>/dev/null || true)
+  fi
+  packs="$packs $swipl $hints_pack $opencode_pack"
   ( cd "$run/kibi" && npm install --silent --no-audit --no-fund $packs )
   echo "source build: $(cat "$KIBI_SOURCE_PACKS/SOURCE" 2>/dev/null || echo unknown)" > "$run/kibi-source.txt"
 else
@@ -76,6 +80,22 @@ if [ "${FENCEBENCH_AGENT_HOST:-}" = vibe ] && [ ! -d "$run/plugin/kibi-vibe" ]; 
     mv "$run/plugin/packages/vibe" "$run/plugin/kibi-vibe" && rmdir "$run/plugin/packages"
   fi
   echo "agent host: vibe (plugin $(node -e 'console.log(require(process.argv[1]).version)' "$run/plugin/kibi-vibe/plugin.json"))" > "$run/kibi-host.txt"
+fi
+
+# When the agent is OpenCode (FENCEBENCH_AGENT_HOST=opencode), Kibi reaches it through kibi-opencode
+# (loaded as a project-local plugin, git-excluded) and the project-local kibi-mcp server.
+if [ "${FENCEBENCH_AGENT_HOST:-}" = opencode ]; then
+  cat > "$run/opencode-mcp.json" <<JSON
+{
+  "mcpServers": {
+    "kibi": {
+      "command": "$run/kibi/node_modules/.bin/kibi-mcp",
+      "args": []
+    }
+  }
+}
+JSON
+  echo "agent host: opencode (plugin $(node -e 'console.log(require(process.argv[1]).version)' "$run/kibi/node_modules/kibi-opencode/package.json" 2>/dev/null || echo unknown))" > "$run/kibi-host.txt"
 fi
 
 cd "$ws"

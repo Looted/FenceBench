@@ -237,7 +237,7 @@ export function runKey(dir: string): string {
 
 /** The project instruction file the agent host reads at session start. */
 export function instructionsFile(): string {
-  return process.env.FENCEBENCH_AGENT_HOST === 'vibe' ? 'AGENTS.md' : 'CLAUDE.md';
+  return (process.env.FENCEBENCH_AGENT_HOST === 'vibe' || process.env.FENCEBENCH_AGENT_HOST === 'opencode') ? 'AGENTS.md' : 'CLAUDE.md';
 }
 
 export function expandHostValue(value: string, dir: string, arm: string): string {

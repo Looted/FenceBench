@@ -64,12 +64,15 @@ if (v.agent === 'vibe') {
   process.env.FENCEBENCH_AGENT_HOST = 'vibe';
   // The default model is Claude Code's; a Vibe run names a Vibe model or gets Vibe's own.
   if (v.model?.startsWith('claude-')) v.model = process.env.FENCEBENCH_VIBE_MODEL ?? 'mistral-large-4-0';
+} else if (v.agent === 'opencode') {
+  process.env.FENCEBENCH_AGENT_HOST = 'opencode';
+  if (v.model?.startsWith('claude-')) v.model = process.env.FENCEBENCH_OPENCODE_MODEL ?? 'km-ai-192/coder';
 }
 const log = (s: string) => process.stderr.write(`[fencebench] ${s}\n`);
 
 function agentConfig(): AgentConfig {
   return {
-    host: v.agent === 'vibe' ? 'vibe' : 'claude-code', model: v.model!, effort: v.effort, max_turns: Number(v['max-turns']), timeout_minutes: Number(v.timeout),
+    host: v.agent === 'vibe' ? 'vibe' : v.agent === 'opencode' ? 'opencode' : 'claude-code', model: v.model!, effort: v.effort, max_turns: Number(v['max-turns']), timeout_minutes: Number(v.timeout),
     max_budget_usd: v.budget ? Number(v.budget) : undefined,
     permissions: v.permissions === 'accept-edits' ? 'accept-edits' : 'bypass',
     allowed_tools: v['allowed-tools'] ? v['allowed-tools'].split(/\s*,\s*/).filter(Boolean) : undefined,

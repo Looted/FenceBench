@@ -102,11 +102,15 @@ export interface ArmHost {
   settings?: Record<string, string | number | boolean>;
   /** An MCP configuration file passed with `--mcp-config` (and `--strict-mcp-config`); `${RUN_DIR}` expands. */
   mcp_config?: string;
+  /** OpenCode-specific MCP configuration file (used instead of `mcp_config` when present); `${RUN_DIR}` expands. */
+  opencode_mcp_config?: string;
+  /** OpenCode plugin entrypoint JS path (wired into `<workspace>/.opencode/plugins/kibi.js`, git-excluded); `${RUN_DIR}` expands. */
+  opencode_plugin_entry?: string;
 }
 
 export interface AgentConfig {
-  /** The agent host: Claude Code (`claude -p`) or Mistral Vibe over ACP (`vibe-acp`). */
-  host: 'claude-code' | 'vibe';
+  /** The agent host: Claude Code (`claude -p`), Mistral Vibe over ACP (`vibe-acp`), or OpenCode over ACP (`opencode acp`). */
+  host: 'claude-code' | 'vibe' | 'opencode';
   model: string;
   effort?: string;
   max_turns: number;
