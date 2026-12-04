@@ -116,8 +116,12 @@ export function runStructuredCliOnce(opts: StructuredCliOptions): StructuredCliR
   try {
     const out = JSON.parse(r.stdout);
     const cost_usd = typeof out.total_cost_usd === 'number' ? out.total_cost_usd : 0;
-    if (out.is_error) {
-      const msg = typeof out.result === 'string' ? out.result : JSON.stringify(out.errors ?? out.subtype ?? 'error');
+    if (out.is_error || out.type === 'error') {
+      const msg = typeof out.message === 'string'
+        ? out.message
+        : typeof out.result === 'string'
+          ? out.result
+          : JSON.stringify(out.errors ?? out.subtype ?? 'error');
       return { cost_usd, error: `${kind} error: ${msg.slice(0, 200)}`, cli: kind };
     }
     const structured =
