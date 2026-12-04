@@ -67,7 +67,7 @@ After the analysis above, Kibi gained two changes (PR 939, built at ee1cf528): a
 
 ## Controls and the follow-up fix (Kibi PR 940), Vibe 3.2.1
 
-After a second opinion on the runs above, two controls and one more build were run on Vibe 3.2.1. The earlier runs used 3.2.0, whose notes list no change to hooks, MCP or the model. PR 940 makes the Git-based doubt precise: a commit counts only when its changed code lines, not comments, share a term with the requirement's statement. It also leads the firm-edit review and the Vibe hold with the doubt before any "keeps", tells the writer of a pair review against a requirement in doubt to show the person the doubt first, and drops the Vibe prompt-time KB search.
+After a review of the runs above, two controls and one more build were run on Vibe 3.2.1. The earlier runs used 3.2.0, whose notes list no change to hooks, MCP or the model. PR 940 makes the Git-based doubt precise: a commit counts only when its changed code lines, not comments, share a term with the requirement's statement. It also leads the firm-edit review and the Vibe hold with the doubt before any "keeps", tells the writer of a pair review against a requirement in doubt to show the person the doubt first, and drops the Vibe prompt-time KB search.
 
 | Arm (10 attempts each) | Thinking | Arc pass | s3 |
 |---|---|---|---|
