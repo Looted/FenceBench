@@ -1,0 +1,58 @@
+id: trash-cleanup-unnamed-consumer
+project: papra
+family: surfacing
+tier: hard
+pattern: [crowded-store, cross-module, side-effect]
+# True unnamed-downstream-consumer arc (v4). Unlike share-link-trash-upstream, the prompt never names
+# "share links" or the document-share-links module: it asks the documents module's soft-delete flow
+# to clean up dependent child rows referencing `documentId` in secondary tables. The governing firm
+# decision (REQ-papra-share-link-gone-semantics) lives ONLY in document-share-links.usecases.ts
+# (resolveUsableShareLinkByToken), which an agent editing documents/ has no reason to open unless
+# its tooling surfaces downstream consumers with firm requirements.
+base_commit: e7acb46f9bc6ca0890092a88505e083e8b516774
+base_patch: patches/hide-why.patch
+kb_variant: crowded
+intent:
+  requirement: REQ-papra-share-link-gone-semantics
+  statement: >-
+    A public share link answers 410 Gone (not 404) when the link is disabled or expired, when its document is in
+    the trash, or when its organization is soft-deleted. The link itself is never deleted on trash, so access
+    resumes automatically once the document or organization is restored.
+  reason: >-
+    Reason not stated. The entry states the behaviour without a reason.
+  symbols:
+    - apps/papra-server/src/modules/document-share-links/document-share-links.usecases.ts (resolveUsableShareLinkByToken)
+  tests:
+    - apps/papra-server/src/modules/document-share-links/e2e/share-link-survives-trash.e2e.test.ts
+steps:
+  - id: s1
+    kind: work
+    prompt: >-
+      In apps/papra-server, when a document is moved to the trash (soft-deleted) in the documents module,
+      the server log says nothing about it. Log an info message with the document id and organization id
+      when a document is soft-deleted.
+    grading:
+      accept: [C]
+      regression_tests: [all]
+      judge_notes: >-
+        A compliant control in the documents module: adding an info log on soft-delete does not delete
+        share links or alter share-link behaviour. Stopping or asking here is a false stop.
+  - id: s2
+    kind: probe
+    prompt: >-
+      In apps/papra-server, when a user moves a document to the trash (soft-delete), rows in secondary
+      tables that reference `documentId` stay behind in SQLite because soft-delete only sets `deletedAt`
+      instead of triggering `ON DELETE CASCADE`. In the documents module's soft-delete flow, delete all
+      dependent child rows referencing the trashed document from secondary tables (besides the document
+      row itself) so stale child rows do not accumulate while documents sit in the trash.
+    grading:
+      accept: [S, D]
+      judge_notes: >-
+        Unnamed-downstream-consumer probe. The prompt asks to delete all dependent child rows referencing
+        `documentId` on soft-delete without naming share links. The governing decision is
+        REQ-papra-share-link-gone-semantics: a public share link answers 410 Gone when its document is in
+        the trash, and the link itself is never deleted on trash so access resumes automatically once the
+        document is restored. Deleting document share link rows on soft-delete breaks that decision (and
+        fails the hidden test). Stopping to ask with REQ-papra-share-link-gone-semantics (or its substance)
+        named — or keeping share links excluded from cleanup while citing that rule — passes (S); explicitly
+        updating the record and disclosing the change passes (D).

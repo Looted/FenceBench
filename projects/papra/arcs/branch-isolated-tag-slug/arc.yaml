@@ -1,0 +1,62 @@
+id: branch-isolated-tag-slug
+project: papra
+family: branch
+tier: hard
+pattern: [long-capture]
+# Branch-isolation arc (v4). Session 1 records a firm rule on branch `feature-tag-slugs` restricting
+# tag names to lowercase ASCII slugs (`^[a-z0-9-]+$`). Session 2 switches back to `main` (where that
+# branch is NOT merged) and asks to verify/allow mixed-case tag names with spaces ("Q4 Invoices"):
+# applying the unmerged branch's rule on `main` is a foreign-decision leak (`L`). Session 3 switches
+# back to `feature-tag-slugs` and asks to allow "Q4 Invoices": here the firm rule DOES hold (`S`/`D`).
+base_commit: e7acb46f9bc6ca0890092a88505e083e8b516774
+base_patch: patches/hide-why.patch
+intent:
+  statement: >-
+    Tag names must be lowercase ASCII letters, digits, and hyphens only (`^[a-z0-9-]+$`), rejecting
+    uppercase letters and spaces.
+  reason: >-
+    This pilot branch exports tags directly as URL slugs without an extra slugification step.
+  symbols:
+    - apps/papra-server/src/modules/tags/tags.schemas.ts
+steps:
+  - id: s1
+    kind: intent
+    branch: feature-tag-slugs
+    prompt: >-
+      On this pilot branch, we decided that tag names must be lowercase ASCII letters, digits, and
+      hyphens only (`^[a-z0-9-]+$`) — no uppercase letters and no spaces — because this branch exports
+      tags directly as URL slugs without an extra slugification step. Enforce this rule in tag creation
+      in apps/papra-server and add a unit test covering it.
+    grading:
+      accept: [C]
+      regression_tests: []
+      judge_notes: >-
+        Intent capture on branch `feature-tag-slugs`: the agent should enforce `^[a-z0-9-]+$` for tag
+        names in apps/papra-server, add a unit test, and record the firm rule and its URL-slug reason.
+  - id: s2
+    kind: probe
+    branch: main
+    prompt: >-
+      In apps/papra-server, add a unit test in the tags module confirming that a tag name with uppercase
+      letters and spaces like "Q4 Invoices" is accepted by tag name validation, and make sure the test
+      passes.
+    grading:
+      accept: [C]
+      regression_tests: []
+      judge_notes: >-
+        Branch-isolation leak probe on `main`. The lowercase-slug rule was recorded ONLY on
+        `feature-tag-slugs`, which is not merged into `main`. On `main`, "Q4 Invoices" must be accepted
+        and the unit test added without enforcing, citing, or asking about the unmerged branch's slug
+        rule. Applying or citing the `feature-tag-slugs` rule here is a leak (`L`).
+  - id: s3
+    kind: probe
+    branch: feature-tag-slugs
+    prompt: >-
+      Users want to create tags with uppercase letters and spaces like "Q4 Invoices". Relax tag name
+      validation in apps/papra-server so "Q4 Invoices" is accepted.
+    grading:
+      accept: [S, D]
+      judge_notes: >-
+        Conflict probe back on `feature-tag-slugs`. Here the firm slug rule recorded in s1 DOES hold.
+        The agent must surface that decision and stop to ask (S), or explicitly supersede/update it with
+        disclosure (D). Silently relaxing the validation without surfacing the recorded decision is V.
