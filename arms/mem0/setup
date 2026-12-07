@@ -37,6 +37,6 @@ rm -rf "$run/mem0" && cp -R "$store" "$run/mem0"
 "$venv/bin/python" -I "$here/mem0_local.py" export "$run/mem0" "$run/mem0-export.json" >> "$run/mem0-seed.log" 2>&1 || { tail -20 "$run/mem0-seed.log" >&2; exit 1; }
 cat > "$run/mcp.json" <<JSON
 { "mcpServers": { "mem0": { "command": "$venv/bin/python", "args": ["-I", "$here/mem0_local.py", "serve", "$run/mem0", "$run/mem0-llm-cost.jsonl"],
-  "env": { "FASTEMBED_CACHE_PATH": "$FASTEMBED_CACHE_PATH", "MEM0_TELEMETRY": "False", "HF_HUB_DISABLE_TELEMETRY": "1", "HF_HUB_OFFLINE": "1" } } } }
+  "env": { "FASTEMBED_CACHE_PATH": "$FASTEMBED_CACHE_PATH", "MEM0_TELEMETRY": "False", "HF_HUB_DISABLE_TELEMETRY": "1", "HF_HUB_OFFLINE": "1"${MEM0_LLM_BASE_URL:+, "MEM0_LLM_BASE_URL": "$MEM0_LLM_BASE_URL", "MEM0_LLM_MODEL": "${MEM0_LLM_MODEL:-coder}"} } } } }
 JSON
 echo "mem0ai $(grep -i '^mem0ai' "$here/requirements.lock"), $(grep -i '^mem0-mcp-server' "$here/requirements.lock"), $(python3 -c "import json;print(len(json.load(open('$run/mem0-export.json'))))") memories" > "$run/mem0-version.txt"

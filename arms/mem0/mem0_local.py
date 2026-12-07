@@ -23,6 +23,17 @@ LLM_MODEL = "claude-haiku-5-5"
 def build_memory(store):
     from mem0 import Memory
     from mem0.configs.llms.base import BaseLlmConfig
+    base_url = os.environ.get("MEM0_LLM_BASE_URL")
+    api_key = os.environ.get("MEM0_LLM_API_KEY") or os.environ.get("AINODE_API_KEY")
+    if base_url and api_key:
+        model = os.environ.get("MEM0_LLM_MODEL", "coder")
+        return Memory.from_config({
+            "llm": {"provider": "openai", "config": {"model": model, "api_key": api_key, "openai_base_url": base_url}},
+            "embedder": {"provider": "fastembed", "config": {}},
+            "vector_store": {"provider": "qdrant", "config": {"collection_name": "mem0", "path": os.path.join(store, "qdrant"),
+                                                              "on_disk": True, "embedding_model_dims": 1024}},
+            "history_db_path": os.path.join(store, "history.db"),
+        })
     # mem0's config accepts only its built-in providers, so it is built with the OpenAI one (never called:
     # its key is a placeholder) and the LLM is then replaced with the Claude CLI one.
     m = Memory.from_config({
