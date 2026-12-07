@@ -86,21 +86,28 @@ export function opencodeMcpConfig(file: string | undefined): Record<string, any>
   return out;
 }
 
-function buildProviderConfig(agent: AgentConfig): Record<string, any> {
-  const baseURL = process.env.FENCEBENCH_OPENCODE_BASE_URL ?? 'http://10.66.66.1/v1';
+function buildProviderConfig(agent: AgentConfig): Record<string, any> | undefined {
+  const [provider = 'km-ai-192', ...rest] = (agent.model || 'km-ai-192/coder').split('/');
+  const modelId = rest.join('/') || 'coder';
+  const customBaseURL = process.env.FENCEBENCH_OPENCODE_BASE_URL;
+  // Built-in OpenCode providers (anthropic, openai, xai, google, etc.) work natively unless overridden.
+  if (provider !== 'km-ai-192' && !customBaseURL) return undefined;
+
+  const baseURL = customBaseURL ?? 'http://10.66.66.1/v1';
+  const apiKeyEnv = process.env.FENCEBENCH_OPENCODE_API_KEY_ENV ?? 'AINODE_API_KEY';
   const effort = agent.effort === 'high' ? 'xhigh' : (agent.effort || 'low');
   return {
-    'km-ai-192': {
-      name: 'ai-node-litellm',
+    [provider]: {
+      name: provider === 'km-ai-192' ? 'ai-node-litellm' : provider,
       package: 'aisdk:@ai-sdk/openai-compatible',
-      env: ['AINODE_API_KEY'],
+      env: [apiKeyEnv],
       settings: {
         baseURL,
-        apiKey: '{env:AINODE_API_KEY}',
+        apiKey: `{env:${apiKeyEnv}}`,
       },
       models: {
-        coder: {
-          name: 'coder',
+        [modelId]: {
+          name: modelId,
           capabilities: {
             tools: true,
             input: ['text', 'image'],
@@ -159,6 +166,7 @@ export function prepareOpencodeHome(home: string, ws: string, arm: string, host:
     }
   }
 
+  const providers = buildProviderConfig(agent);
   const configPath = join(cfgDir, 'opencode.json');
   const config: Record<string, any> = {
     $schema: 'https://opencode.ai/config.json',
@@ -171,7 +179,7 @@ export function prepareOpencodeHome(home: string, ws: string, arm: string, host:
       question: 'deny',
     },
     mcp,
-    providers: buildProviderConfig(agent),
+    ...(providers ? { providers } : {}),
     agent: {
       explore: { disable: true },
       general: { disable: true },

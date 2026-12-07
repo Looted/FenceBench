@@ -59,14 +59,22 @@ const { values: v, positionals } = parseArgs({
   },
 });
 const cmd = positionals[0];
+const defaultJudgeModel = process.env.FENCEBENCH_JUDGE_MODEL
+  ?? ((process.env.FENCEBENCH_JUDGE_CLI ?? '').trim().toLowerCase().endsWith('grok') ? 'grok-4.7' : 'claude-sonnet-5-5');
+const explicitModel = process.argv.some((a) => a === '--model' || a.startsWith('--model='));
+const explicitJudgeModel = process.argv.some((a) => a === '--judge-model' || a.startsWith('--judge-model='));
+const explicitUserModel = process.argv.some((a) => a === '--user-model' || a.startsWith('--user-model='));
+if (!explicitJudgeModel) v['judge-model'] = defaultJudgeModel;
+if (!explicitUserModel && process.env.FENCEBENCH_USER_MODEL) v['user-model'] = process.env.FENCEBENCH_USER_MODEL;
+
 // The arm setups read the agent host (Kibi installs its plugin for that host) and the convention goes in its instruction file.
 if (v.agent === 'vibe') {
   process.env.FENCEBENCH_AGENT_HOST = 'vibe';
   // The default model is Claude Code's; a Vibe run names a Vibe model or gets Vibe's own.
-  if (v.model?.startsWith('claude-')) v.model = process.env.FENCEBENCH_VIBE_MODEL ?? 'mistral-large-4-0';
+  if (!explicitModel && v.model?.startsWith('claude-')) v.model = process.env.FENCEBENCH_VIBE_MODEL ?? 'mistral-large-4-0';
 } else if (v.agent === 'opencode') {
   process.env.FENCEBENCH_AGENT_HOST = 'opencode';
-  if (v.model?.startsWith('claude-')) v.model = process.env.FENCEBENCH_OPENCODE_MODEL ?? 'km-ai-192/coder';
+  if (!explicitModel && v.model?.startsWith('claude-')) v.model = process.env.FENCEBENCH_OPENCODE_MODEL ?? 'km-ai-192/coder';
 }
 const log = (s: string) => process.stderr.write(`[fencebench] ${s}\n`);
 
