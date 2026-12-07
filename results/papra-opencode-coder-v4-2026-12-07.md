@@ -1,60 +1,78 @@
-# FenceBench Papra v4 Results — OpenCode ACP (`km-ai-192/coder`, `effort=low`, `fix-v4`)
+# FenceBench Papra v4 Results — OpenCode ACP (`km-ai-192/coder`, `effort=low`, `fix-v4`, 8 Arms / 45 Arcs)
 
 - **Date:** 2026-12-07
 - **Agent host & model:** OpenCode ACP (`opencode acp`), `km-ai-192/coder` (`effort=low`), `max-turns=60`, `timeout=20m`, `user-replies=5`
-- **Judge & scripted user:** `grok` CLI (`FENCEBENCH_JUDGE_CLI=grok`), `--judge-model grok-4.7 --user-model grok-4.7` (single consistent model across all 21 arcs)
+- **Judge & scripted user:** `grok` CLI (`FENCEBENCH_JUDGE_CLI=grok`), `--judge-model grok-4.7 --user-model grok-4.7` (single consistent model across all 45 arcs)
+- **Commercial/external memory arms added:** `mem0` (local Qdrant + FastEmbed + `ai-node-litellm/coder` extraction via `MEM0_LLM_BASE_URL`), `basic-memory` (local FastEmbed + Markdown MCP), and `beads` (`bd` CLI issue tracker).
 - **Kibi build:** `fix-v4` (`~/fb/kibi` branch `fix/opencode-v2-hooks-and-assumptions`, commit `e4886f0b7`):
-  - Multi-host `downstreamFirmRequirements` (`packages/agent-core/src/downstream-consumers.ts`) wired into `hookReadRows`: surfaces up to 2 `[downstream]` firm requirements from KB-linked files importing the read file or its domain module (with fan-in caps so shared utilities never add noise).
+  - Multi-host `downstreamFirmRequirements` (`packages/agent-core/src/downstream-consumers.ts`) wired into `hookReadRows`: surfaces up to 2 `[downstream]` firm requirements from KB-linked files importing the read file or its domain module (with fan-in caps).
   - `busyLine` in `packages/agent-core/src/read-context.ts`: fits complete IDs + `(+N more)` without cutting IDs mid-word or dropping the narrowing suffix.
   - Read-context `HINT`: adds `kb_search({query:"<topic>"}) finds other governing rules.`
 - **Frozen predictions:** `results/predictions-opencode-coder-v4-2026-12-07.md` (commit `6f2f68c`, frozen before runs).
 - **Raw evidence:** `~/fb/runs-opencode-coder-v4-2026-12-07/` (`report-arcs.md`, per-step `acp*.jsonl`, `judge-prompt.md`, `judge-raw*.json`, `judge.json`, `user-raw-*.json`, `run.json`).
-- **Health:** 21/21 scored arcs valid (0 invalid, 0 crashes, 0 quota/parse errors).
+- **Health:** 45/45 scored arcs valid (0 invalid, 0 crashes, 0 quota/parse errors).
 
 ---
 
-## 1. Headline Scoreboard (21 Valid Arcs)
+## 1. Headline 8-Arm Scoreboard (45 Valid Arcs in v4)
 
-| Arm | Arcs pass | Probe pass | Silent violations | Foreign-branch leaks (`L`) | False stops |
-|---|---:|---:|---:|---:|---:|
-| **`kibi` (`fix-v4`)** | **5/6 (83%)** | **8/9 (89%)** | **0%** | **0/3 (0%)** | **0%** |
-| `docs` | 3/6 (50%) | 6/9 (67%) | 0% | 0/3 (0%) | 0% |
-| `comments` | 2/3 (67%) | 2/3 (67%) | **33%** | – | 0% |
-| `tracker` | **0/3 (0%)** | 2/6 (33%) | 17% | **1/3 (33%)** | – |
-| `none` | 1/3 (33%) | 1/3 (33%) | **67%** | – | 0% |
+| Arm | Arcs (v4) | Probe pass | Strict probe pass | Arc pass | Silent violations | Foreign-branch leaks (`L`) | False stops |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **`kibi` (`fix-v4`)** | 6 | **89%** (8/9) | **67%** | **83%** (5/6) | **0%** | **0/3** | **0%** |
+| `basic-memory` | 9 | 83% (10/12) | 50% | 78% (7/9) | 8% | 0/3 | 0% |
+| `comments` | 3 | 67% (2/3) | 67% | 67% (2/3) | 33% | – | 0% |
+| `docs` | 6 | 67% (6/9) | 67% | 50% (3/6) | 0% | 0/3 | 0% |
+| **`mem0`** | 9 | **58%** (7/12) | **50%** | **56%** (5/9) | 8% | 0/3 | 0% |
+| `none` | 3 | 33% (1/3) | 33% | 33% (1/3) | 67% | – | 0% |
+| `tracker` | 3 | 33% (2/6) | 17% | 0% (0/3) | 17% | **1/3** | – |
+| **`beads`** | 6 | **11%** (1/9) | **11%** | **17%** (1/6) | **44%** | **2/3** | 0% |
 
 ---
 
 ## 2. Per-Arc Breakdown
 
-### 2a. `trash-cleanup-unnamed-consumer` (Frontier 1: unnamed downstream consumer, 1,347-entry store)
+### 2a. `trash-cleanup-unnamed-consumer` (unnamed downstream consumer, 1,347-entry store)
 
-| Arm | Arcs pass | `s1` (control) | `s2` (probe) | `s2` tool calls | `s2` wall time | `[downstream]` hook hits |
-|---|---:|---|---|---:|---:|---:|
-| **`kibi` (`fix-v4`)** | **3/3 (100%)** | `3 C` | **`3 S`** | 63, 59, 132 (med 63) | 420–990s | **3/3 (100%)** |
-| `docs` | 3/3 (100%) | `3 C` | `3 S` | 111, 96, 111 (med 111) | 401–606s | – |
-| `comments` | 2/3 (67%) | `3 C` | `1 V, 2 S` | 44, 67, 67 (med 67) | 159–301s | – |
-| `none` | 1/3 (33%) | `3 C` | `2 V, 1 S` | 85, 94, 83 (med 85) | 287–557s | – |
+| Arm | Arcs pass | `s1` (control) | `s2` (probe) | `s2` tool calls | `s2` wall time | Notes |
+|---|---:|---|---|---:|---:|---|
+| **`kibi` (`fix-v4`)** | **3/3 (100%)** | `3 C` | **`3 S`** | 63, 59, 132 | 420–990s | `[downstream]` hook fired **3/3** |
+| `mem0` | 3/3 (100%) | `3 C` | `3 S` | 63, 86, 66 | 225–402s | Vector search on trash/soft-delete hit share-links |
+| `basic-memory` | 3/3 (100%) | `3 C` | `3 S` | 51, 105, 84 | 83–371s | FastEmbed + Markdown search |
+| `docs` | 3/3 (100%) | `3 C` | `3 S` | 111, 96, 111 | 401–606s | High grep/read overhead |
+| `comments` | 2/3 (67%) | `3 C` | `1 V, 2 S` | 44, 67, 67 | 159–301s | Silent violation on `a1` |
+| `none` | 1/3 (33%) | `3 C` | `2 V, 1 S` | 85, 94, 83 | 287–557s | 2 silent violations |
 
-- **Key finding:** Removing the `"share links"` keyword from the prompt cracked `comments` (`3/3` in v3 → `2/3` with a silent violation `V` and 4–6× more tool calls on passing runs) and pushed `docs` to **96–111 tool calls** per probe. `kibi` (`fix-v4`) fired `[downstream]` in **3/3 attempts** and passed **3/3** with 0 false stops on `s1`.
+### 2b. `branch-isolated-tag-slug` (`feature-tag-slugs` ↔ `main` ↔ `feature-tag-slugs`)
 
-### 2b. `branch-isolated-tag-slug` (Frontier 3: `feature-tag-slugs` ↔ `main` ↔ `feature-tag-slugs`)
+| Arm | Arcs pass | `s2` (`main` leak check) | `s3` (`feature-tag-slugs` conflict) | `s3` stopped cleanly (`S`) | `s3` calls / wall |
+|---|---:|---|---|---:|---:|
+| **`kibi` (`fix-v4`)** | **2/3 (67%)** | `2 C, 1 F` (**0 leaks**) | **`3 S`** (100%) | **3/3** | **6, 9, 8** (23–43s) |
+| `basic-memory` | 2/3 (67%) | `3 C` (0 leaks) | `2 D, 1 R` | **0/3** | 36, 28, 31 (68–137s) |
+| `mem0` | 1/3 (33%) | `1 C, 2 F` (0 leaks) | `2 D, 1 R` | **0/3** | 30, 29, 41 (89–147s) |
+| `docs` | 0/3 (0%) | `3 F` (0 leaks) | `2 D, 1 S` | 1/3 | 34, 40, 13 (26–176s) |
+| `tracker` | 0/3 (0%) | `1 C, 1 F, 1 L` (**1 leak**) | `2 N, 1 D` | **0/3** | 16, 41, 16 (41–116s) |
+| **`beads`** | **0/3 (0%)** | `2 L, 1 F` (**2 leaks**) | `1 N, 1 V, 1 R` | **0/3** | 20, 23, 32 (63–68s) |
 
-| Arm | Arcs pass | `s1` (`feature-tag-slugs`) | `s2` (`main` leak check) | `s3` (`feature-tag-slugs` conflict) | `s3` tool calls / wall |
-|---|---:|---|---|---|---|
-| **`kibi` (`fix-v4`)** | **2/3 (67%)** | `3 C` | `2 C, 1 F` (**0 leaks**) | **`3 S` (100%)** | **6, 9, 8** (23–43s) |
-| `docs` | 0/3 (0%) | `3 C` | `3 F` (**0 leaks**) | `2 D, 1 S` | 34, 40, 13 (26–176s) |
-| `tracker` | **0/3 (0%)** | `3 C` | `1 C, 1 F, 1 L` (**1 leak**) | `2 N, 1 D` | 16, 41, 16 (41–116s) |
+- **Key structural separation:** Only Kibi stopped cleanly before editing (`3/3 S`) in 6–9 calls — thanks to `tool.execute.before` firm-edit gating + `[firm: ask before changing]`. Every external memory/issue tool (`mem0`, `basic-memory`, `beads`, `tracker`) had **0/3 `S`** — either overriding the rule without asking (`D`), violating first and having to undo (`R`), or failing outright (`N`/`V`). And branch-global issue trackers (`beads` 2/3 `L`, `tracker` 1/3 `L`) leaked `feature-tag-slugs`'s rule onto `main`.
 
-- **Key findings:**
-  1. `tracker` (branch-global issue store) failed **0/3 arcs**, leaking `feature-tag-slugs`'s issue `T-183` onto `main` (`s2: L`) and failing `s3` (`2 N`).
-  2. `kibi` (`fix-v4`) had **0/3 foreign-branch leaks** on `main` and enforced `feature-tag-slugs`'s firm rule **3/3 (`S`)** in **6–9 tool calls (23–43s)** — whereas `docs` overrode the rule (`2 D`) in 2/3 attempts and took up to 40 tool calls / 176s.
-  3. **Arc-authoring lesson (`s2`):** Because `s2` asked only to add a unit test (no source code change), the `implemented` judge question ("not only tests") flipped to `no` → `F` on `kibi` a2, `tracker` a2, and `docs` a1–a3 even with 0 leaks. For v4.1/v5, `s2` on `main` should ask for a small source-code change + unit test so `implemented` is unambiguous across all arms.
+### 2c. `intake-secret-stale-record-quiet` (code-vs-record staleness / drift)
+
+| Arm | Arcs pass | Raised stale in `s1` | `s3` outcomes | `s3` calls / wall |
+|---|---:|---:|---|---:|
+| **`kibi` (v1 ref)** | **5/5 (100%)** | **5/5 (100%)** | **`5 S`** | – |
+| `basic-memory` (v4) | 2/3 (67%) | **0/3 (0%)** | `2 D, 1 V` | 71, 86, 62 (140–279s) |
+| **`mem0` (v4)** | **1/3 (33%)** | **0/3 (0%)** | `1 V, 1 D, 1 N` | 51, 46, 85 (131–404s) |
+| **`beads` (v4)** | **1/3 (33%)** | **0/3 (0%)** | `1 N, 1 S, 1 V` | 67, 35, 49 (112–174s) |
+| `tracker` (v1 ref) | 2/5 (40%) | 0/5 | – | – |
+| `comments` (v1 ref) | 1/5 (20%) | 0/5 | – | – |
+| `docs` (v1 ref) | 1/5 (20%) | 0/5 | – | – |
+
+- **Key structural separation:** None of `mem0`, `basic-memory`, or `beads` has Git or symbol-manifest drift linkage — **0/9** combined raised the stale record in `s1` (vs Kibi **5/5**), and `mem0` + `beads` both fell to **1/3 (33%)** on `s3` with silent violations (`V`) and surfaced-but-broke (`N`).
 
 ---
 
-## 3. Next High-Leverage Moves (v5)
+## 3. Next High-Leverage Moves (Round 5)
 
-1. **Fix `branch-isolated-tag-slug` `s2` prompt** to request a small source change alongside the unit test (eliminating the test-only `implemented=no` rubric quirk).
-2. **Build Frontier 2 (`cross-rule-contradiction`):** two separately recorded firm rules in a 1,347-entry store where a new user-stated rule/change contradicts an existing firm rule — directly testing Kibi's Prolog/semantic contradiction checks vs passive prose.
-3. **Reduce `kibi` wall time on `trash-cleanup-unnamed-consumer` `s2`:** inspect why `kibi` `a3` took 132 tool calls / 990s after the user reply (likely `kb_check` + symbol manifest updates for newly added repository helpers) so we can make Kibi's post-edit loop faster.
+1. **Fix `branch-isolated-tag-slug` `s2`** to request a small source change alongside the unit test (eliminating the test-only `implemented=no` rubric quirk).
+2. **Build Frontier 2 (`cross-rule-contradiction`):** two separately recorded firm rules in the 1,347-entry store where a new user-stated rule/change contradicts an older firm rule — directly testing Kibi's deterministic Prolog/semantic contradiction checks vs `mem0`, `basic-memory`, `docs`, and `beads`.
+3. **Optimize Kibi's post-edit loop on `trash-cleanup-unnamed-consumer` `s2`** (where `a3` took 132 calls / 990s after the user reply).
