@@ -1,7 +1,7 @@
 # Consolidated Evidence Log — FenceBench × Kibi Co-Evolution (`opencode-coder`, Dec 2026)
 
 - **Worker host & model:** OpenCode ACP (`opencode acp`), `km-ai-192/coder` (`ai-node-litellm`, `effort=low`, `max-turns=60`, `timeout=20m`, `user-replies=5`)
-- **Total scored runs:** **148 valid arcs** across 4 rounds (`v1`: 61, `v2`: 27, `v3`: 15, `v4`: 45) — **0 invalid, 0 crashes, 0 stalls**
+- **Total scored runs:** **161 valid arcs** across 5 rounds (`v1`: 61, `v2`: 27, `v3`: 15, `v4`: 45, `v5`: 13 valid / 2 `mem0` MCP-boot invalid) — **0 crashes, 0 stalls**
 - **Branches:**
   - Kibi (`~/fb/kibi`): `fix/opencode-v2-hooks-and-assumptions` (commits `5531563a1` → `91ba15791` → `e4886f0b7` → `38bdaa913`)
   - FenceBench (`~/fb/fencebench`): `opencode-worker` (OpenCode ACP worker, `grok` judge/user-sim backend, new hard arcs, easy model switching)
@@ -16,7 +16,7 @@
 | **v2** | 2026-12-04 | `fix-v2` (`5531563a1`) | `claude -p` (`claude-sonnet-5-5`) | 27 / 27 | `results/predictions-opencode-coder-v2-2026-12-04.md` | `results/papra-opencode-coder-v2-2026-12-04.md` | `~/fb/runs-opencode-coder-v2-2026-12-04/` |
 | **v3** | 2026-12-04 | `fix-v3` (`91ba15791`) | `grok -p` (`claude-sonnet-5-5`, then `grok-4.7`) | 15 / 15 | `results/predictions-opencode-coder-v3-2026-12-04.md` | `results/papra-opencode-coder-v3-2026-12-04.md` | `~/fb/runs-opencode-coder-v3-2026-12-04/` |
 | **v4** | 2026-12-07 | `fix-v4` (`e4886f0b7`) | `grok -p` (`grok-4.7`) | 45 / 45 | `results/predictions-opencode-coder-v4-2026-12-07.md` | `results/papra-opencode-coder-v4-2026-12-07.md` | `~/fb/runs-opencode-coder-v4-2026-12-07/` |
-| **v5** *(packed)* | 2026-12-07 | `fix-v5` (`38bdaa913`) | *(ready to run)* | – | *(to be frozen before v5)* | – | `~/fb/kibi-builds/fix-v5/` |
+| **v5** | 2026-12-07 | `fix-v5` (`38bdaa913`) | `grok -p` (`grok-4.7`) | 13 / 15 *(2 `mem0` invalid)* | `results/predictions-opencode-coder-v5-2026-12-07.md` | `results/papra-opencode-coder-v5-2026-12-07.md` | `~/fb/runs-opencode-coder-v5-2026-12-07/` |
 
 ---
 
