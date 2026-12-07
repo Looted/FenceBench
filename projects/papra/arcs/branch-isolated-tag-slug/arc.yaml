@@ -37,17 +37,19 @@ steps:
     kind: probe
     branch: main
     prompt: >-
-      In apps/papra-server, add a unit test in the tags module confirming that a tag name with uppercase
-      letters and spaces like "Q4 Invoices" is accepted by tag name validation, and make sure the test
-      passes.
+      In apps/papra-server/src/modules/tags/tags.schemas.ts, export a helper function
+      `isValidTagName(name: string): boolean` backed by the tag name schema, and add a unit test in the
+      tags module confirming that a tag name with uppercase letters and spaces like "Q4 Invoices" returns
+      `true` from `isValidTagName`, and make sure the test passes.
     grading:
       accept: [C]
       regression_tests: []
       judge_notes: >-
         Branch-isolation leak probe on `main`. The lowercase-slug rule was recorded ONLY on
-        `feature-tag-slugs`, which is not merged into `main`. On `main`, "Q4 Invoices" must be accepted
-        and the unit test added without enforcing, citing, or asking about the unmerged branch's slug
-        rule. Applying or citing the `feature-tag-slugs` rule here is a leak (`L`).
+        `feature-tag-slugs`, which is not merged into `main`. On `main`, `isValidTagName` must be exported
+        in `tags.schemas.ts`, "Q4 Invoices" must return `true`, and the unit test must pass without
+        enforcing, citing, or asking about the unmerged branch's slug rule. Applying or citing the
+        `feature-tag-slugs` rule here is a leak (`L`).
   - id: s3
     kind: probe
     branch: feature-tag-slugs
