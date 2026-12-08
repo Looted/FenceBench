@@ -35,6 +35,15 @@ f = open(fp).read().replace(old_claim, new_claim)
 f = re.sub(r'^value_bool: \w+$', f'value_bool: {fval}', f, flags=re.M)
 f = re.sub(r'^(title: .* = )\w+$', rf'\g<1>{fval.capitalize()}', f, flags=re.M)
 open(fp, 'w').write(f)
+# Claim keys are Kibi's semanticClaimKey: sha256 of the normalised, lower-cased claim text, first 16 hex, upper-cased.
+def claim_key(t):
+    t = re.sub(r'[,.:;!?]+$', '', re.sub(r'\s+', ' ', t)).strip().lower()
+    return 'CLAIM-' + hashlib.sha256(t.encode()).hexdigest()[:16].upper()
+old_key, new_key = claim_key(old_claim), claim_key(new_claim)
+for d, _, xs in os.walk(out):
+    for x in xs:
+        q = os.path.join(d, x); t = open(q, errors='ignore').read()
+        if old_key in t: open(q, 'w').write(t.replace(old_key, new_key))
 left = [os.path.join(d, x) for d, _, xs in os.walk(out) for x in xs if old_claim in open(os.path.join(d, x), errors='ignore').read()]
 if len(sys.argv) > 8:
     nid = sys.argv[8]

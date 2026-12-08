@@ -7,7 +7,7 @@ property_key: followed
 operator: eq
 value_type: bool
 value_bool: true
-claim_key: CLAIM-A864882014B714E6
+claim_key: CLAIM-0582B05EBF60FB62
 claim_text: Webhook requests follow HTTP redirects (3xx responses), so an endpoint that moved keeps receiving deliveries
 text_ref: REQ-papra-webhook-redirects
 tags:
