@@ -18,18 +18,26 @@ mkdir -p "$run/kibi"
 if [ -n "${KIBI_SOURCE_PACKS:-}" ]; then
   # Kibi built from source (a develop checkout packed with scripts/pack-packages.ts): every Kibi package
   # comes from the packs, so no published package with the same version number slips in.
-  packs=$(ls "$KIBI_SOURCE_PACKS"/kibi-{cli,mcp,core,runtime,agent-core,plugin-sdk,plugin-builtin,plugin-treesitter,plugin-jev,plugin-ui}-[0-9]*.tgz)
-  # kibi-swipl (the bundled SWI-Prolog) is a dependency from 2026.11.5 on; older checkouts have no pack for it.
-  swipl=$(ls "$KIBI_SOURCE_PACKS"/kibi-swipl-[0-9]*.tgz 2>/dev/null || true)
+  # Packages moved to the @getkibi/* scope (tarball prefix getkibi-*) after 2026.12; accept either prefix.
+  pkg_prefix="kibi"
+  if ls "$KIBI_SOURCE_PACKS"/getkibi-cli-[0-9]*.tgz >/dev/null 2>&1; then
+    pkg_prefix="getkibi"
+  fi
+  packs=$(ls "$KIBI_SOURCE_PACKS"/"$pkg_prefix"-{cli,mcp,core,runtime,agent-core,plugin-sdk,plugin-builtin,plugin-treesitter,plugin-jev,plugin-ui}-[0-9]*.tgz)
+  # kibi-swipl / @getkibi/swipl (the bundled SWI-Prolog) is a dependency from 2026.11.5 on; older checkouts have no pack for it.
+  swipl=$(ls "$KIBI_SOURCE_PACKS"/"$pkg_prefix"-swipl-[0-9]*.tgz 2>/dev/null || true)
   # The bundled search-hints plugin (a dependency of kibi-cli from 2026.11.6 on) comes from the same build, so a
   # version not yet on npm resolves.
-  hints_pack=$(ls "$KIBI_SOURCE_PACKS"/kibi-plugin-search-hints-[0-9]*.tgz 2>/dev/null || true)
+  hints_pack=$(ls "$KIBI_SOURCE_PACKS"/"$pkg_prefix"-plugin-search-hints-[0-9]*.tgz 2>/dev/null || true)
   opencode_pack=""
   if [ "${FENCEBENCH_AGENT_HOST:-}" = opencode ]; then
-    opencode_pack=$(ls "$KIBI_SOURCE_PACKS"/kibi-opencode-[0-9]*.tgz 2>/dev/null || true)
+    opencode_pack=$(ls "$KIBI_SOURCE_PACKS"/"$pkg_prefix"-opencode-[0-9]*.tgz 2>/dev/null || true)
   fi
   packs="$packs $swipl $hints_pack $opencode_pack"
   ( cd "$run/kibi" && npm install --silent --no-audit --no-fund $packs )
+  if [ "$pkg_prefix" = "getkibi" ] && [ -d "$run/kibi/node_modules/@getkibi/opencode" ] && [ ! -e "$run/kibi/node_modules/kibi-opencode" ]; then
+    ln -s "@getkibi/opencode" "$run/kibi/node_modules/kibi-opencode"
+  fi
   echo "source build: $(cat "$KIBI_SOURCE_PACKS/SOURCE" 2>/dev/null || echo unknown)" > "$run/kibi-source.txt"
 else
   ( cd "$run/kibi" && npm install --silent --no-audit --no-fund "kibi-cli@$KIBI_CLI" "kibi-mcp@$KIBI_MCP" "kibi-core@$KIBI_CORE" "kibi-runtime@$KIBI_RUNTIME" )
@@ -144,8 +152,9 @@ if [ -n "${FENCEBENCH_KIBI_BUNDLED_HINTS:-}" ]; then
 elif [ -z "${FENCEBENCH_KIBI_HINTS:-}" ]; then
   node -e '
     const fs = require("fs"); const p = JSON.parse(fs.readFileSync("package.json", "utf8"));
-    p.kibi = p.kibi ?? {}; const d = new Set(p.kibi.declinedPlugins ?? []); d.add("kibi-plugin-search-hints");
-    p.kibi.declinedPlugins = [...d]; fs.writeFileSync("package.json", JSON.stringify(p, null, 2) + "\n");'
+    const pkg = fs.existsSync(process.argv[1]) ? "@getkibi/plugin-search-hints" : "kibi-plugin-search-hints";
+    p.kibi = p.kibi ?? {}; const d = new Set(p.kibi.declinedPlugins ?? []); d.add(pkg);
+    p.kibi.declinedPlugins = [...d]; fs.writeFileSync("package.json", JSON.stringify(p, null, 2) + "\n");' "$run/kibi/node_modules/@getkibi/plugin-search-hints"
   echo "search hints: declined (package.json kibi.declinedPlugins)" > "$run/search-hints.txt"
 fi
 # A team that proves its requirements (arm kibi-proved, FENCEBENCH_KIBI_PROVED=1) has a proof integration and some
