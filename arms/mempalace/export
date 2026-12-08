@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Writes what the run's palace holds, one item per drawer ({ id, wing, room, text }), through the server's own
+# mempalace_list_drawers and mempalace_get_drawers. Arguments: <runDir> <out.json>
+set -euo pipefail
+run="$1"; out="$2"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+venv="$(sed -n 's/.*"command": "\([^"]*\)\/bin\/mempalace-mcp".*/\1/p' "$run/mcp.json")"
+exec "$venv/bin/python" -I - "$venv/bin/mempalace-mcp" "$run/mempalace/palace" "$out" <<'PY'
+import json, subprocess, sys
+server, palace, out = sys.argv[1:4]
+p = subprocess.Popen([server, "--palace", palace], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+n = 0
+def call(method, params=None, notify=False):
+    global n
+    msg = {"jsonrpc": "2.0", "method": method, "params": params or {}}
+    if not notify:
+        n += 1; msg["id"] = n
+    p.stdin.write(json.dumps(msg) + "\n"); p.stdin.flush()
+    if notify: return None
+    while True:
+        line = p.stdout.readline()
+        if not line: raise SystemExit("mempalace-mcp exited")
+        try: r = json.loads(line)
+        except ValueError: continue
+        if r.get("id") == n: return r
+def tool(name, args):
+    r = call("tools/call", {"name": name, "arguments": args})
+    if "error" in r: raise SystemExit(f"{name}: {r['error']}")
+    res = r["result"]
+    if res.get("structuredContent") is not None: return res["structuredContent"]
+    return json.loads("".join(c.get("text", "") for c in res.get("content", [])))
+call("initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "fencebench-export", "version": "1"}})
+call("notifications/initialized", notify=True)
+ids, offset = [], 0
+while True:
+    page = tool("mempalace_list_drawers", {"limit": 100, "offset": offset})
+    if "error" in page: raise SystemExit(page["error"])
+    ids += [d.get("drawer_id") or d.get("id") for d in page.get("drawers", [])]
+    offset += page.get("count", 0)
+    if not page.get("count") or offset >= page.get("total", 0): break
+items = []
+for i in range(0, len(ids), 50):
+    got = tool("mempalace_get_drawers", {"drawer_ids": ids[i:i + 50]})
+    for d in got.get("drawers", got.get("results", [])):
+        if d.get("error"): continue
+        meta = d.get("metadata", {})
+        items.append({"id": d.get("drawer_id") or d.get("id"), "wing": d.get("wing", meta.get("wing")), "room": d.get("room", meta.get("room")), "text": d.get("content") or d.get("document") or ""})
+p.stdin.close(); p.terminate()
+json.dump(items, open(out, "w"), indent=1)
+print(f"{len(items)} drawers")
+PY

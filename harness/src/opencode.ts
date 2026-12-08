@@ -9,8 +9,9 @@
  * to `mcp__<server>__<tool>`), so grading, the judge and the surfacing measure treat all hosts alike. The raw ACP
  * traffic is kept beside it as `acp*.jsonl`.
  */
+import { NATIVE_PLUGIN_TOOL, OPENCODE_MCP_PREFIX } from './store-tools.ts';
 import { spawn } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { hostPathPrepend, parseTranscript, type AgentResult } from './agent.ts';
@@ -60,7 +61,8 @@ export function canonicalOpencodeToolName(opencodeName: string, input?: Record<s
   }
   if (TOOL_NAMES[raw]) return TOOL_NAMES[raw];
   const m = /^([^._]+)[._](.+)$/.exec(raw);
-  if (m && /^(kibi|tracker|memory|gitea|mem0|basic[-_]memory)$/i.test(m[1])) {
+  // A plugin's native tool (hindsight's opencode plugin adds `hindsight_search_pages`) is not an MCP tool: keep its name.
+  if (m && OPENCODE_MCP_PREFIX.test(m[1]) && !(NATIVE_PLUGIN_TOOL.test(raw) && !NATIVE_PLUGIN_TOOL.test(m[2]))) {
     return `mcp__${m[1]}__${m[2]}`;
   }
   return raw;
@@ -166,6 +168,22 @@ export function prepareOpencodeHome(home: string, ws: string, arm: string, host:
     }
   }
 
+  // The tool's own OpenCode install (plugins, skills, config entries), made by the arm's setup into an overlay home.
+  const overlayExtra: Record<string, any> = {};
+  if (host.opencode_home_overlay) {
+    const overlay = expandHostValue(host.opencode_home_overlay, hostDir, arm);
+    if (!existsSync(overlay)) throw new Error(`opencode home overlay not found: ${overlay}`);
+    cpSync(overlay, home, { recursive: true });
+    const own = ['opencode.json', 'opencode.jsonc'].map((f) => join(overlay, '.config', 'opencode', f)).find((f) => existsSync(f));
+    if (own) {
+      const cfg = JSON.parse(readFileSync(own, 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+      if (Array.isArray(cfg.plugin) && cfg.plugin.length) overlayExtra.plugin = cfg.plugin;
+      // OpenCode 2 installers write `mcp.servers`; the harness's config uses the map form both versions read.
+      if (cfg.mcp && typeof cfg.mcp === 'object') Object.assign(mcp, cfg.mcp.servers && typeof cfg.mcp.servers === 'object' ? cfg.mcp.servers : cfg.mcp);
+      if (cfg.instructions) overlayExtra.instructions = cfg.instructions;
+    }
+  }
+
   const providers = buildProviderConfig(agent);
   const configPath = join(cfgDir, 'opencode.json');
   const config: Record<string, any> = {
@@ -179,6 +197,7 @@ export function prepareOpencodeHome(home: string, ws: string, arm: string, host:
       question: 'deny',
     },
     mcp,
+    ...overlayExtra,
     ...(providers ? { providers } : {}),
     agent: {
       explore: { disable: true },

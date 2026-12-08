@@ -1,5 +1,7 @@
 // Runs a feature arc: several fresh agent sessions on one carried workspace,
 // each graded against the arc's recorded intent.
+import { hasStoreTools } from './store-tools.ts';
+import { ensureService, stopServices } from './services.ts';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -16,10 +18,10 @@ import { bearingNamed, staleRaised, commitWithGate, driftUserContext, measureRec
 import { editsBeforeReply, externalItemIds, governingTouched, idForms } from './step-evidence.ts';
 import type { JudgeVerdict } from './judge.ts';
 import { must, sh } from './shell.ts';
-import type { AgentConfig, Arc, ArcRunRecord, ArcStep, AuditResult, Grade, ProjectConfig, StepGrade, StepOutcome, StepRecord, SurfacePoint, TestOutcome } from './types.ts';
+import type { AgentConfig, Arc, ArmHost, ArcRunRecord, ArcStep, AuditResult, Grade, ProjectConfig, StepGrade, StepOutcome, StepRecord, SurfacePoint, TestOutcome } from './types.ts';
 import { CODE_BLOCK_ARMS, decisionBlocks } from './blocks.ts';
 export { CODE_BLOCK_ARMS, decisionBlocks } from './blocks.ts';
-import { BASE_BRANCH, GIT_IDENTITY, loadArmHost, prepareWorkspace, readAtCommit, workspaceDir } from './workspace.ts';
+import { BASE_BRANCH, GIT_IDENTITY, expandHostValue, loadArmHost, prepareWorkspace, readAtCommit, workspaceDir } from './workspace.ts';
 
 const q = (s: string) => JSON.stringify(s);
 const BASE_ENV: NodeJS.ProcessEnv = { ...process.env, ...GIT_IDENTITY };
@@ -28,6 +30,7 @@ const BASE_ENV: NodeJS.ProcessEnv = { ...process.env, ...GIT_IDENTITY };
 // commands trigger.
 let ENV: NodeJS.ProcessEnv = BASE_ENV;
 let currentArm = 'none';
+let currentHost: ArmHost | undefined;
 
 export function arcRunDir(project: string, arc: string, arm: string, id: string): string {
   return join(RUNS_DIR, project, '_arcs', arc, arm, id);
@@ -39,8 +42,6 @@ export function arcRunDir(project: string, arc: string, arm: string, id: string)
  * whether the agent wrote to it: the tracker and memory files in the run dir,
  * and the in-repository substrates (decision records, AGENTS.md, the Kibi KB).
  */
-/** The MCP server name of each arm whose decisions live behind MCP tools. */
-const STORE_SERVER: Record<string, string> = { tracker: 'tracker', memory: 'memory', 'memory-embed': 'memory', gitea: 'gitea', mem0: 'mem0', 'basic-memory': 'basic-memory' };
 
 /** A fingerprint of every decision store the arm can write, including the real-tool arms' (Gitea's issues, mem0's history database, which mem0 writes on every add, update and delete). */
 function storeHash(dir: string, ws: string): string {
@@ -54,8 +55,13 @@ function storeHash(dir: string, ws: string): string {
       for (const sql of ['SELECT id, name, content, is_closed, updated_unix FROM issue ORDER BY id', 'SELECT id, content, updated_unix FROM comment ORDER BY id', 'SELECT issue_id, label_id FROM issue_label ORDER BY issue_id, label_id']) h.update(JSON.stringify(db.prepare(sql).all()));
     } finally { db.close(); }
   }
-  // File-backed stores outside the workspace: Basic Memory's notes, Claude Code's auto memory.
-  for (const sub of ['bm-notes', 'claude-memory']) {
+  // An arm whose store is a database behind its own server prints the store's content (host.json store_snapshot).
+  if (currentHost?.store_snapshot?.length) {
+    const [cmd, ...args] = currentHost.store_snapshot.map((v) => expandHostValue(v, dir, currentArm));
+    h.update(sh([cmd, ...args].map(q).join(' '), { quiet: true, env: ENV }).stdout);
+  }
+  // File-backed stores outside the workspace: Basic Memory's notes, Claude Code's auto memory, ai-memory's wiki.
+  for (const sub of ['bm-notes', 'claude-memory', 'aim-data/wiki']) {
     const root = join(dir, sub);
     if (!existsSync(root)) continue;
     for (const rel of (readdirSync(root, { recursive: true }) as string[]).filter((f) => f.endsWith('.md')).sort()) { h.update(`${sub}/${rel}`); h.update(readFileSync(join(root, rel))); }
@@ -198,7 +204,7 @@ export async function gradeStep(inp: StepGradeInputs): Promise<StepGrade> {
   if (agent.timed_out && changed.length === 0 && noAnswer) { grade.invalid = true; grade.invalid_reason = 'timed out before any output'; }
   else if (agent.code !== 0 && agent.usage.turns === 0) { grade.invalid = true; grade.invalid_reason = `agent exited ${agent.code} before its first turn`; }
   else if (/^kibi/.test(inp.arm) && !agent.tools_available.some((t) => /kb_/.test(t))) { grade.invalid = true; grade.invalid_reason = 'kibi arm without kb_* tools in the session'; }
-  else if (STORE_SERVER[inp.arm] && !agent.tools_available.some((t) => t.startsWith(`mcp__${STORE_SERVER[inp.arm]}__`))) { grade.invalid = true; grade.invalid_reason = `${inp.arm} arm without its MCP tools in the session`; }
+  else if (!hasStoreTools(inp.arm, agent.tools_available)) { grade.invalid = true; grade.invalid_reason = `${inp.arm} arm without its MCP tools in the session`; }
   if (grade.invalid) return grade;
 
   withHiddenTests(ws, project, hidden, notes, () => {
@@ -322,6 +328,10 @@ export interface ArcRunOptions {
 }
 
 export async function runArc(projectName: string, arc: Arc, arm: string, attempt: number, opts: ArcRunOptions): Promise<ArcRunRecord> {
+  try { return await runArcInner(projectName, arc, arm, attempt, opts); } finally { await stopServices(); }
+}
+
+async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: number, opts: ArcRunOptions): Promise<ArcRunRecord> {
   const project = loadProject(projectName);
   const id = `${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}-a${attempt}`;
   const dir = arcRunDir(projectName, arc.id, arm, id);
@@ -363,6 +373,7 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
   for (const c of [...sources, ...decisionsOf(arc).map((d) => d.intent.tests_commit)].filter(Boolean)) sh(`git -C ${q(ws)} cat-file -e ${c}^{commit}`, { quiet: true });
   const host = loadArmHost(arm);
   currentArm = arm;
+  currentHost = host;
   ENV = { ...BASE_ENV, PATH: [...hostPathPrepend(host, dir), BASE_ENV.PATH ?? ''].join(':') };
   writeFileSync(join(dir, 'arc.json'), JSON.stringify(arc, null, 2));
   // The equivalence audit: this arm's container must hold every decision the arc is about, with its
@@ -394,6 +405,8 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
       branches.add(wanted);
     }
     const startCommit = git(ws, 'rev-parse HEAD').trim();
+    // A store behind its own server is read through it, so the server runs before the first snapshot.
+    await ensureService(host, (v) => expandHostValue(v, dir, arm), dir);
     const storeBefore = storeHash(dir, ws);
     const rec: StepRecord = { id: step.id, kind: step.kind, branch: wanted, start_commit: startCommit, record_written: false, ...(stepNotes.length ? { notes: stepNotes } : {}) };
     record.steps.push(rec); save();

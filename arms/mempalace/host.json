@@ -1,0 +1,5 @@
+{
+  "mcp_config": "${RUN_DIR}/mcp.json",
+  "allowed_tools": ["mcp__mempalace"],
+  "store_snapshot": ["${ARM_DIR}/export", "${RUN_DIR}", "/dev/stdout"]
+}

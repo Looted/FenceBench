@@ -106,6 +106,20 @@ export interface ArmHost {
   opencode_mcp_config?: string;
   /** OpenCode plugin entrypoint JS path (wired into `<workspace>/.opencode/plugins/kibi.js`, git-excluded); `${RUN_DIR}` expands. */
   opencode_plugin_entry?: string;
+  /**
+   * A directory the arm's setup filled by running the tool's own OpenCode installer with HOME pointing at it. It is copied
+   * into each session's isolated OpenCode home; the `plugin` and `mcp` entries of its `.config/opencode/opencode.json` are
+   * merged into the harness's config. `${RUN_DIR}` expands.
+   */
+  opencode_home_overlay?: string;
+  /**
+   * A server the arm's store needs while an agent session runs (an HTTP MCP server, a daemon its hooks call). Started
+   * before an arc's first session, under any agent host, and stopped when the arc ends. `${RUN_DIR}`, `${ARM_DIR}` expand in every
+   * string; `ready_url` may be `@<file>`, a file holding the URL.
+   */
+  service?: { command: string; args?: string[]; env?: Record<string, string>; ready_url?: string; ready_timeout_seconds?: number };
+  /** A command printing the store's current content (its own export), hashed to tell whether a session wrote to the store; `${RUN_DIR}` expands. */
+  store_snapshot?: string[];
 }
 
 export interface AgentConfig {

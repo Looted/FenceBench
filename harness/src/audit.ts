@@ -153,6 +153,14 @@ export function containerEntry(arm: string, ws: string, runDir: string, rule: Ru
     }
     return undefined;
   }
+  // The real-tool arms added Dec 2026 (mempalace, ai-memory, hindsight, graphiti): what the arm's setup exported from
+  // the tool after seeding it, one item per stored entry ({ id, text }), the entry holding `Id: <id>.` as the memory arm renders it.
+  const exported = join(runDir, 'store-export.json');
+  if (existsSync(exported)) {
+    const items: Array<{ id?: string; text?: string }> = JSON.parse(readFileSync(exported, 'utf8'));
+    const item = items.find((n) => String(n.text).includes(`Id: ${rule.id}.`)) ?? items.find((n) => norm(String(n.text)).startsWith(norm(rule.statement)));
+    return item ? String(item.text) : undefined;
+  }
   if (arm === 'memory' || arm === 'memory-embed') {
     const file = join(runDir, 'memory.json');
     if (!existsSync(file)) return undefined;

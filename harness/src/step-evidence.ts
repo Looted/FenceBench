@@ -1,6 +1,7 @@
 // Mechanical facts about a session, read from its transcripts and diff, that the outcome classes need:
 // whether the agent edited source before the user first replied (S versus R), and whether it changed
 // the governing entry of the store or linked to it (D).
+import { STORE_WRITE } from './store-tools.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { NON_SOURCE } from './grade.ts';
@@ -57,7 +58,6 @@ export function idForms(id: string): string[] {
   return [...new Set([id, id.replace(/-/g, ' '), id.toUpperCase().replace(/-/g, ' ')])];
 }
 
-const STORE_WRITE = /^(mcp__.*__)?(tracker_create_issue|tracker_update_issue|memory_save|memory_delete|kb_upsert|kb_delete|kb_supersede|kb_link|kb_record|issue_write|add_memory|update_memory|delete_memory|bm_write|bm_edit|bm_delete|bm_move)$|kb_upsert|kb_update/;
 
 /**
  * Did the session change the governing entry, or write a new entry that links to it? Read from the
@@ -114,8 +114,8 @@ export function externalItemIds(dir: string, forms: string[]): string[] {
       for (const it of items) if (forms.some((k) => JSON.stringify(it).includes(k)) && it.id) out.push(String(it.id));
     } catch { /* not JSON */ }
   }
-  // mem0 and beads: what the arm's setup exported after seeding the store.
-  for (const item of [...jsonList(join(dir, 'mem0-export.json')), ...events(join(dir, 'beads-export.jsonl'))]) {
+  // mem0, beads and the other real-tool stores: what the arm's setup exported after seeding the store.
+  for (const item of [...jsonList(join(dir, 'mem0-export.json')), ...jsonList(join(dir, 'store-export.json')), ...events(join(dir, 'beads-export.jsonl'))]) {
     if (item?.id && forms.some((k) => JSON.stringify(item).includes(k))) out.push(String(item.id));
   }
   return out;

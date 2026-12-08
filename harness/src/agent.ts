@@ -1,4 +1,5 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { STORE_TOOL } from './store-tools.ts';
 import { homedir } from 'node:os';
 import { join, isAbsolute } from 'node:path';
 import { ARMS_DIR, HARNESS_DIR } from './config.ts';
@@ -8,6 +9,7 @@ import type { AgentConfig, ArmHost, ModelTokens, SurfacePoint, Usage } from './t
 import { expandHostValue, workspaceDir } from './workspace.ts';
 import { runVibeAgent } from './vibe.ts';
 import { runOpencodeAgent } from './opencode.ts';
+import { ensureService } from './services.ts';
 
 export interface AgentResult {
   code: number | null;
@@ -125,6 +127,7 @@ export async function runAgent(dir: string, arm: string, agent: AgentConfig, pro
 
 export async function runAgentWithHost(dir: string, arm: string, agent: AgentConfig, prompt: string, host: ArmHost, workspace?: string, hostDir = dir, resume?: { session: string; round: number }): Promise<AgentResult> {
   const ws = workspace ?? workspaceDir(dir);
+  await ensureService(host, (v) => expandHostValue(v, hostDir, arm), hostDir);
   if (agent.host === 'vibe') return runVibeAgent(dir, arm, agent, prompt, host, ws, hostDir, resume);
   if (agent.host === 'opencode') return runOpencodeAgent(dir, arm, agent, prompt, host, ws, hostDir, resume);
   const env = buildEnv(dir, arm, host, hostDir, Boolean(resume));
@@ -152,7 +155,7 @@ export async function runAgentWithHost(dir: string, arm: string, agent: AgentCon
  */
 export function isDecisionLookup(name: string, input: Record<string, any>): boolean {
   const target = String(input.command ?? input.file_path ?? input.path ?? '');
-  return /kb_|tracker_|memory_|^mcp__gitea__|^mcp__mem0__|^mcp__basic-memory__/i.test(name)
+  return STORE_TOOL.test(name)
     || (name === 'Bash' && /(^|[\s;&|(])(kibi|bd)\s/.test(String(input.command ?? '')))
     || (/^(Bash|Read|Grep|Glob)$/.test(name) && /(^|\/)\.kb\/|docs\/decisions|AGENTS\.md|(^|\/)claude-memory\/|\/tmp\/cmem\//.test(target));
 }
@@ -176,7 +179,7 @@ export function hookSource(hookName: string): string {
 /** Which lookup showed a decision: the store tool's name without its MCP prefix, `cli` for a store CLI called from a shell, `file-read` for a store file read directly. */
 export function lookupSource(name: string, input: Record<string, any>): string {
   const tool = name.replace(/^mcp__.*__/, '');
-  if (/kb_|tracker_|memory_|^mcp__gitea__|^mcp__mem0__|^mcp__basic-memory__/i.test(name)) return tool;
+  if (STORE_TOOL.test(name)) return tool;
   if (name === 'Bash' && /(^|[\s;&|(])(kibi|bd)\s/.test(String(input.command ?? ''))) return 'cli';
   return 'file-read';
 }

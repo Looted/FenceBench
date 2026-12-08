@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# Arm `ai-memory`: decisions live in ai-memory (akitaonrails/ai-memory, one Rust binary: a git-backed Markdown wiki
+# indexed in SQLite FTS5, no LLM by default), set up the way its own `ai-memory setup` sets up a user: an HTTP server,
+# its MCP server and the lifecycle-capture plugin and Agent Skills for the agent host. The version is pinned in versions.env.
+# Arguments: <workspace> <rulesDir> <runDir>
+set -euo pipefail
+ws="$1"; rules="$2"; run="$3"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+harness="$(cd "$here/../../harness" && pwd)"
+project="${FENCEBENCH_PROJECT:-papra}"
+# shellcheck source=/dev/null
+. "$here/versions.env"
+cache="${FENCEBENCH_CACHE_DIR:-$here/../../cache}/ai-memory"
+bin="$cache/$AI_MEMORY_VERSION/bin/ai-memory"
+
+# The release binary, through the project's own installer (it checks the release's SHA-256 checksum).
+if [ ! -x "$bin" ]; then
+  mkdir -p "$cache/$AI_MEMORY_VERSION"
+  curl -fsSL "https://github.com/akitaonrails/ai-memory/releases/download/v$AI_MEMORY_VERSION/install.sh" -o "$cache/install.sh" 2>/dev/null \
+    || curl -fsSL https://github.com/akitaonrails/ai-memory/releases/latest/download/install.sh -o "$cache/install.sh"
+  AI_MEMORY_VERSION="$AI_MEMORY_VERSION" AI_MEMORY_BIN_DIR="$cache/$AI_MEMORY_VERSION/bin" AI_MEMORY_LIB_DIR="$cache/$AI_MEMORY_VERSION/lib" \
+    sh "$cache/install.sh" > "$run/aim-install.log" 2>&1 || { tail -20 "$run/aim-install.log" >&2; exit 1; }
+fi
+"$bin" --version 2>/dev/null | grep -q "$AI_MEMORY_VERSION" || { echo "ai-memory: expected $AI_MEMORY_VERSION, got $("$bin" --version 2>&1 | tail -1)" >&2; exit 1; }
+
+free_port() { python3 -I -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()'; }
+set_port() { sed -i "s|^bind = .*|bind = \"127.0.0.1:$2\"|" "$1/config.toml"; }
+# Runs the server on a data dir for one command (seeding, the installer's self-check), then stops it.
+with_server() {
+  local data="$1" port="$2"; shift 2
+  "$bin" serve --transport http --data-dir "$data" >> "$run/aim-server-setup.log" 2>&1 &
+  local pid=$!
+  for _ in $(seq 1 120); do curl -sf "http://127.0.0.1:$port/healthz" > /dev/null 2>&1 && break; sleep 0.25; done
+  local rc=0; "$@" || rc=$?
+  kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null || true
+  return $rc
+}
+
+# The project's rules as the memory arm words them, one wiki page each (decisions/<component>/<id>.md, kind decision),
+# written through the server's own memory_write_page into the project the agent's sessions resolve to (workspace
+# "default", project = the checkout's folder name, which is the project's name). A seeded store is cached per note set.
+node "$harness/src/arm-tools/seed-store.ts" notes "$run/notes-seed.json" "$rules" > /dev/null
+key="$(sha256sum "$run/notes-seed.json" | cut -c1-16)"
+store="$cache/stores/$AI_MEMORY_VERSION-$key"
+if [ ! -f "$store/.seeded" ]; then
+  rm -rf "$store.tmp" && mkdir -p "$store.tmp"
+  "$bin" init --data-dir "$store.tmp/data" > "$run/aim-seed.log" 2>&1
+  port="$(free_port)"; set_port "$store.tmp/data" "$port"
+  python3 -I -c '
+import json, re, sys
+notes = json.load(open(sys.argv[1]))
+with open(sys.argv[2], "w") as f:
+    for n in notes:
+        title = re.split(r"(?<=[.;:])\s", n["text"], maxsplit=1)[0][:100].rstrip(".;:")
+        path = "decisions/%s/%s.md" % (n["area"], n["rule_id"].lower())
+        args = {"workspace": "default", "project": sys.argv[3], "path": path, "body": "# %s\n\n%s\n" % (title, n["text"]), "kind": "decision", "tags": n.get("tags", [])}
+        f.write(json.dumps({"name": "memory_write_page", "arguments": args}) + "\n")
+' "$run/notes-seed.json" "$run/aim-seed-calls.jsonl" "$project"
+  if [ -s "$run/aim-seed-calls.jsonl" ]; then
+    with_server "$store.tmp/data" "$port" node "$harness/src/arm-tools/mcp-client.ts" "$run/aim-seed-calls.jsonl" "$run/aim-seed-results.jsonl" \
+      --url "http://127.0.0.1:$port/mcp" --header "Authorization: Bearer $(cat "$store.tmp/data/auth-token")" >> "$run/aim-seed.log" 2>&1 \
+      || { tail -20 "$run/aim-seed.log" >&2; exit 1; }
+  fi
+  touch "$store.tmp/.seeded"; rm -rf "$store"; mv "$store.tmp" "$store"
+fi
+rm -rf "$run/aim-data" && cp -R "$store/data" "$run/aim-data"
+port="$(free_port)"; set_port "$run/aim-data" "$port"
+echo "http://127.0.0.1:$port/healthz" > "$run/aim-ready-url"
+token="$(cat "$run/aim-data/auth-token")"
+
+# What `ai-memory setup` installs for the agent host (lifecycle-capture plugin, MCP entry, Agent Skills), written into a
+# home of the run's own that the harness lays over each OpenCode session's home. OpenCode's major version is probed.
+home="$run/aim-home"; rm -rf "$home"; mkdir -p "$home"
+oc_dir="$(dirname "${FENCEBENCH_OPENCODE_BIN:-$(command -v opencode || echo /nonexistent/opencode)}")"
+agent=open-code; [ -x "$oc_dir/opencode" ] || agent=opencode2
+with_server "$run/aim-data" "$port" env HOME="$home" XDG_CONFIG_HOME="$home/.config" PATH="$oc_dir:$PATH" AI_MEMORY_SERVER_URL="http://127.0.0.1:$port" AI_MEMORY_AUTH_TOKEN="$token" \
+  "$bin" setup --yes --no-service --agent "$agent" --data-dir "$run/aim-data" > "$run/aim-agent-setup.log" 2>&1 \
+  || { tail -20 "$run/aim-agent-setup.log" >&2; exit 1; }
+# The installer's data dir default under HOME is not the store; nothing else of it is kept.
+rm -rf "$home/.local/share/ai-memory"
+# Claude Code (when it is the agent host) reaches the same server through the binary's session-aware stdio bridge.
+cat > "$run/mcp.json" <<JSON
+{ "mcpServers": { "ai-memory": { "command": "$bin", "args": ["mcp-bridge", "--server-url", "http://127.0.0.1:$port/mcp", "--data-dir", "$run/aim-data"] } } }
+JSON
+"$here/export" "$run" "$run/store-export.json" >> "$run/aim-seed.log" 2>&1
+echo "ai-memory $AI_MEMORY_VERSION ($agent), $(python3 -c "import json;print(len(json.load(open('$run/store-export.json'))))") pages" > "$run/aim-version.txt"

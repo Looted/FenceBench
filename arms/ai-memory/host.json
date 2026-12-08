@@ -1,0 +1,11 @@
+{
+  "mcp_config": "${RUN_DIR}/mcp.json",
+  "opencode_home_overlay": "${RUN_DIR}/aim-home",
+  "env": { "AI_MEMORY_DATA_DIR": "${RUN_DIR}/aim-data" },
+  "allowed_tools": ["mcp__ai-memory"],
+  "service": {
+    "command": "${ARM_DIR}/serve",
+    "args": ["${RUN_DIR}"],
+    "ready_url": "@${RUN_DIR}/aim-ready-url"
+  }
+}
