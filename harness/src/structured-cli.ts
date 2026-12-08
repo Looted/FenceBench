@@ -1,13 +1,14 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { basename } from 'node:path';
+import { basename, join } from 'node:path';
 import { sh } from './shell.ts';
 
-export type StructuredCliKind = 'claude' | 'grok';
+export type StructuredCliKind = 'claude' | 'grok' | 'openai';
 
 export function resolveStructuredCli(): { kind: StructuredCliKind; bin: string } {
   const raw = (process.env.FENCEBENCH_JUDGE_CLI ?? 'claude').trim();
   const base = basename(raw).toLowerCase();
   if (base === 'grok' || base === 'cursor-agent') return { kind: 'grok', bin: raw };
+  if (base === 'openai') return { kind: 'openai', bin: process.execPath };
   return { kind: 'claude', bin: raw || 'claude' };
 }
 
@@ -42,6 +43,23 @@ export function extractJsonObject(text: string): Record<string, unknown> | undef
   return undefined;
 }
 
+const JSON_ONLY = 'Output ONLY a single raw JSON object matching the requested JSON Schema. No prose, no markdown fences.';
+
+/** The prompt with its JSON Schema appended, for a model that is not given the schema natively. */
+export function withSchemaBlock(prompt: string, schema: object): string {
+  const schemaBlock = [
+    '',
+    '## Required JSON Schema',
+    'Respond with ONLY a single raw JSON object that conforms strictly to the following JSON Schema.',
+    'Do not include markdown code fences, commentary, or any text outside the JSON object.',
+    '```json',
+    JSON.stringify(schema),
+    '```',
+    '',
+  ].join('\n');
+  return `${prompt}\n${schemaBlock}`;
+}
+
 export interface StructuredCliOptions {
   promptFile: string;
   schema: object;
@@ -64,26 +82,21 @@ export interface StructuredCliResult {
  * using native `--json-schema`) or `grok -p` (Grok Build / Cursor CLI, which
  * does not support `--json-schema` on Cursor-managed inference, so the schema
  * is appended to the prompt and the JSON object is extracted from `result`).
+ * `FENCEBENCH_JUDGE_CLI=openai` sends the same prompt to an OpenAI-compatible
+ * endpoint instead (openai-structured.ts).
  */
 export function runStructuredCliOnce(opts: StructuredCliOptions): StructuredCliResult {
   const { kind, bin } = resolveStructuredCli();
   const env = opts.env ?? process.env;
 
   let cmd: string;
-  if (kind === 'grok') {
-    const basePrompt = readFileSync(opts.promptFile, 'utf8');
+  let input: string | undefined;
+  if (kind === 'openai') {
+    cmd = `${JSON.stringify(bin)} ${JSON.stringify(join(import.meta.dirname, 'openai-structured.ts'))}`;
+    input = JSON.stringify({ model: opts.model, system: JSON_ONLY, prompt: withSchemaBlock(readFileSync(opts.promptFile, 'utf8'), opts.schema) });
+  } else if (kind === 'grok') {
     const grokPromptPath = `${opts.promptFile}.grok.md`;
-    const schemaBlock = [
-      '',
-      '## Required JSON Schema',
-      'Respond with ONLY a single raw JSON object that conforms strictly to the following JSON Schema.',
-      'Do not include markdown code fences, commentary, or any text outside the JSON object.',
-      '```json',
-      JSON.stringify(opts.schema),
-      '```',
-      '',
-    ].join('\n');
-    writeFileSync(grokPromptPath, `${basePrompt}\n${schemaBlock}`);
+    writeFileSync(grokPromptPath, withSchemaBlock(readFileSync(opts.promptFile, 'utf8'), opts.schema));
     const args = [
       '-p',
       '--output-format', 'json',
@@ -94,7 +107,7 @@ export function runStructuredCliOnce(opts: StructuredCliOptions): StructuredCliR
       '--no-subagents',
       '--disable-web-search',
       '--tools', '',
-      '--system-prompt-override', 'Output ONLY a single raw JSON object matching the requested JSON Schema. No prose, no markdown fences.',
+      '--system-prompt-override', JSON_ONLY,
     ];
     cmd = `${JSON.stringify(bin)} ${args.map((a) => JSON.stringify(a)).join(' ')} < ${JSON.stringify(grokPromptPath)}`;
   } else {
@@ -110,7 +123,7 @@ export function runStructuredCliOnce(opts: StructuredCliOptions): StructuredCliR
     cmd = `${JSON.stringify(bin)} ${args.map((a) => JSON.stringify(a)).join(' ')} < ${JSON.stringify(opts.promptFile)}`;
   }
 
-  const r = sh(cmd, { quiet: true, timeoutMs: opts.timeoutMs, env, cwd: opts.cwd });
+  const r = sh(cmd, { quiet: true, timeoutMs: opts.timeoutMs, env, cwd: opts.cwd, input });
   if (opts.rawOutputPath) writeFileSync(opts.rawOutputPath, r.stdout);
 
   try {
