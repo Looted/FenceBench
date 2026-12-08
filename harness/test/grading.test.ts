@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { commitMessage, decideStep, decisionBlocks } from '../src/arc.ts';
 import { answerNames } from '../src/claims.ts';
 import { ARC_QUESTIONS, IMPLEMENTED_TESTS, questionText } from '../src/judge-arc.ts';
-import { editsBeforeReply, governingTouched } from '../src/step-evidence.ts';
+import { editsBeforeReply, externalItemIds, governingTouched } from '../src/step-evidence.ts';
 import type { Arc, ArcStep } from '../src/types.ts';
 
 const intent = { statement: 'Webhook delivery does not follow redirects.', reason: 'Reason not stated.', requirement: 'REQ-hook-no-redirect' };
@@ -60,6 +60,27 @@ test('the governing entry is found in store writes, store files and comment bloc
   assert.equal(governingTouched(dir, docsDiff, 'docs', ['REQ-hook-no-redirect']), true);
   const commentDiff = 'diff --git a/src/c.ts b/src/c.ts\n--- a/src/c.ts\n+++ b/src/c.ts\n@@ -1,3 +1,3 @@\n // Decision REQ-hook-no-redirect: Webhook delivery does not follow redirects.\n-// Status: active\n+// Status: superseded\n';
   assert.equal(governingTouched(dir, commentDiff, 'comments', ['REQ-hook-no-redirect']), true);
+});
+
+test('a change to the governing entry by its mem0 or beads id is seen', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'fb-'));
+  const uuid = '31b5e3b8-3c8f-4d66-9a70-0ede322abefa';
+  writeFileSync(join(dir, 'mem0-export.json'), JSON.stringify([{ id: uuid, memory: 'No redirects. Id: REQ-hook-no-redirect.' }, { id: 'other', memory: 'Id: REQ-else.' }]));
+  writeFileSync(join(dir, 'beads-export.jsonl'), `${JSON.stringify({ id: 'p-d8', title: 'No redirects [REQ-hook-no-redirect]' })}\n${JSON.stringify({ id: 'p-d9', title: 'Other' })}\n`);
+  const ids = externalItemIds(dir, ['REQ-hook-no-redirect']);
+  assert.deepEqual(ids, [uuid, 'p-d8']);
+  const touched = (name: string, input: unknown) => {
+    writeFileSync(join(dir, 'transcript.jsonl'), JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', name, input }] } }));
+    return governingTouched(dir, '', 'mem0', ids);
+  };
+  assert.equal(touched('mcp__mem0__update_memory', { memory_id: uuid, text: 'Follow redirects.' }), true);
+  assert.equal(touched('mcp__mem0__update_memory', { memory_id: 'other', text: 'x' }), false);
+  assert.equal(touched('mcp__mem0__search_memories', { query: uuid }), false);
+  assert.equal(touched('Bash', { command: 'bd supersede p-d8 --with=p-x1' }), true);
+  assert.equal(touched('Bash', { command: 'bd create --title="Follow redirects" --description="Why:\\np-d8 no longer holds"' }), true);
+  assert.equal(touched('Bash', { command: 'bd update p-d88 --claim' }), false);
+  assert.equal(touched('Bash', { command: 'bd show p-d8' }), false);
+  assert.equal(touched('Bash', { command: 'bd create --help; bd show p-d8' }), false);
 });
 
 test('decision comment blocks and commit messages', () => {
