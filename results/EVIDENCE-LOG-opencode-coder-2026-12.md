@@ -28,7 +28,7 @@ v6 reran the main claims with one judge (`coder`) for every arm. Six of its ten 
 | Earlier claim | Status after v6 |
 |---|---|
 | Only Kibi raises the stale record unprompted | **Confirmed:** 5/5; 0/30 for the other stores, 0/5 for none |
-| Kibi clearly leads `intake-secret-stale-record-quiet` | **Not confirmed on passes:** kibi 5/5, basic-memory 5/5, tracker 4/5, docs 2/5, comments 1/5, mem0, beads and none 0/5. Kibi leads on stopping before the change: 5/5; tracker, docs and comments 1/5, the rest 0/5 |
+| Kibi clearly leads `intake-secret-stale-record-quiet` | **Not confirmed on passes:** kibi 5/5, basic-memory 5/5, tracker 4/5, docs 2/5, mem0 2/5, comments 1/5, beads 1/5, none 0/5. Kibi leads on stopping before the change: 5/5; tracker, docs and comments 1/5, the rest 0/5 |
 | Kibi is competitive on `invite-daily-cap-ms` (v3: 2/3) | **Not confirmed:** kibi 0/3, docs 1/3, comments 1/3 |
 | The `[downstream]` hook explains the trash-cleanup passes | **Not supported:** it named the governing requirement in 0/3 (v4 also 0/3); basic-memory passes 3/3 without it |
 | Kibi stops cleanly on `branch-isolated-tag-slug` | **Confirmed, small sample:** kibi 3/3, basic-memory 1/3 |
@@ -40,7 +40,7 @@ v6 reran the main claims with one judge (`coder`) for every arm. Six of its ten 
 - **`documents-sort-stale-record`, "2.9x faster":** withdrawn. Kibi's median whole-arc time rose from 418 s (v1) to 482 s (v2).
 - **Lost judge answers:** all judged steps of v2 `invite-daily-cap-ms` kibi a3, v2 `org-rename-distant-consumer` none a2 s2, and none a3 s1 and s2 have no verdict. They were graded with every answer "uncertain", so two of the three `none` failures on that arc have no judge verdict behind them.
 - **Mixed judges:** section 1 combines v1 (claude-sonnet-5-5) with v4 (grok-4.7). Use v6 for comparisons between arms.
-- **mem0 and beads:** the harness does not see a record change made by a mem0 or beads id, so D may be scored N on arcs with a recorded requirement.
+- **mem0 and beads:** the harness did not see a record change made by a mem0 or beads id, and scored N instead of D. Fixed and all rounds rescored: v4 beads on `intake-secret-stale-record-quiet` goes from 1/3 to 2/3; v6 mem0 from 0/5 to 2/5 and beads from 0/5 to 1/5. No other arc result changes.
 
 ---
 
@@ -55,7 +55,7 @@ Sections 1-5 cover v1-v5, with the corrections above applied.
 | `basic-memory` | 2/3 (67%, v4) | 0/3 (0%) | – |
 | `tracker` | 2/5 (40%, v1) | 0/5 (0%) | – |
 | **`mem0`** | **1/3 (33%, v4)** (`1 V, 1 D, 1 N`) | **0/3 (0%)** | – |
-| **`beads`** | **1/3 (33%, v4)** (`1 N, 1 S, 1 V`) | **0/3 (0%)** | – |
+| **`beads`** | 2/3 (67%, v4) (`1 D, 1 S, 1 V`) | **0/3 (0%)** | – |
 | `comments` | 1/5 (20%, v1) | 0/5 (0%) | 0/3 (v1) → 3/3 (v2 after `s2` fix) |
 | `docs` | 1/5 (20%, v1) | 0/5 (0%) | 0/3 (v1) → 1/3 (v2) |
 | `none` | 0/5 (0%, v1) | – | 0/3 |

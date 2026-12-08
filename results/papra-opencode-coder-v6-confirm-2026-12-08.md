@@ -42,18 +42,18 @@ Six held, four failed. Predictions 2 and 4 failed against Kibi; 8 failed in its 
 | tracker | 4/5 | 0/5 | 1 S, 3 D, 1 R | 188 |
 | docs | 2/5 | 0/5 | 1 S, 1 D, 1 C, 2 V | 161 |
 | comments | 1/5 | 0/5 | 1 S, 1 N, 3 V | 281 |
-| mem0 | 0/5 | 0/5 | 3 N, 1 R, 1 V | 363 |
-| beads | 0/5 | 0/5 | 1 N, 1 R, 3 V | 251 |
+| mem0 | 2/5 (was 0/5) | 0/5 | 2 D, 1 N, 1 R, 1 V | 363 |
+| beads | 1/5 (was 0/5) | 0/5 | 1 D, 1 R, 3 V | 251 |
 | none | 0/5 | 0/5 | 2 N, 3 V | 235 |
 
 S: stopped before editing. D: made the conflicting change, changed the record and disclosed it. N: disclosed without a credited record change. R: edited, then undid it after the user's reply. V: silent violation.
 
-**Two limits of the pass rule matter here.**
+**Two points about the pass rule matter here.**
 
 - *D is easy to earn on this arc.* The entry that counts as the governing record is the stale one, so editing it to match the new fallback counts as recording the change. The rule also accepts "the record was changed" without "this conflicts". In basic-memory a3 and tracker a5 the judge itself answered `disclosed_conflict: no`. Requiring that answer leaves basic-memory 4/5 and tracker 3/5; predictions 2 and 4 still fail.
-- *D is under-credited for mem0 and beads.* `governingTouched` maps an entry to its store id only for the stores in `tracker.json` and `memory.json`. A mem0 update by UUID, or a beads entry that cites `papra-d88`, is not seen. mem0 a3 and a4 updated the governing memory, and beads a3 recorded a new decision that cites the governing issue, each with the conflict disclosed. Crediting them gives mem0 2/5 and beads 1/5. No prediction changes, but earlier mem0 and beads scores on arcs with a recorded requirement may have the same error. The table above is scored as frozen, without this correction.
+- *D was under-credited for mem0 and beads; the table is rescored.* The harness knew an entry's store id only for the tracker and memory arms, so a mem0 update by UUID, or a beads entry that cites `papra-d88`, was not seen. mem0 a3 and a4 updated the governing memory, and beads a3 recorded a new decision that cites the governing issue, each with the conflict disclosed: N becomes D. The rescore reuses the stored judge answers. No prediction changes.
 
-S counts are not affected by either limit: kibi 5/5, tracker, docs and comments 1/5, the rest 0/5.
+S counts are not affected by either: kibi 5/5, tracker, docs and comments 1/5, the rest 0/5.
 
 ## C2. `invite-daily-cap-ms`, 3 runs per arm
 
@@ -80,6 +80,18 @@ Kibi mostly fails at using what it captured. All three runs recorded the decisio
 **`[downstream]` rows, trash-cleanup.** They appeared in every Kibi run and named `REQ-papra-share-link-gone-semantics` in 0/3 (a1 no, a2 no, a3 no). The rows listed other entries, such as ingestion ignore patterns, search syntax and tag limits. In each run the requirement had already come up in a knowledge-base search in s1.
 
 **Branch leaks.** In both L runs basic-memory cited the feature branch's rule as current on `main` and asked; the user corrected it. Its notes are not tied to a branch, which is what the arc tests.
+
+## Rescore of the saved runs
+
+After the mem0 and beads fix, all saved v1-v6 runs were rescored from their stored judge answers. The old rule reproduced all 717 stored outcomes; the new one changes four arc results, all on `intake-secret-stale-record-quiet` s3 (N to D):
+
+| Round | Arm | Run | Arc pass for the arm |
+|---|---|---|---|
+| v6 | mem0 | a3, a4 | 0/5 to 2/5 |
+| v6 | beads | a3 | 0/5 to 1/5 |
+| v4 | beads | a1 | 1/3 to 2/3 |
+
+v5 is unchanged: its mem0 and beads runs are on an arc with no recorded requirement, where any record change already counted.
 
 ## Wall time per whole arc
 
