@@ -22,9 +22,12 @@ plugin that injects a recall of the bank on the first prompt, gives the agent pa
   over each OpenCode session's home: the plugin entry, the runtime and its config (self-hosted, the run's server,
   `autoUpdate` off). OpenCode gets no MCP server; another agent host reaches the same bank through the integration's
   MCP server (`<run>/mcp.json`).
+- One deviation from the integration's defaults: `reflectTimeoutMs` is 140000 (default 15000). The recall it injects on
+  the first prompt is written by the server's LLM; with a local Qwen it took 20 to 68 s, so at the default every session
+  ran without it. The value is about twice the slowest recall measured.
 - `export` writes every document of the bank (`<run>/store-export.json`) for the equivalence audit and the
   store-write check. Its `--snapshot` form, which the harness hashes before and after each session, leaves out session
-  transcripts and commits (written by the plugin and the deepen engine, not by the agent) and the pages (refreshed by
-  the server).
+  transcripts, commits and the plugin's survey marker (written by the plugin and the deepen engine, not by the agent)
+  and the pages (refreshed by the server).
 
 Stands for: Hindsight, and memory servers that extract facts with an LLM and inject recall into the session.

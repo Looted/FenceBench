@@ -25,7 +25,7 @@ while True:
         break
 docs.sort(key=lambda d: d["id"])
 if mode == "--snapshot":
-    skip = {"source:chat", "source:git"}
+    skip = {"source:chat", "source:git", "source:survey-baseline"}  # the last is a marker the plugin writes at session start
     kept = [[d["id"], d["content_hash"]] for d in docs if not skip & set(d.get("tags") or [])]
     result = kept
 else:
@@ -33,6 +33,7 @@ else:
     for d in docs:
         full = get("/documents/" + urllib.parse.quote(d["id"], safe=""))
         result.append({"id": d["id"], "text": full.get("original_text") or "", "tags": d.get("tags") or []})
-with open(out, "w") as f:
+# The harness reads a snapshot through a socket, on which /dev/stdout cannot be opened by name.
+with (sys.stdout if out == "/dev/stdout" else open(out, "w")) as f:
     json.dump(result, f, indent=1, sort_keys=True)
 PY

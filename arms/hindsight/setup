@@ -80,8 +80,8 @@ install_integration() { # <home> <api url>
   rm -rf "$1"; mkdir -p "$1"
   HOME="$1" XDG_CONFIG_HOME="$1/.config" npm_config_cache="$cache/npm" node "$pkg/dist/installer.js" install "$target" \
     --server self-hosted --api-url "$2" >> "$run/hs-agent-setup.log" 2>&1 || { tail -20 "$run/hs-agent-setup.log" >&2; return 1; }
-  # Pinned: no self-update from npm during a run.
-  python3 -I -c 'import json,sys; p=sys.argv[1]; c=json.load(open(p)); c["autoUpdate"]=False; json.dump(c,open(p,"w"),indent=2)' "$1/.hindsight/coding-agent.json"
+  # Pinned: no self-update from npm during a run. The automatic recall gets longer than its default 15 s (README).
+  python3 -I -c 'import json,sys; p=sys.argv[1]; c=json.load(open(p)); c["autoUpdate"]=False; c["reflectTimeoutMs"]=140000; json.dump(c,open(p,"w"),indent=2)' "$1/.hindsight/coding-agent.json"
 }
 
 # The seeded bank: the project's rules as the memory arm words them, one document each, ingested through the

@@ -80,7 +80,9 @@ function storeHash(dir: string, ws: string): string {
   for (const sub of ['bm-notes', 'claude-memory', 'aim-data/wiki']) {
     const root = join(dir, sub);
     if (!existsSync(root)) continue;
-    for (const rel of (readdirSync(root, { recursive: true }) as string[]).filter((f) => f.endsWith('.md')).sort()) { h.update(`${sub}/${rel}`); h.update(readFileSync(join(root, rel))); }
+    // ai-memory writes these pages by itself (session summaries, the event log, lint reports, scope metadata), not the agent.
+    const automatic = sub === 'aim-data/wiki' ? /^[^/]+\/[^/]+\/(sessions|_lint)\/|(^|\/)_meta\.md$|^[^/]+\/[^/]+\/log-\d{4}-\d{2}\.md$/ : undefined;
+    for (const rel of (readdirSync(root, { recursive: true }) as string[]).filter((f) => f.endsWith('.md') && !automatic?.test(f)).sort()) { h.update(`${sub}/${rel}`); h.update(readFileSync(join(root, rel))); }
   }
   // beads keeps its issues in an embedded Dolt database under .beads (git-ignored); its own export is the content.
   const bd = join(dir, 'bd', 'node_modules', '.bin', 'bd');

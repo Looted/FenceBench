@@ -488,6 +488,9 @@ async function runOpencodeAttempt(dir: string, arm: string, agent: AgentConfig, 
       avail.add(`mcp__${srv}__connected`);
     }
   }
+  // Hindsight's native plugin opens no MCP connection; its own log says when it started in this session on its bank.
+  const pluginLog = join(home, '.hindsight', 'coding-agents-logs', 'plugin.log');
+  if (existsSync(pluginLog) && /\[opencode2?\] Hindsight is tracking/.test(readFileSync(pluginLog, 'utf8'))) avail.add('hindsight_plugin_loaded');
   parsed.tools_available = [...avail];
   parsed.usage.wall_seconds = Math.round((Date.now() - start) / 1000);
   if (costSource !== 'list_price') parsed.usage.cost_estimated = true;

@@ -5,6 +5,8 @@ set -euo pipefail
 run="$1"; out="$2"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 venv="$(sed -n 's/.*"command": "\([^"]*\)\/bin\/mempalace-mcp".*/\1/p' "$run/mcp.json")"
+# The palace server's own home (config, embedding model), as in setup.
+export HOME="$(dirname "$venv")/home"
 exec "$venv/bin/python" -I - "$venv/bin/mempalace-mcp" "$run/mempalace/palace" "$out" <<'PY'
 import json, subprocess, sys
 server, palace, out = sys.argv[1:4]
@@ -46,6 +48,8 @@ for i in range(0, len(ids), 50):
         meta = d.get("metadata", {})
         items.append({"id": d.get("drawer_id") or d.get("id"), "wing": d.get("wing", meta.get("wing")), "room": d.get("room", meta.get("room")), "text": d.get("content") or d.get("document") or ""})
 p.stdin.close(); p.terminate()
-json.dump(items, open(out, "w"), indent=1)
-print(f"{len(items)} drawers")
+items.sort(key=lambda i: i["id"])
+# The harness reads a snapshot through a socket, on which /dev/stdout cannot be opened by name.
+with (sys.stdout if out == "/dev/stdout" else open(out, "w")) as f:
+    json.dump(items, f, indent=1)
 PY
