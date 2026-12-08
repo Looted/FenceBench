@@ -108,6 +108,10 @@ Every arm gets the same words from the user and one convention sentence in `CLAU
 | Agent memory | `memory` | A file-backed keyword-search memory over MCP (a stand-in) |
 | | `mem0` | Open-source mem0, self-hosted, with its official MCP server (not the hosted platform) |
 | | `basic-memory` | Basic Memory: Markdown notes with full-text and vector search over its MCP server |
+| | `mempalace` | MemPalace: verbatim drawers with semantic search over its own MCP server |
+| | `ai-memory` | ai-memory: a git-backed Markdown wiki server with its agent plugin and MCP server |
+| | `hindsight` | Hindsight, self-hosted, with its coding-agent integration (LLM fact extraction, injected recall) |
+| | `graphiti` | Graphiti: a temporal knowledge graph on FalkorDB over its MCP server |
 | | `claude-memory` | The agent host's built-in auto memory, on for this arm only |
 | | `memory-embed` | The memory stand-in with a small embedding model; an internal comparison, not a product |
 | Knowledge base | `kibi` and variants | The [Kibi](https://github.com/Looted/kibi) knowledge base with its plugin (hooks, skills, MCP) |

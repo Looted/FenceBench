@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+# Arm `hindsight`: decisions live in Hindsight (vectorize-io/hindsight, self-hosted: hindsight-api with its embedded
+# PostgreSQL, local embeddings and reranker, and an LLM that extracts facts), set up the way its coding-agent
+# integration sets up a user: its own installer wires the agent host (for OpenCode a native plugin: recall injected on
+# the first prompt, page and reflect tools, document ingest, session write-back), and its deepen engine seeds the bank
+# from the project's history. Versions are pinned in requirements.lock and versions.env.
+# Arguments: <workspace> <rulesDir> <runDir>
+set -euo pipefail
+ws="$1"; rules="$2"; run="$3"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+harness="$(cd "$here/../../harness" && pwd)"
+project="${FENCEBENCH_PROJECT:-papra}"
+# shellcheck source=/dev/null
+. "$here/versions.env"
+# shellcheck source=/dev/null
+. "$here/llm.env"
+cache="${FENCEBENCH_CACHE_DIR:-$here/../../cache}/hindsight"
+mkdir -p "$cache"
+cache="$(cd "$cache" && pwd)"
+lock="$(sha256sum "$here/requirements.lock" | cut -c1-12)"
+venv="$cache/venv-$lock"
+pkg="$cache/coding-agents-$HINDSIGHT_CODING_AGENTS_VERSION/node_modules/@vectorize-io/hindsight-coding-agents"
+export HF_HUB_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1
+
+# The server, in a venv built from the lock (a venv's scripts carry its absolute path, so it is built in place).
+if [ ! -f "$venv/.installed" ]; then
+  rm -rf "$venv"
+  uv="$(command -v uv || echo "$HOME/.local/bin/uv")"
+  "$uv" venv -q --python "$HINDSIGHT_PYTHON" "$venv" > "$run/hs-install.log" 2>&1
+  VIRTUAL_ENV="$venv" "$uv" pip install -q -r "$here/requirements.lock" >> "$run/hs-install.log" 2>&1 || { rm -rf "$venv"; tail -20 "$run/hs-install.log" >&2; exit 1; }
+  touch "$venv/.installed"
+fi
+# The coding-agent integration, from npm at the pinned version.
+if [ ! -f "$pkg/dist/installer.js" ]; then
+  npm install --silent --no-audit --no-fund --prefix "$(dirname "$(dirname "$(dirname "$pkg")")")" \
+    "@vectorize-io/hindsight-coding-agents@$HINDSIGHT_CODING_AGENTS_VERSION" > "$run/hs-npm.log" 2>&1 || { tail -20 "$run/hs-npm.log" >&2; exit 1; }
+fi
+
+# The server's HOME is the cache's: Hindsight keeps its embedding and reranker models (~/.cache/huggingface) and the
+# embedded PostgreSQL build (~/.pg0/installation) there, so they are downloaded once. Each run gets a database instance
+# of its own (~/.pg0/instances/<name>), copied from a seeded one; instances whose run is gone are removed.
+home="$cache/home"; mkdir -p "$home/.pg0/instances"
+for inst in "$home/.pg0/instances"/run-*; do
+  [ -f "$inst/.run" ] && [ ! -d "$(cat "$inst/.run")" ] && rm -rf "$inst"
+done
+
+# The agent host the integration is installed for: OpenCode 1 and 2 have installers of their own.
+oc="${FENCEBENCH_OPENCODE_BIN:-$(command -v opencode || true)}"
+target=opencode2
+if [ -n "$oc" ] && [ -x "$oc" ]; then
+  major="$("$oc" --version 2>/dev/null | grep -oE '[0-9]+' | head -1 || true)"
+  [ "${major:-2}" -lt 2 ] && target=opencode
+fi
+
+free_port() { python3 -I -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()'; }
+write_env() { # <file> <instance> <port> <pg port>
+  cat > "$1" <<ENV
+HS_HOME="$home"
+HS_VENV="$venv"
+HS_INSTANCE="$2"
+HS_PORT="$3"
+HS_PG_PORT="$4"
+HS_BANK="coding-agent::$project"
+ENV
+}
+# Runs the server on an env file for one command, then stops it (and with it its PostgreSQL).
+with_server() {
+  local envf="$1"; shift
+  "$here/serve" "$(dirname "$envf")" >> "$run/hs-server-setup.log" 2>&1 &
+  local pid=$! port; port="$(sed -n 's/^HS_PORT="\(.*\)"/\1/p' "$envf")"
+  for _ in $(seq 1 600); do curl -sf "http://127.0.0.1:$port/health" > /dev/null 2>&1 && break; kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+  curl -sf "http://127.0.0.1:$port/health" > /dev/null 2>&1 || { tail -30 "$run/hs-server-setup.log" >&2; return 1; }
+  local rc=0; "$@" || rc=$?
+  kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null || true
+  return $rc
+}
+# The integration's installer, run with HOME set to <home>: it stages its runtime in <home>/.hindsight/coding-agents,
+# writes <home>/.hindsight/coding-agent.json (self-hosted, the given API URL) and the host's config entry.
+install_integration() { # <home> <api url>
+  rm -rf "$1"; mkdir -p "$1"
+  HOME="$1" XDG_CONFIG_HOME="$1/.config" npm_config_cache="$cache/npm" node "$pkg/dist/installer.js" install "$target" \
+    --server self-hosted --api-url "$2" >> "$run/hs-agent-setup.log" 2>&1 || { tail -20 "$run/hs-agent-setup.log" >&2; return 1; }
+  # Pinned: no self-update from npm during a run.
+  python3 -I -c 'import json,sys; p=sys.argv[1]; c=json.load(open(p)); c["autoUpdate"]=False; json.dump(c,open(p,"w"),indent=2)' "$1/.hindsight/coding-agent.json"
+}
+
+# The seeded bank: the project's rules as the memory arm words them, one document each, ingested through the
+# integration's own hindsight_ingest_document (the tool an agent has), then the deepen engine's seeding of the project
+# history, run until the integration's own readiness check (status.js) reports "synced": true, the path its README
+# gives for benchmarks. Cached per lock, integration version, note set and project commit.
+node "$harness/src/arm-tools/seed-store.ts" notes "$run/notes-seed.json" "$rules" > /dev/null
+head="$(git -C "$ws" rev-parse HEAD)"
+key="$( { cat "$run/notes-seed.json"; echo "$lock $HINDSIGHT_CODING_AGENTS_VERSION $target $head"; } | sha256sum | cut -c1-16)"
+seed="seed-$key"
+if [ ! -f "$home/.pg0/instances/$seed/.seeded" ]; then
+  rm -rf "$home/.pg0/instances/$seed" "$run/hs-seed"; mkdir -p "$run/hs-seed"
+  port="$(free_port)"; write_env "$run/hs-seed/hs-env" "$seed" "$port" "$(free_port)"
+  python3 -I -c '
+import json, re, sys
+notes = json.load(open(sys.argv[1]))
+with open(sys.argv[2], "w") as f:
+    for n in notes:
+        title = re.split(r"(?<=[.;:])\s", n["text"], maxsplit=1)[0][:90].rstrip(".;:")
+        args = {"title": "%s: %s" % (n["rule_id"], title), "content": n["text"]}
+        f.write(json.dumps({"name": "hindsight_ingest_document", "arguments": args}) + "\n")
+' "$run/notes-seed.json" "$run/hs-seed-calls.jsonl"
+  seed_bank() {
+    install_integration "$run/hs-seed/home" "http://127.0.0.1:$port"
+    local rt="$run/hs-seed/home/.hindsight/coding-agents/dist"
+    if [ -s "$run/hs-seed-calls.jsonl" ]; then
+      (cd "$ws" && HOME="$run/hs-seed/home" HINDSIGHT_MCP_HARNESS="$target" HINDSIGHT_MCP_PROJECT_CWD="$ws" \
+        node "$harness/src/arm-tools/mcp-client.ts" "$run/hs-seed-calls.jsonl" "$run/hs-seed-results.jsonl" -- node "$rt/mcp-server.js")
+    fi
+    HOME="$run/hs-seed/home" node "$rt/deepen.js" --repo "$ws" --harness "$target"
+    local deadline=$(( $(date +%s) + ${FENCEBENCH_HINDSIGHT_SEED_TIMEOUT:-10800} )) status
+    while :; do
+      status="$(HOME="$run/hs-seed/home" node "$rt/status.js" --repo "$ws" --harness "$target" 2>/dev/null || true)"
+      echo "$status" > "$run/hs-seed-status.json"
+      case "$status" in *'"synced":true'*) break ;; esac
+      [ "$(date +%s)" -lt "$deadline" ] || { echo "hindsight: bank not synced after seeding: $status" >&2; return 1; }
+      # Extraction finished but pages or later deepening steps are still due: the engine does only missing work.
+      case "$status" in *'"activeOps":0'*) HOME="$run/hs-seed/home" node "$rt/deepen.js" --repo "$ws" --harness "$target" ;; esac
+      sleep 15
+    done
+    # Consolidation keeps running after the readiness check passes; the cached bank is the finished one.
+    FENCEBENCH_SETTLE_TIMEOUT="${FENCEBENCH_HINDSIGHT_SEED_TIMEOUT:-10800}" "$here/settle" "$run/hs-seed"
+  }
+  with_server "$run/hs-seed/hs-env" seed_bank >> "$run/hs-seed.log" 2>&1 || { tail -30 "$run/hs-seed.log" >&2; exit 1; }
+  touch "$home/.pg0/instances/$seed/.seeded"
+  rm -rf "$run/hs-seed/home"
+fi
+
+# The run's own instance, a copy of the seeded one (pg0 records its paths and port in instance.json).
+inst="run-$(printf '%s' "$(cd "$run" && pwd)" | sha256sum | cut -c1-12)"
+port="$(free_port)"; pgport="$(free_port)"
+rm -rf "$home/.pg0/instances/$inst"
+cp -a "$home/.pg0/instances/$seed" "$home/.pg0/instances/$inst"
+rm -f "$home/.pg0/instances/$inst/.seeded" "$home/.pg0/instances/$inst/data/postmaster.pid"
+python3 -I -c '
+import json, sys
+p, d, port = sys.argv[1:4]
+c = json.load(open(p)); c["data_dir"] = d; c["port"] = int(port); c["pid"] = None
+json.dump(c, open(p, "w"), indent=2)
+' "$home/.pg0/instances/$inst/instance.json" "$home/.pg0/instances/$inst/data" "$pgport"
+(cd "$run" && pwd) > "$home/.pg0/instances/$inst/.run"
+write_env "$run/hs-env" "$inst" "$port" "$pgport"
+echo "http://127.0.0.1:$port/health" > "$run/hs-ready-url"
+
+# What the integration's installer sets up for the agent host, in a home of the run's own that the harness lays over
+# each OpenCode session's home (the plugin entry in ~/.config/opencode/opencode.json, the runtime, its config).
+with_server "$run/hs-env" install_integration "$run/hs-home" "http://127.0.0.1:$port"
+rm -rf "$run/hs-home/.npm"
+rt="$run/hs-home/.hindsight/coding-agents/dist"
+# OpenCode gets the native plugin and no MCP server; another agent host reaches the same bank through the
+# integration's MCP server (the one its installer registers for MCP-only hosts).
+echo '{ "mcpServers": {} }' > "$run/opencode-mcp.json"
+cat > "$run/mcp.json" <<JSON
+{ "mcpServers": { "hindsight": { "command": "node", "args": ["$rt/mcp-server.js"],
+  "env": { "HOME": "$run/hs-home", "HINDSIGHT_MCP_HARNESS": "claude-code", "HINDSIGHT_MCP_PROJECT_CWD": "$ws" } } } }
+JSON
+with_server "$run/hs-env" "$here/export" "$run" "$run/store-export.json" >> "$run/hs-seed.log" 2>&1
+echo "hindsight-api $(grep '^hindsight-api==' "$here/requirements.lock" | cut -d= -f3), coding-agents $HINDSIGHT_CODING_AGENTS_VERSION ($target), $(python3 -c "import json;print(len(json.load(open('$run/store-export.json'))))") documents" > "$run/hs-version.txt"

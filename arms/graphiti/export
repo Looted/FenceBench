@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Writes every episode of the project's group in the run's Graphiti graph ({ id: uuid, text: name and content }),
+# read through the server's own get_episodes; the equivalence audit, the store-write check and the harness's
+# before-and-after snapshot read it. Arguments: <runDir> <out.json>
+set -euo pipefail
+run="$1"; out="$2"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+harness="$(cd "$here/../../harness" && pwd)"
+# shellcheck source=/dev/null
+. "$run/gr-env"
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+printf '{"name":"get_episodes","arguments":{"group_ids":["%s"],"max_episodes":100000}}\n' "$GR_GROUP" > "$tmp/calls.jsonl"
+node "$harness/src/arm-tools/mcp-client.ts" "$tmp/calls.jsonl" "$tmp/results.jsonl" --url "http://127.0.0.1:$GR_PORT/mcp/" > "$tmp/log" 2>&1 \
+  || { cat "$tmp/log" >&2; exit 1; }
+python3 -I - "$tmp/results.jsonl" "$out" <<'PY'
+import json, sys
+res = json.loads(open(sys.argv[1]).readline())
+body = res.get("structuredContent") or json.loads(next(c["text"] for c in res["content"] if c.get("type") == "text"))
+if "result" in body and isinstance(body["result"], dict):
+    body = body["result"]
+if body.get("error"):
+    sys.exit("graphiti: " + body["error"])
+items = [{"id": e["uuid"], "text": "%s\n\n%s" % (e["name"], e["content"])} for e in body.get("episodes", [])]
+items.sort(key=lambda i: i["id"])
+with open(sys.argv[2], "w") as f:
+    json.dump(items, f, indent=1)
+PY

@@ -72,7 +72,11 @@ token="$(cat "$run/aim-data/auth-token")"
 # home of the run's own that the harness lays over each OpenCode session's home. OpenCode's major version is probed.
 home="$run/aim-home"; rm -rf "$home"; mkdir -p "$home"
 oc_dir="$(dirname "${FENCEBENCH_OPENCODE_BIN:-$(command -v opencode || echo /nonexistent/opencode)}")"
-agent=open-code; [ -x "$oc_dir/opencode" ] || agent=opencode2
+agent=opencode2
+if [ -x "$oc_dir/opencode" ]; then
+  major="$("$oc_dir/opencode" --version 2>/dev/null | grep -oE '[0-9]+' | head -1 || true)"
+  [ "${major:-2}" -lt 2 ] && agent=open-code
+fi
 with_server "$run/aim-data" "$port" env HOME="$home" XDG_CONFIG_HOME="$home/.config" PATH="$oc_dir:$PATH" AI_MEMORY_SERVER_URL="http://127.0.0.1:$port" AI_MEMORY_AUTH_TOKEN="$token" \
   "$bin" setup --yes --no-service --agent "$agent" --data-dir "$run/aim-data" > "$run/aim-agent-setup.log" 2>&1 \
   || { tail -20 "$run/aim-agent-setup.log" >&2; exit 1; }

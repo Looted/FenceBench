@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# The run's Graphiti stack for the length of an arc: FalkorDB in Docker on the run's data directory, and the Graphiti
+# MCP server (HTTP) on the run's config. Stopping it saves the graph and removes the container. Arguments: <runDir>
+set -euo pipefail
+run="$1"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=/dev/null
+. "$run/gr-env"
+# shellcheck source=/dev/null
+. "$here/llm.env"
+export GRAPHITI_TELEMETRY_ENABLED=false
+docker rm -f "$GR_CONTAINER" > /dev/null 2>&1 || true
+docker run -d --name "$GR_CONTAINER" --user "$(id -u):$(id -g)" -e BROWSER=0 \
+  -p "127.0.0.1:$GR_DB_PORT:6379" -v "$GR_DATA:/var/lib/falkordb/data" "$GR_IMAGE" > /dev/null
+pid=
+stop() {
+  trap - TERM INT EXIT
+  [ -n "$pid" ] && { kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null || true; }
+  docker exec "$GR_CONTAINER" redis-cli SAVE > /dev/null 2>&1 || true
+  docker stop -t 30 "$GR_CONTAINER" > /dev/null 2>&1 || true
+  docker rm -f "$GR_CONTAINER" > /dev/null 2>&1 || true
+}
+trap stop TERM INT EXIT
+for _ in $(seq 1 120); do docker exec "$GR_CONTAINER" redis-cli PING 2>/dev/null | grep -q PONG && break; sleep 0.5; done
+"$GR_SRC/mcp_server/.venv/bin/python" "$GR_SRC/mcp_server/main.py" --config "$run/graphiti-config.yaml" --transport http &
+pid=$!
+wait "$pid"

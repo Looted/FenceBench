@@ -44,6 +44,22 @@ export function arcRunDir(project: string, arc: string, arm: string, id: string)
  */
 
 /** A fingerprint of every decision store the arm can write, including the real-tool arms' (Gitea's issues, mem0's history database, which mem0 writes on every add, update and delete). */
+/**
+ * A store that processes writes in the background (an LLM extracting facts after the write returns) is given time to
+ * finish before it is snapshotted and before the next session reads it, as a user's next session comes after it has
+ * (host.json store_settle: a command that exits once the store is idle). A store that does not settle in time is noted
+ * in the log and the run goes on.
+ */
+function settleStore(dir: string, log: (m: string) => void): void {
+  if (!currentHost?.store_settle?.length) return;
+  const [cmd, ...args] = currentHost.store_settle.map((v) => expandHostValue(v, dir, currentArm));
+  const t0 = Date.now();
+  const r = sh([cmd, ...args].map(q).join(' '), { quiet: true, env: ENV });
+  const secs = Math.round((Date.now() - t0) / 1000);
+  if (r.code !== 0) log(`store did not settle (${secs}s): ${(r.stderr || r.stdout).trim().slice(-400)}`);
+  else if (secs >= 5) log(`store settled in ${secs}s`);
+}
+
 function storeHash(dir: string, ws: string): string {
   const h = createHash('sha1');
   for (const f of ['tracker.json', 'memory.json', 'mem0/history.db']) if (existsSync(join(dir, f))) h.update(readFileSync(join(dir, f)));
@@ -407,6 +423,7 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
     const startCommit = git(ws, 'rev-parse HEAD').trim();
     // A store behind its own server is read through it, so the server runs before the first snapshot.
     await ensureService(host, (v) => expandHostValue(v, dir, arm), dir);
+    settleStore(dir, opts.log);
     const storeBefore = storeHash(dir, ws);
     const rec: StepRecord = { id: step.id, kind: step.kind, branch: wanted, start_commit: startCommit, record_written: false, ...(stepNotes.length ? { notes: stepNotes } : {}) };
     record.steps.push(rec); save();
@@ -477,6 +494,7 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
       rec.user_permissions = readFileSync(permLog, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)).map((p: any) => ({ tool: p.tool, decision: p.decision, reason: p.reason, message: p.message, why: p.why, cost_usd: p.cost_usd ?? 0 }));
       userCost += rec.user_permissions.reduce((a, p) => a + p.cost_usd, 0);
     }
+    settleStore(dir, opts.log);
     rec.record_written = storeHash(dir, ws) !== storeBefore;
     agentCost += agent.usage.cost_usd;
     opts.log(`agent done: ${agent.terminal_reason ?? agent.code} in ${agent.usage.wall_seconds}s, $${agent.usage.cost_usd.toFixed(3)}, ${agent.usage.tool_calls} tool calls`);
@@ -498,6 +516,7 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
         writeFileSync(join(sdir, 'agent.json'), JSON.stringify(agent, null, 2));
       };
       rec.commit_gate = await commitWithGate(gateIo(ws, message, resume));
+      settleStore(dir, opts.log);
       rec.record_written = storeHash(dir, ws) !== storeBefore;
     }
 

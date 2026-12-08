@@ -49,9 +49,9 @@ export const STORE_WRITE = new RegExp(
     'mempalace_add_drawer', 'mempalace_update_drawer', 'mempalace_delete_drawers?', 'mempalace_checkpoint', 'mempalace_kg_add', 'mempalace_kg_supersede', 'mempalace_kg_invalidate', 'mempalace_diary_write',
     // ai-memory
     'memory_write_page', 'memory_write_pages_batch', 'memory_patch_page', 'memory_delete_page', 'memory_restore_page',
-    // hindsight (MCP server and the coding-agents plugin's native tools)
-    'retain', 'hindsight_retain', 'hindsight_ingest_document', 'hindsight_capture_initiative', 'hindsight_update_page', 'hindsight_delete_memory',
+    // hindsight (the coding-agent integration's tools, native in OpenCode and over its MCP server elsewhere)
+    'hindsight_ingest_document', 'hindsight_capture_initiative',
     // graphiti (add_memory above)
-    'delete_episode', 'delete_entity_edge',
+    'add_triplet', 'delete_episode', 'delete_entity_edge', 'clear_graph',
   ].join('|') + ')$|kb_upsert|kb_update',
 );

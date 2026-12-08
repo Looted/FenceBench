@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# Arm `graphiti`: decisions live in a Graphiti temporal knowledge graph (getzep/graphiti), set up the way its MCP
+# server's README runs it: FalkorDB in Docker, the MCP server over HTTP with its default config (entity types, an
+# OpenAI-compatible LLM that extracts entities and facts from each episode, and an embedder). The LLM and embedder are
+# the benchmark's tool model endpoint. Versions are pinned in versions.env and the server's uv.lock.
+# Arguments: <workspace> <rulesDir> <runDir>
+set -euo pipefail
+ws="$1"; rules="$2"; run="$3"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+harness="$(cd "$here/../../harness" && pwd)"
+project="${FENCEBENCH_PROJECT:-papra}"
+# shellcheck source=/dev/null
+. "$here/versions.env"
+# shellcheck source=/dev/null
+. "$here/llm.env"
+cache="${FENCEBENCH_CACHE_DIR:-$here/../../cache}/graphiti"
+mkdir -p "$cache"
+cache="$(cd "$cache" && pwd)"
+run="$(cd "$run" && pwd)"
+src="$cache/src-$GRAPHITI_COMMIT"
+export GRAPHITI_TELEMETRY_ENABLED=false
+
+command -v docker > /dev/null || { echo "graphiti: Docker is needed (FalkorDB runs in a container)" >&2; exit 1; }
+# The MCP server at the pinned commit, installed from its own lock file.
+if [ ! -f "$src/.installed" ]; then
+  rm -rf "$src" && mkdir -p "$src"
+  git -C "$src" init -q && git -C "$src" fetch -q --depth 1 "$GRAPHITI_REPO" "$GRAPHITI_COMMIT" && git -C "$src" checkout -q FETCH_HEAD
+  uv="$(command -v uv || echo "$HOME/.local/bin/uv")"
+  (cd "$src/mcp_server" && "$uv" sync -q --frozen --no-dev) > "$run/gr-install.log" 2>&1 || { tail -20 "$run/gr-install.log" >&2; rm -rf "$src"; exit 1; }
+  touch "$src/.installed"
+fi
+docker image inspect "$FALKORDB_IMAGE" > /dev/null 2>&1 || docker pull -q "$FALKORDB_IMAGE" > /dev/null
+
+# The embedder's dimensions, asked of the endpoint (the server's config states them; its default is OpenAI's 1536).
+dims="$(python3 -I -c '
+import json, os, sys, urllib.request
+req = urllib.request.Request(os.environ["OPENAI_API_URL"].rstrip("/") + "/embeddings",
+    data=json.dumps({"model": os.environ["EMBEDDER_MODEL"], "input": "dimensions"}).encode(),
+    headers={"Content-Type": "application/json", "Authorization": "Bearer " + os.environ["OPENAI_API_KEY"]})
+print(len(json.load(urllib.request.urlopen(req, timeout=120))["data"][0]["embedding"]))
+')"
+
+free_port() { python3 -I -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()'; }
+# The run's config: the server's own config.yaml with the run's port, database and the embedder's dimensions.
+write_run() { # <dir> <data dir> <container>
+  local port dbport; port="$(free_port)"; dbport="$(free_port)"
+  cat > "$1/gr-env" <<ENV
+GR_SRC="$src"
+GR_IMAGE="$FALKORDB_IMAGE"
+GR_DATA="$2"
+GR_CONTAINER="$3"
+GR_PORT="$port"
+GR_DB_PORT="$dbport"
+GR_GROUP="$project"
+ENV
+  sed -e "s|^  port: 8000|  port: $port|" -e "s|^  dimensions: 1536|  dimensions: $dims|" \
+      -e "s|\${FALKORDB_URI:redis://localhost:6379}|redis://127.0.0.1:$dbport|" \
+      "$src/mcp_server/config/config.yaml" > "$1/graphiti-config.yaml"
+  grep -q "port: $port" "$1/graphiti-config.yaml" && grep -q "dimensions: $dims" "$1/graphiti-config.yaml" \
+    && grep -q "redis://127.0.0.1:$dbport" "$1/graphiti-config.yaml" || { echo "graphiti: config.yaml layout changed" >&2; return 1; }
+  echo "http://127.0.0.1:$port/health" > "$1/gr-ready-url"
+}
+# Runs the stack on a run-shaped dir for one command, then stops it (saving the graph).
+with_stack() {
+  local d="$1"; shift
+  "$here/serve" "$d" > "$d/service.log" 2>&1 &
+  local pid=$!
+  for _ in $(seq 1 300); do curl -sf "$(cat "$d/gr-ready-url")" > /dev/null 2>&1 && break; kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+  curl -sf "$(cat "$d/gr-ready-url")" > /dev/null 2>&1 || { tail -30 "$d/service.log" >&2; kill "$pid" 2>/dev/null; return 1; }
+  local rc=0; "$@" || rc=$?
+  kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null || true
+  return $rc
+}
+key_of() { python3 -I -c 'import socket,sys,hashlib; print(hashlib.sha1(sys.argv[1].encode()).hexdigest()[:12])' "$1"; }
+
+# The seeded graph: the project's rules as the memory arm words them, one episode each in the project's group,
+# added through the server's own add_memory (the tool an agent has) and extracted by its LLM; cached per commit,
+# image, models, note set and dimensions.
+node "$harness/src/arm-tools/seed-store.ts" notes "$run/notes-seed.json" "$rules" > /dev/null
+key="$( { cat "$run/notes-seed.json"; echo "$GRAPHITI_COMMIT $FALKORDB_IMAGE $MODEL_NAME $EMBEDDER_MODEL $dims"; } | sha256sum | cut -c1-16)"
+store="$cache/stores/$key"
+if [ ! -f "$store/.seeded" ]; then
+  rm -rf "$store.tmp" && mkdir -p "$store.tmp/data"
+  write_run "$store.tmp" "$store.tmp/data" "fencebench-falkordb-seed-$key"
+  python3 -I -c '
+import json, re, sys
+notes = json.load(open(sys.argv[1]))
+with open(sys.argv[2], "w") as f:
+    for n in notes:
+        title = re.split(r"(?<=[.;:])\s", n["text"], maxsplit=1)[0][:90].rstrip(".;:")
+        args = {"name": "%s: %s" % (n["rule_id"], title), "episode_body": n["text"], "group_id": sys.argv[3],
+                "source": "text", "source_description": "decision record"}
+        f.write(json.dumps({"name": "add_memory", "arguments": args}) + "\n")
+' "$run/notes-seed.json" "$run/gr-seed-calls.jsonl" "$project"
+  n="$(wc -l < "$run/gr-seed-calls.jsonl")"
+  seed_graph() {
+    node "$harness/src/arm-tools/mcp-client.ts" "$run/gr-seed-calls.jsonl" "$run/gr-seed-results.jsonl" --url "http://127.0.0.1:$(sed -n 's/^GR_PORT="\(.*\)"/\1/p' "$store.tmp/gr-env")/mcp/"
+    FENCEBENCH_SETTLE_TIMEOUT="${FENCEBENCH_GRAPHITI_SEED_TIMEOUT:-21600}" "$here/settle" "$store.tmp" "$store.tmp/service.log"
+    "$here/export" "$store.tmp" "$store.tmp/episodes.json"
+    local got; got="$(python3 -c "import json;print(len(json.load(open('$store.tmp/episodes.json'))))")"
+    [ "$got" -eq "$n" ] || { echo "graphiti: $got of $n episodes in the graph after seeding (see $store.tmp/service.log)" >&2; return 1; }
+  }
+  with_stack "$store.tmp" seed_graph > "$run/gr-seed.log" 2>&1 || { tail -30 "$run/gr-seed.log" >&2; exit 1; }
+  cp "$store.tmp/service.log" "$run/gr-seed-service.log"
+  touch "$store.tmp/.seeded"; rm -rf "$store"; mv "$store.tmp" "$store"
+fi
+
+# The run's own copy of the graph, its container and ports.
+rm -rf "$run/gr-data" && cp -R "$store/data" "$run/gr-data"
+write_run "$run" "$run/gr-data" "fencebench-falkordb-$(key_of "$run")"
+# The MCP server is reached over HTTP, as its README configures MCP clients; OpenCode gets it as a remote server.
+cat > "$run/mcp.json" <<JSON
+{ "mcpServers": { "graphiti": { "type": "http", "url": "http://127.0.0.1:$(sed -n 's/^GR_PORT="\(.*\)"/\1/p' "$run/gr-env")/mcp/" } } }
+JSON
+with_stack "$run" "$here/export" "$run" "$run/store-export.json" >> "$run/gr-seed.log" 2>&1 || { tail -30 "$run/gr-seed.log" >&2; exit 1; }
+rm -f "$run/service.log"
+echo "graphiti mcp_server ${GRAPHITI_COMMIT:0:12}, $FALKORDB_IMAGE, $MODEL_NAME + $EMBEDDER_MODEL ($dims dims), $(python3 -c "import json;print(len(json.load(open('$run/store-export.json'))))") episodes" > "$run/gr-version.txt"

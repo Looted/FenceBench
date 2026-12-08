@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Writes what the run's Hindsight bank holds, from the server's own API. Arguments: <runDir> <out.json> [--snapshot]
+# Export: every document as { id, text } (the equivalence audit and the store-write check read it).
+# Snapshot: what an agent writes on purpose, hashed by the harness before and after each session: documents other than
+# session transcripts (source:chat, written back by the plugin every turn) and commits (source:git, ingested at
+# session start), by id and content hash. The bank's pages are left out: the server refreshes them by itself, and the
+# integration gives the agent no tool that writes one.
+set -euo pipefail
+run="$1"
+# shellcheck source=/dev/null
+. "$run/hs-env"
+exec python3 -I - "http://127.0.0.1:$HS_PORT" "$HS_BANK" "$2" "${3:-}" <<'PY'
+import json, sys, urllib.parse, urllib.request
+api, bank, out, mode = sys.argv[1:5]
+base = "%s/v1/default/banks/%s" % (api, urllib.parse.quote(bank, safe=""))
+def get(path):
+    with urllib.request.urlopen(base + path, timeout=60) as r:
+        return json.load(r)
+docs, offset = [], 0
+while True:
+    page = get("/documents?limit=100&offset=%d" % offset)
+    docs += page["items"]
+    offset += len(page["items"])
+    if not page["items"] or offset >= page["total"]:
+        break
+docs.sort(key=lambda d: d["id"])
+if mode == "--snapshot":
+    skip = {"source:chat", "source:git"}
+    kept = [[d["id"], d["content_hash"]] for d in docs if not skip & set(d.get("tags") or [])]
+    result = kept
+else:
+    result = []
+    for d in docs:
+        full = get("/documents/" + urllib.parse.quote(d["id"], safe=""))
+        result.append({"id": d["id"], "text": full.get("original_text") or "", "tags": d.get("tags") or []})
+with open(out, "w") as f:
+    json.dump(result, f, indent=1, sort_keys=True)
+PY

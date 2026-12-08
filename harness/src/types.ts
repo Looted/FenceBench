@@ -120,6 +120,8 @@ export interface ArmHost {
   service?: { command: string; args?: string[]; env?: Record<string, string>; ready_url?: string; ready_timeout_seconds?: number };
   /** A command printing the store's current content (its own export), hashed to tell whether a session wrote to the store; `${RUN_DIR}` expands. */
   store_snapshot?: string[];
+  /** A command that exits once the arm's store has finished processing writes in the background (run before each snapshot). */
+  store_settle?: string[];
 }
 
 export interface AgentConfig {

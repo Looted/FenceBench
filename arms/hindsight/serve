@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# The run's Hindsight server (hindsight-api with its embedded PostgreSQL, on the ports and database instance the arm's
+# setup chose), for the length of an arc. Arguments: <runDir>
+set -euo pipefail
+run="$1"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=/dev/null
+. "$run/hs-env"
+# shellcheck source=/dev/null
+. "$here/llm.env"
+export HOME="$HS_HOME" HINDSIGHT_API_HOST=127.0.0.1 HINDSIGHT_API_PORT="$HS_PORT"
+export HINDSIGHT_API_DATABASE_URL="pg0://$HS_INSTANCE:$HS_PG_PORT" HF_HUB_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1
+exec "$HS_VENV/bin/hindsight-api"
