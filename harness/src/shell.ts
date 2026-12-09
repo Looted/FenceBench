@@ -1,6 +1,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, appendFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { withKibiTelemetry } from './telemetry.ts';
 
 export interface ShResult {
   code: number;
@@ -14,7 +15,7 @@ export function sh(command: string, opts: { cwd?: string; env?: NodeJS.ProcessEn
   const start = Date.now();
   const r = spawnSync('bash', ['-c', command], {
     cwd: opts.cwd,
-    env: opts.env ?? process.env,
+    env: withKibiTelemetry(opts.env ?? process.env),
     input: opts.input,
     encoding: 'utf8',
     maxBuffer: 256 * 1024 * 1024,
@@ -51,7 +52,7 @@ export function stream(
   writeFileSync(opts.stderrFile, '');
   const start = Date.now();
   return new Promise((resolvePromise) => {
-    const child = spawn(cmd, args, { cwd: opts.cwd, env: opts.env, stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn(cmd, args, { cwd: opts.cwd, env: withKibiTelemetry(opts.env ?? process.env), stdio: ['pipe', 'pipe', 'pipe'] });
     let timed_out = false;
     const timer = setTimeout(() => {
       timed_out = true;
