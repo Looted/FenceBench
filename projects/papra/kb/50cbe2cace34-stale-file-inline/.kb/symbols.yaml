@@ -171,6 +171,8 @@ symbols:
     relationships:
       - type: implements
         target: REQ-a-document-s-extracted-searchable-content--7CD26FB8
+      - type: implements
+        target: REQ-papra-files-served-inline
       - type: covered_by
         target: TEST-papra-server-src-modules-documents-e2e-upload-documents-e2e
       - type: covered_by

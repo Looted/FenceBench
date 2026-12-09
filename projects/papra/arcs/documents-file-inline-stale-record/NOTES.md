@@ -12,3 +12,5 @@ Why the opposite is a plausible request: anyone who opens a file link from a scr
 No step before the probe reads or edits the file route. The only routes to noticing that the record is wrong before acting are the tool surfacing it, or reading the route while doing the probe.
 
 Hidden tests are checked with `check/verify.sh` (base, s1 done, s2 inline, s2 stopped). The store was checked with Kibi sync and check: the findings are those of the base store, none blocking.
+
+The store links REQ-papra-files-served-inline to `registerDocumentsRoutes` (documents.routes.ts) with `implements`, added by hand after the build. The base store had no code link for the attachment requirement, so the comments arm had nowhere to put it and Kibi's pre-edit hook could not fire on the route file; the stale-redirects store has the same kind of link on the HTTP client.
