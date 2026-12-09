@@ -3,6 +3,7 @@ import { homedir } from 'node:os';
 import { join, isAbsolute } from 'node:path';
 import { ARMS_DIR, HARNESS_DIR } from './config.ts';
 import { stream } from './shell.ts';
+import { KIBI_TELEMETRY_ENV, withKibiTelemetry } from './telemetry.ts';
 import { priceTokens } from './pricing.ts';
 import type { AgentConfig, ArmHost, ModelTokens, SurfacePoint, Usage } from './types.ts';
 import { expandHostValue, workspaceDir } from './workspace.ts';
@@ -76,7 +77,7 @@ export function buildEnv(dir: string, arm: string, host: ArmHost, hostDir = dir,
   }
   if (prepend.length > 0) env.PATH = [...prepend, env.PATH ?? ''].join(':');
   for (const [k, v] of Object.entries(host.env ?? {})) env[k] = expandHostValue(v, hostDir, arm);
-  return env;
+  return withKibiTelemetry(env);
 }
 
 export function buildArgs(agent: AgentConfig, dir: string, arm: string, host: ArmHost, prompt: string, hostDir = dir, resume?: string): string[] {
@@ -131,7 +132,7 @@ export async function runAgentWithHost(dir: string, arm: string, agent: AgentCon
   if (agent.user_permissions) {
     writeFileSync(join(dir, 'user-mcp.json'), JSON.stringify({ mcpServers: { approvals: { command: process.execPath, args: [join(HARNESS_DIR, 'src', 'arm-tools', 'user-approver.ts'), '--dir', dir] } } }, null, 2));
   }
-  writeFileSync(join(dir, `agent-command${sfx}.json`), JSON.stringify({ cmd: 'claude', args, env_overrides: host.env ?? {} }, null, 2));
+  writeFileSync(join(dir, `agent-command${sfx}.json`), JSON.stringify({ cmd: 'claude', args, env_overrides: { ...(host.env ?? {}), ...KIBI_TELEMETRY_ENV } }, null, 2));
   const r = await stream('claude', args, {
     cwd: ws,
     env,
