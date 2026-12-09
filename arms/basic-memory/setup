@@ -43,7 +43,7 @@ cp -R "$store/notes" "$run/bm-notes"; cp -R "$store/config" "$run/bm-config"
 python3 -I "$here/repoint.py" "$run/bm-config" "$store/notes" "$run/bm-notes"
 BASIC_MEMORY_CONFIG_DIR="$run/bm-config" "$venv/bin/basic-memory" project index papra >> "$run/bm-seed.log" 2>&1 || { tail -20 "$run/bm-seed.log" >&2; exit 1; }
 cat > "$run/mcp.json" <<JSON
-{ "mcpServers": { "basic-memory": { "command": "$venv/bin/basic-memory", "args": ["mcp"],
+{ "mcpServers": { "basic-memory": { "command": "$venv/bin/basic-memory", "args": ["mcp"], "opencode_protocol": "2026-07-28",
   "env": { "BASIC_MEMORY_CONFIG_DIR": "$run/bm-config", "BASIC_MEMORY_SEMANTIC_EMBEDDING_CACHE_DIR": "$BASIC_MEMORY_SEMANTIC_EMBEDDING_CACHE_DIR", "HF_HUB_OFFLINE": "1", "HF_HUB_DISABLE_TELEMETRY": "1", "DO_NOT_TRACK": "1" } } } }
 JSON
 echo "$(grep -i '^basic-memory==' "$here/requirements.lock"), $(find "$run/bm-notes" -name '*.md' | wc -l) notes" > "$run/bm-version.txt"
