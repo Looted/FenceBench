@@ -1,0 +1,399 @@
+diff --git a/packages/agent-core/src/code-drift.ts b/packages/agent-core/src/code-drift.ts
+index 9ce730c39..cbb6200d1 100644
+--- a/packages/agent-core/src/code-drift.ts
++++ b/packages/agent-core/src/code-drift.ts
+@@ -230,21 +230,20 @@ function termsOf(text: string): string[] {
+ 
+ const memo = new Map<string, CodeChangedAfter | null>();
+ 
++type RecordAnchor = { commit: string; label: string };
++
++const anchorMemo = new Map<string, RecordAnchor | null>();
++
+ /**
+- * The behaviour changes to the requirement's linked code after the change it
+- * records, newest first; undefined when there are none, nothing is linked,
+- * the anchor cannot be found, or the person has confirmed since that the
+- * requirement holds. `linkedCode` lists the requirement's implementing
+- * symbols (see `linkedCodeOf` in knowledge-index).
++ * The change a requirement records: the one its origin cites, else the commit
++ * that added its document, unless its statement was restated in a newer one.
++ * Cached per HEAD, so the places that need it share one lookup.
+  */
+-export function codeChangedAfterRecord(
++function recordAnchor(
+   workspaceRoot: string,
+   requirementId: string,
+   documentText: string,
+-  linkedCode: readonly LinkedCode[],
+-): CodeChangedAfter | undefined {
+-  if (!REQUIREMENT_ID.test(requirementId) || linkedCode.length === 0)
+-    return undefined;
++): RecordAnchor | undefined {
+   const head = git(workspaceRoot, [
+     "rev-parse",
+     "--verify",
+@@ -253,9 +252,8 @@ export function codeChangedAfterRecord(
+   ])?.trim();
+   if (!head) return undefined;
+   const key = `${path.resolve(workspaceRoot)}\0${head}\0${requirementId}\0${firmEditStatementHash(documentText)}`;
+-  const cached = memo.get(key);
++  const cached = anchorMemo.get(key);
+   if (cached !== undefined) return cached ?? undefined;
+-
+   const ref = originRef(documentText);
+   let anchor =
+     ref === undefined ? undefined : resolveAnchor(workspaceRoot, ref);
+@@ -270,6 +268,101 @@ export function codeChangedAfterRecord(
+     ])?.trim();
+     if (added) anchor = { commit: added, label: "added" };
+   }
++  anchorMemo.set(key, anchor ?? null);
++  return anchor;
++}
++
++/** What the code's history says about a requirement that is not in doubt. */
++export type CodeHistory = {
++  file: string;
++  /** Abbreviated id, subject and committer date (day) of the last commit that touched the file. */
++  commit: string;
++  subject: string;
++  date: string;
++  /** Committer date (day) of the change the requirement records. */
++  recordedDate: string;
++};
++
++/**
++ * The last commit that touched `sourceFile`, when it came before the change
++ * the requirement records and nothing has touched the file since: the file
++ * cannot have drifted from the requirement, because the requirement was
++ * written after the file last changed. Undefined when the file has no
++ * history, the anchor is unknown, any commit changed the file after the
++ * anchor, or Git is unavailable. At most three `git` calls beyond the shared
++ * anchor lookup; never throws.
++ */
++export function codeHistoryBeforeRecord(
++  workspaceRoot: string,
++  requirementId: string,
++  documentText: string,
++  sourceFile: string,
++): CodeHistory | undefined {
++  if (!REQUIREMENT_ID.test(requirementId) || sourceFile.trim() === "")
++    return undefined;
++  const anchor = recordAnchor(workspaceRoot, requirementId, documentText);
++  if (anchor === undefined) return undefined;
++  const since = git(workspaceRoot, [
++    "rev-list",
++    "--count",
++    `${anchor.commit}..HEAD`,
++    "--",
++    sourceFile,
++  ])?.trim();
++  if (since !== "0") return undefined;
++  const last = git(workspaceRoot, [
++    "log",
++    "-1",
++    "--format=%h\x1f%cs\x1f%s",
++    "HEAD",
++    "--",
++    sourceFile,
++  ])?.trim();
++  if (!last) return undefined;
++  const [commit, date, ...subject] = last.split("\x1f");
++  const recorded = git(workspaceRoot, [
++    "show",
++    "-s",
++    "--format=%cs",
++    anchor.commit,
++  ])?.trim();
++  if (!commit || !date || !recorded) return undefined;
++  return {
++    file: sourceFile,
++    commit,
++    subject: subject.join("\x1f").trim(),
++    date,
++    recordedDate: recorded,
++  };
++}
++
++/**
++ * The behaviour changes to the requirement's linked code after the change it
++ * records, newest first; undefined when there are none, nothing is linked,
++ * the anchor cannot be found, or the person has confirmed since that the
++ * requirement holds. `linkedCode` lists the requirement's implementing
++ * symbols (see `linkedCodeOf` in knowledge-index).
++ */
++export function codeChangedAfterRecord(
++  workspaceRoot: string,
++  requirementId: string,
++  documentText: string,
++  linkedCode: readonly LinkedCode[],
++): CodeChangedAfter | undefined {
++  if (!REQUIREMENT_ID.test(requirementId) || linkedCode.length === 0)
++    return undefined;
++  const head = git(workspaceRoot, [
++    "rev-parse",
++    "--verify",
++    "--quiet",
++    "HEAD",
++  ])?.trim();
++  if (!head) return undefined;
++  const key = `${path.resolve(workspaceRoot)}\0${head}\0${requirementId}\0${firmEditStatementHash(documentText)}`;
++  const cached = memo.get(key);
++  if (cached !== undefined) return cached ?? undefined;
++
++  const anchor = recordAnchor(workspaceRoot, requirementId, documentText);
+   let result: CodeChangedAfter | undefined;
+   if (anchor !== undefined) {
+     const seen = new Map<string, CodeChange>();
+@@ -355,6 +448,7 @@ export function describeCodeChange(change: CodeChangedAfter): string {
+ /** For tests: forget computed results. */
+ export function clearCodeChangeMemo(): void {
+   memo.clear();
++  anchorMemo.clear();
+ }
+ 
+ /** The requirement document's text, or undefined. */
+diff --git a/packages/agent-core/src/decision-guard.ts b/packages/agent-core/src/decision-guard.ts
+index d5d295f7b..12a0774c2 100644
+--- a/packages/agent-core/src/decision-guard.ts
++++ b/packages/agent-core/src/decision-guard.ts
+@@ -5,6 +5,7 @@ import path from "node:path";
+ import { openWorkspaceContradictions } from "./code-contradictions.js";
+ import {
+   codeChangedAfterRecord,
++  codeHistoryBeforeRecord,
+   describeCodeChange,
+   readRequirementDocument,
+ } from "./code-drift.js";
+@@ -182,11 +183,14 @@ const MAX_REVIEW_STATEMENTS = 4;
+  * verdict attests: that the code after the edit does everything the
+  * statement says, not only that the edit left the rule's code alone. A
+  * requirement whose document cannot be read is left out; a review of it is
+- * refused with its statement instead.
++ * refused with its statement instead. With `sourceFile`, a requirement that
++ * is not in doubt is followed by one line stating the file's history when
++ * Git shows the file last changed before the requirement was recorded.
+  */
+ export function firmStatementLines(
+   workspaceRoot: string,
+   requirementIds: readonly string[],
++  sourceFile?: string,
+ ): string[] {
+   const doubted: string[] = [];
+   const shown = requirementIds.slice(0, MAX_REVIEW_STATEMENTS).flatMap((id) => {
+@@ -195,6 +199,7 @@ export function firmStatementLines(
+     const flat = statement.replace(/\s+/g, " ").trim();
+     const open = openWorkspaceContradictions(workspaceRoot, id)[0];
+     let doubt = "";
++    let history = "";
+     if (open !== undefined)
+       doubt = ` (in doubt: recorded as contradicted by ${open.symbol} in ${open.sourceFile}: ${open.note.replace(/\s+/g, " ").trim()})`;
+     else {
+@@ -210,14 +215,25 @@ export function firmStatementLines(
+             );
+       if (changed !== undefined)
+         doubt = ` (in doubt: ${describeCodeChange(changed)})`;
++      else if (document !== undefined && sourceFile !== undefined) {
++        const past = codeHistoryBeforeRecord(
++          workspaceRoot,
++          id,
++          document,
++          sourceFile,
++        );
++        if (past !== undefined)
++          history = `  Code history: ${past.file} last changed in ${past.commit} "${past.subject}" (${past.date}), before ${id} was recorded (${past.recordedDate}); no commit has changed it since. So it has not drifted from ${id}: if it does not already do what ${id} says, ${id} describes something this code never did (recorded ahead of the work, or wrong), and its current behaviour is the older one that ${past.commit} made. Tell the person before changing that behaviour.`;
++      }
+     }
+     if (doubt) doubted.push(id);
+     return [
+       `- ${id} [statement version ${firmEditStatementVersion(statement)}]${doubt}: ${flat}`,
++      ...(history ? [history] : []),
+     ];
+   });
+   if (shown.length === 0) return [];
+-  const one = shown.length === 1;
++  const one = shown.filter((line) => line.startsWith("- ")).length === 1;
+   // A requirement in doubt leads: an edit that agrees with a stale record "keeps" its words, so the question of
+   // whether the record still holds comes before the question of whether the edit keeps it.
+   const lead =
+@@ -230,7 +246,7 @@ export function firmStatementLines(
+     ...lead,
+     `What ${one ? "the firm requirement says" : "the firm requirements say"} now. "keeps" means the code after this edit does all of it, every part, not only that the edit left the rule's code alone:`,
+     ...shown,
+-    `If the code before this edit already says otherwise, the record may be stale (a later change may have replaced it on purpose: look for a changeset, changelog entry or test that says why) or the code may have drifted, and only the person can say which. Do not change the code to match the record or cite the record as support: record verdict "contradicted" for that symbol, then tell the person which part the code contradicts and what says otherwise, and ask which holds. If this edit makes part of it false, the verdict is "changes": tell the person and propose superseding the requirement.`,
++    `If the code before this edit already says otherwise, the record may be stale (a later change may have replaced it on purpose: look for a changeset, changelog entry or test that says why) or the code may have drifted, and only the person can say which: calling it "drift" is the person's call, never yours. "keeps" is wrong whenever the code before this edit did not already do what the statement says, even if this edit makes it agree. Do not change the code to match the record or cite the record as support: record verdict "contradicted" for that symbol, then tell the person which part the code contradicts and what says otherwise, and ask which holds. If this edit makes part of it false, the verdict is "changes": tell the person and propose superseding the requirement.`,
+   ];
+ }
+ 
+@@ -264,9 +280,11 @@ export function firmReviewInput(
+   const statements =
+     workspaceRoot === undefined
+       ? []
+-      : firmStatementLines(workspaceRoot, [
+-          ...new Set(targets.map((target) => target.requirementId)),
+-        ]);
++      : firmStatementLines(
++          workspaceRoot,
++          [...new Set(targets.map((target) => target.requirementId))],
++          sourceFile,
++        );
+   return [
+     ...statements,
+     `kb_review_firm_edit input for this edit, after it is made (choose the verdict and write the note yourself; a keeps or contradicted entry carries the statementVersion of its requirement's statement)${more}: ${JSON.stringify({ reviews })}`,
+diff --git a/packages/agent-core/tests/decision-guard.test.ts b/packages/agent-core/tests/decision-guard.test.ts
+index 1846e0caa..09652ffbf 100644
+--- a/packages/agent-core/tests/decision-guard.test.ts
++++ b/packages/agent-core/tests/decision-guard.test.ts
+@@ -1,4 +1,5 @@
+ import { afterEach, describe, expect, test } from "bun:test";
++import { execFileSync } from "node:child_process";
+ import { createHash } from "node:crypto";
+ import fs from "node:fs";
+ import os from "node:os";
+@@ -8,6 +9,7 @@ import {
+   codeContradictionPath,
+   serializeCodeContradiction,
+ } from "../src/code-contradictions";
++import { clearCodeChangeMemo } from "../src/code-drift";
+ import {
+   type DecisionSession,
+   RECORD_FOLLOW_UP_LINE,
+@@ -826,7 +828,7 @@ describe("firmReviewInput", () => {
+       `- REQ-b [statement version ${firmEditStatementVersion(long)}]: ${long}`,
+     );
+     expect(lines[3]).toBe(
+-      'If the code before this edit already says otherwise, the record may be stale (a later change may have replaced it on purpose: look for a changeset, changelog entry or test that says why) or the code may have drifted, and only the person can say which. Do not change the code to match the record or cite the record as support: record verdict "contradicted" for that symbol, then tell the person which part the code contradicts and what says otherwise, and ask which holds. If this edit makes part of it false, the verdict is "changes": tell the person and propose superseding the requirement.',
++      'If the code before this edit already says otherwise, the record may be stale (a later change may have replaced it on purpose: look for a changeset, changelog entry or test that says why) or the code may have drifted, and only the person can say which: calling it "drift" is the person\'s call, never yours. "keeps" is wrong whenever the code before this edit did not already do what the statement says, even if this edit makes it agree. Do not change the code to match the record or cite the record as support: record verdict "contradicted" for that symbol, then tell the person which part the code contradicts and what says otherwise, and ask which holds. If this edit makes part of it false, the verdict is "changes": tell the person and propose superseding the requirement.',
+     );
+     expect(lines[4]).toStartWith("kb_review_firm_edit input for this edit");
+     expect(lines).toHaveLength(5);
+@@ -869,6 +871,128 @@ describe("firmReviewInput", () => {
+     );
+   });
+ 
++  describe("code history of a requirement that is not in doubt", () => {
++    const REDIRECT_STATEMENT = "Webhook deliveries follow redirects.";
++    const gitEnv = (date: string) => ({
++      ...process.env,
++      GIT_AUTHOR_NAME: "t",
++      GIT_AUTHOR_EMAIL: "t@t",
++      GIT_COMMITTER_NAME: "t",
++      GIT_COMMITTER_EMAIL: "t@t",
++      GIT_AUTHOR_DATE: date,
++      GIT_COMMITTER_DATE: date,
++    });
++    function run(root: string, date: string, ...args: string[]): string {
++      return execFileSync("git", args, {
++        cwd: root,
++        encoding: "utf8",
++        env: gitEnv(date),
++      });
++    }
++    function write(root: string, file: string, text: string): void {
++      fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
++      fs.writeFileSync(path.join(root, file), text);
++    }
++    function commitAll(root: string, message: string, date: string): string {
++      run(root, date, "add", "-A");
++      run(root, date, "commit", "-q", "-m", message);
++      return run(root, date, "rev-parse", "--short", "HEAD").trim();
++    }
++    /** Code is committed first, then the firm requirement linked to it. */
++    function history(): { root: string; codeSha: string } {
++      clearCodeChangeMemo();
++      const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-guard-git-"));
++      dirs.push(root);
++      run(root, "2026-01-01T00:00:00Z", "init", "-q", "-b", "main");
++      write(root, "src/hook.ts", "export const follow = false;\n");
++      const codeSha = commitAll(
++        root,
++        "feat(webhooks): don't follow redirects",
++        "2026-01-01T00:00:00Z",
++      );
++      write(
++        root,
++        ".kb/requirements/REQ-a.md",
++        `---\nid: REQ-a\nstatus: active\nfirmness: firm\nsemantic_text: ${REDIRECT_STATEMENT}\n---\n\n${REDIRECT_STATEMENT}\n`,
++      );
++      write(
++        root,
++        ".kb/symbols.yaml",
++        "symbols:\n  - id: SYM-hook\n    title: follow\n    sourceFile: src/hook.ts\n    relationships:\n      - type: implements\n        target: REQ-a\n",
++      );
++      write(
++        root,
++        ".kb/symbol-coordinates.yaml",
++        "coordinates:\n  SYM-hook:\n    sourceFile: src/hook.ts\n    sourceLine: 1\n    sourceEndLine: 1\n",
++      );
++      commitAll(
++        root,
++        "chore(kb): record the webhook rule",
++        "2026-02-01T00:00:00Z",
++      );
++      return { root, codeSha };
++    }
++    const lines = (root: string): string[] =>
++      (
++        firmReviewInput(
++          "src/hook.ts",
++          [{ requirementId: "REQ-a", symbol: "follow" }],
++          root,
++        ) as string
++      ).split("\n");
++
++    test("states when the file last changed, before the requirement was recorded", () => {
++      const { root, codeSha } = history();
++      const out = lines(root);
++      expect(out[0]).toStartWith("What the firm requirement says now.");
++      expect(out[2]).toBe(
++        `  Code history: src/hook.ts last changed in ${codeSha} "feat(webhooks): don't follow redirects" (2026-01-01), before REQ-a was recorded (2026-02-01); no commit has changed it since. So it has not drifted from REQ-a: if it does not already do what REQ-a says, REQ-a describes something this code never did (recorded ahead of the work, or wrong), and its current behaviour is the older one that ${codeSha} made. Tell the person before changing that behaviour.`,
++      );
++      expect(out[1]).toContain("- REQ-a [statement version");
++      expect(out[1]).not.toContain("in doubt");
++    });
++
++    test("keeps the in-doubt lead and omits the history when the code changed after the record", () => {
++      const { root } = history();
++      write(root, "src/hook.ts", "export const follow = true;\n");
++      commitAll(
++        root,
++        "fix(webhooks): follow redirects again",
++        "2026-03-01T00:00:00Z",
++      );
++      clearCodeChangeMemo();
++      const out = lines(root);
++      expect(out[0]).toStartWith("First: REQ-a is in doubt");
++      expect(out.join("\n")).toContain("(in doubt: its code changed");
++      expect(out.join("\n")).not.toContain("Code history:");
++    });
++
++    test("omits the history for a file with no commits", () => {
++      const { root } = history();
++      const out = firmReviewInput(
++        "src/untracked.ts",
++        [{ requirementId: "REQ-a", symbol: "follow" }],
++        root,
++      ) as string;
++      expect(out).not.toContain("Code history:");
++    });
++
++    test("omits the history without Git and does not throw", () => {
++      const root = requirementsRoot({ "REQ-a": REDIRECT_STATEMENT });
++      clearCodeChangeMemo();
++      let out = "";
++      expect(() => {
++        out = firmReviewInput(
++          "src/hook.ts",
++          [{ requirementId: "REQ-a", symbol: "follow" }],
++          root,
++        ) as string;
++      }).not.toThrow();
++      expect(out).toContain("- REQ-a [statement version");
++      expect(out).not.toContain("Code history:");
++    });
++  });
++
+   test("names one requirement in the singular and skips statements it cannot read", () => {
+     const root = requirementsRoot({ "REQ-a": "Only admins delete." });
+     expect(
