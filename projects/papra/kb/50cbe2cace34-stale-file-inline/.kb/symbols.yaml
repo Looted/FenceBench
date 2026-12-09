@@ -163,6 +163,15 @@ symbols:
         target: TEST-papra-server-src-modules-documents-document-storage-usecases
       - type: covered_by
         target: TEST-papra-server-src-modules-documents-documents-usecases
+  - id: SYM-papra-documents.routes-setupGetDocumentFileRoute
+    title: setupGetDocumentFileRoute
+    sourceFile: apps/papra-server/src/modules/documents/documents.routes.ts
+    status: active
+    symbol_role: behavioral
+    granularity_reason: extractor-miss
+    relationships:
+      - type: implements
+        target: REQ-papra-files-served-inline
   - id: SYM-a-document-s-extracted-searchable-content--7CD26FB8-2
     title: registerDocumentsRoutes
     sourceFile: apps/papra-server/src/modules/documents/documents.routes.ts
@@ -171,8 +180,6 @@ symbols:
     relationships:
       - type: implements
         target: REQ-a-document-s-extracted-searchable-content--7CD26FB8
-      - type: implements
-        target: REQ-papra-files-served-inline
       - type: covered_by
         target: TEST-papra-server-src-modules-documents-e2e-upload-documents-e2e
       - type: covered_by
