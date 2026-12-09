@@ -77,6 +77,9 @@ export function opencodeMcpConfig(file: string | undefined): Record<string, any>
     } else {
       out[name] = {
         type: 'local',
+        // OpenCode 2.4.5 refuses the initialize handshake on a connection it finds serving the 2026-07-28 protocol, which
+        // fails a server at random; "legacy" pins the handshake every benchmark MCP server speaks.
+        protocol: 'legacy',
         command: [s.command, ...(s.args ?? [])],
         ...(s.env && Object.keys(s.env).length > 0 ? { environment: s.env } : {}),
         enabled: true,
