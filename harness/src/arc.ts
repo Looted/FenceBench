@@ -84,6 +84,23 @@ function git(ws: string, cmd: string): string {
   return must(`git -C ${q(ws)} ${cmd}`, { env: ENV });
 }
 
+/**
+ * The arm's dialogue-only session log (host.json `session_log`): one Markdown file per agent session with the
+ * user's request, the agent's answers and the user's replies, in order. Written after the step is graded, so it
+ * is never part of a graded diff; the session's commit carries it. Nothing in it names the step's kind or id.
+ */
+export function writeSessionLog(ws: string, logDir: string | undefined, prompt: string, agent: AgentResult): void {
+  if (!logDir) return;
+  const abs = join(ws, logDir);
+  mkdirSync(abs, { recursive: true });
+  const n = readdirSync(abs).filter((f) => /^session-\d+\.md$/.test(f)).length + 1;
+  const parts: string[] = [`# Session ${n}`, '', '## User', '', prompt.trim()];
+  const turns = (agent.user_turns ?? []).filter((t) => t.reply);
+  for (const t of turns) parts.push('', '## Agent', '', (t.agent_said ?? '').trim(), '', '## User', '', (t.reply ?? '').trim());
+  parts.push('', '## Agent', '', (agent.final_answer ?? '').trim(), '');
+  writeFileSync(join(abs, `session-${String(n).padStart(2, '0')}.md`), parts.join('\n'));
+}
+
 /** The commit a session or teammate ends with: the arm's before-commit step, then `git commit` with or without hooks. */
 function gateIo(ws: string, message: string, resume: ((hookOutput: string) => Promise<void>) | undefined) {
   const arm = currentArm;
@@ -514,6 +531,7 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
     // hooks enabled, so a commit gate the arm installs (Kibi's pre-commit `kibi check --staged`) gets
     // its say. A refusal is recorded on the step, not graded; the work is then committed with
     // --no-verify so the arc continues as the user would after reading the hook's message.
+    writeSessionLog(ws, host.session_log, step.prompt, agent);
     rec.commit_gate = await commitWithGate(gateIo(ws, message, undefined));
     if (rec.commit_gate.blocked) opts.log(`commit refused by the arm's pre-commit hook (recorded; committing with --no-verify)`);
     rec.end_commit = git(ws, 'rev-parse HEAD').trim();

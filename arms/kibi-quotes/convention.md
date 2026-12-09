@@ -1,0 +1,1 @@
+When you record a decision the user states, keep their own words in the record: quote the sentences that state the decision, its reason, any assumption it rests on and any alternative they turned down, verbatim, in the requirement's body.

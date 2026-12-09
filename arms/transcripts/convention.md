@@ -1,0 +1,1 @@
+The conversations of earlier work sessions on this repository are kept verbatim under .sessions/ (one Markdown file per session, numbered in order). Before changing behaviour, search them for what was decided about the area you touch and why.

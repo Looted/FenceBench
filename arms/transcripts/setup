@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Arm `transcripts`: no decision store. The harness keeps a dialogue-only log of every earlier session under
+# .sessions/ in the repository (host.json `session_log`), the raw-log store an immutable conversation log gives.
+set -euo pipefail
+echo "arm transcripts: dialogue log only"

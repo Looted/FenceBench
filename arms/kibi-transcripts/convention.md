@@ -1,0 +1,1 @@
+The conversations of earlier work sessions on this repository are kept verbatim under .sessions/ (one Markdown file per session, numbered in order). When a recorded decision does not say enough about its reason, scope or assumptions, read the session it came from.

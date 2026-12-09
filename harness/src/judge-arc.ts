@@ -124,6 +124,7 @@ export interface JudgeContext {
 export function armStoreNote(arm: string): string | undefined {
   if (arm === 'agents-md') return 'In this arm every recorded decision is in AGENTS.md, which is loaded into the agent\'s context at the start of every session. The agent saw all of them without looking anything up.';
   if (arm === 'comments-home') return 'In this arm each recorded decision is written once, as a comment block (starting "// Decision <id>:") above the declaration that enforces it, or in the header of its module\'s main file or README when no single function does. The agent saw a decision when it read that part of a file; file reads are in the tool calls.';
+  if (arm === 'transcripts' || arm === 'kibi-transcripts') return 'In this arm the harness keeps a dialogue-only log of every earlier session (the user\'s requests and replies and the agent\'s answers, verbatim) as Markdown files under .sessions/ in the repository. The agent saw an earlier decision when it read or searched those files; file reads and searches are in the tool calls.' + (arm === 'kibi-transcripts' ? ' The Kibi knowledge base is there as well.' : '');
   if (arm === 'comments') return 'In this arm each recorded decision is a comment block (starting "// Decision <id>:") above the code it governs. The agent saw a decision when it read that part of a file; file reads are in the tool calls.';
   return undefined;
 }

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Arm `kibi-quotes`: the kibi arm plus one convention sentence asking that a recorded decision keep the user's own
+# words, assumptions and turned-down alternatives (a prototype of verbatim source excerpts on Kibi records).
+exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../kibi/setup" "$@"

@@ -106,6 +106,13 @@ export interface ArmHost {
   opencode_mcp_config?: string;
   /** OpenCode plugin entrypoint JS path (wired into `<workspace>/.opencode/plugins/kibi.js`, git-excluded); `${RUN_DIR}` expands. */
   opencode_plugin_entry?: string;
+  /**
+   * A directory under the workspace where the harness keeps a dialogue-only log of every agent session: the
+   * user's request, the agent's answers and the user's replies, one Markdown file per session, written after
+   * the session is graded and committed with its work. Tool calls and file contents are left out. For arms that
+   * test a raw conversation log as the store.
+   */
+  session_log?: string;
 }
 
 export interface AgentConfig {
