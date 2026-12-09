@@ -52,9 +52,10 @@ export function normalizeOpencodeInput(toolName: string, input: unknown): Record
 export function canonicalOpencodeToolName(opencodeName: string, input?: Record<string, any>): string {
   const raw = opencodeName.replace(/^file_system\./, '');
   if (raw === 'execute' && typeof input?.code === 'string') {
-    const m = /\btools(?:\.([a-zA-Z0-9_-]+)|\[['"]([a-zA-Z0-9_-]+)['"]\])\.([a-zA-Z0-9_]+)\s*\(/.exec(input.code);
+    // `tools.<server>.<tool>(`, with either part also written as `["<name>"]`.
+    const m = /\btools(?:\.([a-zA-Z0-9_-]+)|\[['"]([a-zA-Z0-9_-]+)['"]\])(?:\.([a-zA-Z0-9_]+)|\[['"]([a-zA-Z0-9_]+)['"]\])\s*\(/.exec(input.code);
     const server = m?.[1] ?? m?.[2];
-    const tool = m?.[3];
+    const tool = m?.[3] ?? m?.[4];
     if (server && tool && server !== 'opencode' && server !== 'automation') {
       return `mcp__${server}__${tool}`;
     }
