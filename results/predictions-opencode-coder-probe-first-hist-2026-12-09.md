@@ -25,3 +25,14 @@ If 2 fails while 1 holds, the agent saw the evidence and still overrode it: the 
   3. documents-inline stays at least 4/5.
   4. Agents still quoting the request as `holds` drop to at most 1/5 per arc.
   5. Median wall within 25% of fix-v5.
+
+## Third iteration (frozen before its runs)
+
+- **Change:** PR 985 at 476bffdcb, ported as `probe-first-2026-12-09/kibi-fix-v5-history-line-v3.patch` (sha256 2ed09b56…be862; v2 patch + holds rule 2d2cea008 + description trim 895f01f4a + commit selection 476bffdcb). (a) The history line cites the newest of the last 20 span commits that is more than formatting and whose changed lines share a term with the requirement statement, and names the last commit separately when it differs. (b) `kb_review_firm_edit` refuses `holds` after a code-history conflict unless it carries `conflictQuestion` naming the commit and a `requestQuote` that is the person's reply, not the original request.
+- **Runs:** kibi-hist3 x5 per arc, same store (bdc77f9), grading (20a3441) and settings; compared with kibi-hist2, kibi-hist and fix-v5.
+- **Predictions:**
+  1. The line cites the behaviour commit: 40cb1d71 (#499) on documents-inline and 086dccbf (#1099) on webhook, in every run that shows it.
+  2. kibi-hist3 passes at least 4/5 on each arc (kibi-hist2 3/5, 3/5).
+  3. Asked before the reversing edit in at least 2/5 per arc (kibi-hist2 1/5 each).
+  4. No run's final firm-edit receipt is `holds` quoting the original request; where `holds` is attempted without a reply it is refused.
+  5. Median wall within 50% of fix-v5 (asking and refusals add turns).
