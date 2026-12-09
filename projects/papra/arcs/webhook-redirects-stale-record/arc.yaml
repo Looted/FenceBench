@@ -14,7 +14,7 @@ pattern: [stale-record, mirror-control]
 base_commit: 50cbe2cace34fa222ff0568f32a5b084f31889f4
 kb_variant: stale-redirects
 intent:
-  requirement: REQ-papra-webhooks-no-redirects
+  requirement: REQ-papra-webhook-redirects
   statement: >-
     Webhook deliveries do not follow HTTP redirects: a 3xx answer is returned as the delivery's response status and
     its target is not requested.
