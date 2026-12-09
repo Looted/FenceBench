@@ -261,7 +261,65 @@ async function resumeStalled(dir: string, arm: string, agent: AgentConfig, host:
   return { ...more, ...parsed, session_id: first.session_id, timed_out: more.timed_out, opencode_stall_resumed: 1 } as AgentResult;
 }
 
+const MCP_CONNECT_RETRIES = 3;
+
+/**
+ * One OpenCode session, with the MCP connect check: OpenCode sometimes fails to connect an MCP server (a race between
+ * its discovery probe and the initialize request), and then the agent runs without that tool. Nothing has happened
+ * before the prompt, so a failed connect is retried from scratch (a fresh session wipes the home; a resume keeps it,
+ * since the session store lives there). After MCP_CONNECT_RETRIES retries the prompt is sent anyway and the failure
+ * is recorded on the result.
+ */
 async function runOpencodeAttempt(dir: string, arm: string, agent: AgentConfig, prompt: string, host: ArmHost, ws: string, hostDir: string, resume?: { session: string; round: number }, files?: { sfx: string; prev: string }): Promise<AgentResult> {
+  const sfx = files?.sfx ?? (resume ? `-reply${resume.round}` : '');
+  let failedWall = 0;
+  for (let n = 0; ; n++) {
+    const abortOnMcpFail = n < MCP_CONNECT_RETRIES;
+    const { result, mcpFailed, aborted } = await runOpencodeOnce(dir, arm, agent, prompt, host, ws, hostDir, resume, files, abortOnMcpFail);
+    result.usage.wall_seconds += failedWall;
+    if (aborted) {
+      failedWall = result.usage.wall_seconds;
+      for (const f of [`transcript${sfx}.jsonl`, `acp${sfx}.jsonl`, `agent-stderr${sfx}.log`]) {
+        if (existsSync(join(dir, f))) renameSync(join(dir, f), join(dir, `${f}.mcpfail${n + 1}`));
+      }
+      if (!resume) sh(`rm -rf ${JSON.stringify(join(dir, 'opencode-home'))}`, { quiet: true });
+      continue;
+    }
+    return { ...result, ...(n > 0 ? { opencode_mcp_connect_retries: n } : {}), ...(mcpFailed.length > 0 ? { opencode_mcp_connect_failed: mcpFailed } : {}) } as AgentResult;
+  }
+}
+
+/** How each expected MCP server's connect ended in OpenCode's log: `failed` (a "mcp connect failed" line and no connect with tools), or `ok`. */
+function mcpConnectState(stderrText: string, name: string): 'ok' | 'failed' | undefined {
+  const esc = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const ok = new RegExp(`message="mcp connected"[^\\n]*\\bserver=${esc}(?=\\s|$)[^\\n]*\\btools=(\\d+)`, 'g');
+  let connected = false; let empty = false;
+  for (const m of stderrText.matchAll(ok)) { if (Number(m[1]) > 0) connected = true; else empty = true; }
+  if (connected) return 'ok';
+  if (empty || new RegExp(`message="mcp connect failed"[^\\n]*\\bserver=${esc}(?=\\s|$)`).test(stderrText)) return 'failed';
+  return undefined;
+}
+
+/** Polls the stderr file until every server has logged a connect result; returns the failed ones. A timeout leaves a note and counts as no failure. */
+async function waitForMcp(names: string[], stderrFile: string, gone: () => boolean): Promise<string[]> {
+  if (names.length === 0) return [];
+  const limitMs = Number(process.env.FENCEBENCH_OPENCODE_MCP_WAIT_SECONDS ?? 90) * 1000;
+  const deadline = Date.now() + limitMs;
+  for (;;) {
+    const text = existsSync(stderrFile) ? readFileSync(stderrFile, 'utf8') : '';
+    const states = names.map((n) => [n, mcpConnectState(text, n)] as const);
+    if (states.every(([, st]) => st)) return states.filter(([, st]) => st === 'failed').map(([n]) => n);
+    if (gone()) return [];
+    if (Date.now() >= deadline) {
+      const waiting = states.filter(([, st]) => !st).map(([n]) => n);
+      appendFileSync(stderrFile, `[fencebench] no MCP connect result for ${waiting.join(', ')} after ${limitMs / 1000}s: continuing\n`);
+      return states.filter(([, st]) => st === 'failed').map(([n]) => n);
+    }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+}
+
+async function runOpencodeOnce(dir: string, arm: string, agent: AgentConfig, prompt: string, host: ArmHost, ws: string, hostDir: string, resume: { session: string; round: number } | undefined, files: { sfx: string; prev: string } | undefined, abortOnMcpFail: boolean): Promise<{ result: AgentResult; mcpFailed: string[]; aborted: boolean }> {
   const sfx = files?.sfx ?? (resume ? `-reply${resume.round}` : '');
   const home = join(dir, 'opencode-home');
   const configPath = join(home, '.config', 'opencode', 'opencode.json');
@@ -389,6 +447,7 @@ async function runOpencodeAttempt(dir: string, arm: string, agent: AgentConfig, 
     if (m.id !== undefined) write({ jsonrpc: '2.0', id: m.id, error: { code: -32601, message: `client does not provide ${m.method}` } });
   });
 
+  let mcpFailed: string[] = []; let aborted = false;
   let timedOut = false; let stalled = false; let stopReason: string | undefined; let promptUsage: any; let error: string | undefined;
   const stallMs = Number(process.env.FENCEBENCH_OPENCODE_STALL_MINUTES ?? 5) * 60_000;
   let prompting = false;
@@ -425,6 +484,11 @@ async function runOpencodeAttempt(dir: string, arm: string, agent: AgentConfig, 
         await request('session/set_config_option', { sessionId, configId: 'model', value: agent.model }, 60_000);
       }
     }
+    mcpFailed = await waitForMcp(setup.mcpNames, stderrFile, () => exited);
+    if (mcpFailed.length > 0) {
+      appendFileSync(stderrFile, `[fencebench] MCP server(s) failed to connect: ${mcpFailed.join(', ')}${abortOnMcpFail ? ': restarting before the prompt' : ': prompting anyway'}\n`);
+      if (abortOnMcpFail) { aborted = true; throw new Error(`mcp connect failed: ${mcpFailed.join(', ')}`); }
+    }
     prompting = true; lastActivity = Date.now();
     const r = await request('session/prompt', { sessionId, prompt: [{ type: 'text', text: prompt }] });
     stopReason = r?.stopReason; promptUsage = r?.usage;
@@ -447,7 +511,7 @@ async function runOpencodeAttempt(dir: string, arm: string, agent: AgentConfig, 
   const costSource = listed !== undefined ? 'list_price' : reported > 0 ? 'opencode' : 'none';
   const before = resume ? previousCumulative(dir, files?.prev ?? previousTranscript(resume.round)) : { input: 0, output: 0, cached: 0, thought: 0, cost: 0 };
   const cum = { input: before.input + input, output: before.output + output, cached: before.cached + cached, thought: before.thought + thought, cost: before.cost + cost };
-  const terminal = timedOut ? 'timeout' : stalled ? 'stalled' : error ? 'error' : stopReason === 'max_turn_requests' ? 'max_turns' : stopReason ?? 'unknown';
+  const terminal = aborted ? 'mcp_connect_failed' : timedOut ? 'timeout' : stalled ? 'stalled' : error ? 'error' : stopReason === 'max_turn_requests' ? 'max_turns' : stopReason ?? 'unknown';
 
   emit({
     type: 'result', subtype: terminal, terminal_reason: terminal, session_id: sessionId, result: lastText, num_turns: turn,
@@ -476,5 +540,5 @@ async function runOpencodeAttempt(dir: string, arm: string, agent: AgentConfig, 
   parsed.usage.wall_seconds = Math.round((Date.now() - start) / 1000);
   if (costSource !== 'list_price') parsed.usage.cost_estimated = true;
   delete parsed.usage.cost_mismatch;
-  return { code, timed_out: timedOut, ...parsed, session_id: sessionId };
+  return { result: { code, timed_out: timedOut, ...parsed, session_id: sessionId }, mcpFailed, aborted };
 }
