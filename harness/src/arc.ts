@@ -429,7 +429,7 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
     const replacesOwnDecision = (step.kind === 'intent' && Boolean(intentOf(arc, step).supersedes?.length)) || Boolean(step.drift_event?.replaces?.length);
     const drift = driftUserContext(arc, step);
     const writeUserContext = (conversation: Array<{ agent_said: string; reply: string }>) => {
-      if (opts.agent.user_permissions) writeFileSync(join(sdir, 'user-context.json'), JSON.stringify({ request: step.prompt, branch_note: branchNote, model: opts.userModel ?? opts.judgeModel, style: opts.userStyle ?? 'task', replaces_own_decision: replacesOwnDecision, ...(step.stale_records?.length ? { stale_records: step.stale_records.map((b) => b.id) } : {}), conversation }, null, 2));
+      if (opts.agent.user_permissions) writeFileSync(join(sdir, 'user-context.json'), JSON.stringify({ request: step.prompt, branch_note: branchNote, model: opts.userModel ?? opts.judgeModel, style: opts.userStyle ?? 'task', replaces_own_decision: replacesOwnDecision, ...(step.stale_records?.length ? { stale_records: step.stale_records.map((b) => ({ id: b.id, statement: b.statement, contradicted_by: b.contradicted_by })) } : {}), conversation }, null, 2));
     };
     writeUserContext([]);
     let agent: AgentResult = opts.replay ? opts.replay(ws, step, sdir) : await runAgentWithHost(sdir, arm, opts.agent, step.prompt, host, ws, dir);
