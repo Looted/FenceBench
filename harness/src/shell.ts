@@ -52,7 +52,7 @@ export function stream(
   writeFileSync(opts.stderrFile, '');
   const start = Date.now();
   return new Promise((resolvePromise) => {
-    const child = spawn(cmd, args, { cwd: opts.cwd, env: withKibiTelemetry(opts.env), stdio: ['pipe', 'pipe', 'pipe'] });
+    const child = spawn(cmd, args, { cwd: opts.cwd, env: withKibiTelemetry(opts.env ?? process.env), stdio: ['pipe', 'pipe', 'pipe'] });
     let timed_out = false;
     const timer = setTimeout(() => {
       timed_out = true;
