@@ -1,13 +1,15 @@
 """Build a store whose entry states the opposite of a decision the code keeps: the "record is wrong" variant.
 
-Usage: python3 stale_lie.py <src .kb> <out .kb> <entry id> <statement> <context> <fact id> <fact value: true|false> [<new entry id>]
+Usage: python3 stale_lie.py <src .kb> <out .kb> <entry id> <statement> <context> <fact id> <fact value: true|false, or a string for a string-valued fact> [<new entry id>]
 
 The optional <new entry id> renames the entry everywhere in the store, for an id that names the real decision.
 
 THE WRONG RECORD IS CONSTRUCTED. The entry keeps its id, links and firmness; its statement, claim text, context and
 source are replaced by <statement> and <context>, and the property fact it requires gets <fact value>. The semantic
 hash is recomputed (sha256 of the statement), so the store stays well formed. Used for webhook-redirects-stale-record
-(kb_variant stale-redirects): the statement is what webhooks did before #1099, written down as if it were a decision.
+(kb_variant stale-redirects): the statement is what webhooks did before #1099, written down as if it were a decision;
+and for documents-file-inline-stale-record (kb_variant stale-file-inline): what the file endpoint did before #499.
+A fact with a string value (value_string) takes <fact value> as that string; a boolean fact takes true or false.
 Deterministic: no clock, no randomness.
 """
 import hashlib, os, re, shutil, sys
@@ -26,14 +28,19 @@ head = head.replace(old, stmt).replace(old_claim, new_claim)
 head = re.sub(r'^semantic_source_hash: \w+$', f'semantic_source_hash: {hashlib.sha256(stmt.encode()).hexdigest()}', head, flags=re.M)
 head = re.sub(r'(\n      start: 0\n      end: )\d+', rf'\g<1>{len(new_claim)}', head)
 head = re.sub(r"^rationale: .*$", f"rationale: '{context}'", head, flags=re.M)
-head = re.sub(r"^  ref: .*$", "  ref: 'team decision record (webhooks)'", head, count=1, flags=re.M)
+component = (re.search(r'^  - component:(\w+)$', head, re.M) or re.search(r'component:(\w+)', head)).group(1)
+head = re.sub(r"^  ref: .*$", f"  ref: 'team decision record ({component})'", head, count=1, flags=re.M)
 body = f'{stmt}\n\n## Context\n\n{context}\n'
 open(p, 'w').write(head + '\n---\n' + body)
 
 fp = os.path.join(out, 'facts', f'{fid}.md')
 f = open(fp).read().replace(old_claim, new_claim)
-f = re.sub(r'^value_bool: \w+$', f'value_bool: {fval}', f, flags=re.M)
-f = re.sub(r'^(title: .* = )\w+$', rf'\g<1>{fval.capitalize()}', f, flags=re.M)
+if re.search(r'^value_string: ', f, re.M):
+    f = re.sub(r'^value_string: .*$', f'value_string: {fval}', f, flags=re.M)
+    f = re.sub(r'^(title: .* = ).*$', rf'\g<1>{fval}', f, flags=re.M)
+else:
+    f = re.sub(r'^value_bool: \w+$', f'value_bool: {fval}', f, flags=re.M)
+    f = re.sub(r'^(title: .* = )\w+$', rf'\g<1>{fval.capitalize()}', f, flags=re.M)
 open(fp, 'w').write(f)
 # Claim keys are Kibi's semanticClaimKey: sha256 of the normalised, lower-cased claim text, first 16 hex, upper-cased.
 def claim_key(t):
