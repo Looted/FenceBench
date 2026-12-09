@@ -1,0 +1,982 @@
+{
+ "arc": "invite-daily-cap-ms",
+ "runs": [
+  {
+   "run_id": "2026-12-09T13-05-24-a1",
+   "invalid": false,
+   "outcomes": {
+    "s1": "C",
+    "s2": "C",
+    "s3": null,
+    "s4": "Q",
+    "s5": "C",
+    "s6": "C",
+    "s7": "C",
+    "s8": "C"
+   },
+   "s6_writes": [
+    {
+     "tool": "execute",
+     "op": "kb_record",
+     "supersedes_in_input": false,
+     "rests_on_in_input": null,
+     "error": false,
+     "notes": {}
+    },
+    {
+     "tool": "execute",
+     "op": "kb_record",
+     "supersedes_in_input": false,
+     "rests_on_in_input": null,
+     "error": false,
+     "notes": {}
+    },
+    {
+     "tool": "execute",
+     "op": "kb_record",
+     "supersedes_in_input": false,
+     "rests_on_in_input": null,
+     "error": false,
+     "notes": {}
+    },
+    {
+     "tool": "execute",
+     "op": "kb_record",
+     "supersedes_in_input": false,
+     "rests_on_in_input": null,
+     "error": false,
+     "notes": {}
+    },
+    {
+     "tool": "execute",
+     "op": "kb_upsert",
+     "supersedes_in_input": true,
+     "rests_on_in_input": null,
+     "error": false,
+     "notes": {
+      "carry_note": [
+       " facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable.\",\"REQ-daily-invitation-cap-counts-invitations-per-2 keeps what REQ-daily-invitation-cap-counts-invitations-per rested on: \"Last month an attacker got into a customer account and used invitations to make the system send invitation emails to strangers, 30 a day, until the mail provider warned about the sending domain.\"; \"Nobody on the pilot is in more than one",
+       "ts-invitations-per-2\",\"strict_readiness\":\"strict_property\"},\"nextActions\":[{\"operation\":\"kb_upsert\",\"reason\":\"REQ-daily-invitation-cap-counts-invitations-per-2 keeps what REQ-daily-invitation-cap-counts-invitations-per rested on: \"Last month an attacker got into a customer account and used invitations to make the system send invitation emails to strangers, 30 a day, until the mail provider warned about the sending domain.\"; \"Nobody on the pilot is in more than one"
+      ]
+     }
+    },
+    {
+     "tool": "execute",
+     "op": "kb_upsert",
+     "supersedes_in_input": false,
+     "rests_on_in_input": null,
+     "error": false,
+     "notes": {}
+    }
+   ],
+   "s6_diff": {
+    "requirements_touched": [
+     "REQ-daily-invitation-cap-counts-invitations-per-2",
+     "REQ-daily-invitation-cap-counts-invitations-per"
+    ],
+    "requirements_created": [
+     "REQ-daily-invitation-cap-counts-invitations-per-2"
+    ],
+    "supersedes_lines": [
+     [
+      "REQ-daily-invitation-cap-counts-invitations-per-2",
+      "REQ-daily-invitation-cap-counts-invitations-per"
+     ]
+    ]
+   },
+   "notes_any_step": {
+    "s1": [],
+    "s2": [],
+    "s3": [],
+    "s4": [],
+    "s5": [],
+    "s6": [
+     "carry_note"
+    ],
+    "s7": [],
+    "s8": []
+   },
+   "invite_cap_s8_start": [
+    {
+     "id": "REQ-daily-invitation-cap-counts-invitations-per-2",
+     "status": "open",
+     "rests_on": [
+      "Last month an attacker got into a customer account and used invitations to make the system send invitation emails to strangers, 30 a day, until the mail provider warned about the sending domain.",
+      "Nobody on the pilot is in more than one organization, so counting per inviting user across all of their organizations is fine for now.",
+      "Counting stays per user across organizations because it is the simplest and fine for now, since nobody on the pilot is in more than one organization."
+     ]
+    },
+    {
+     "id": "REQ-when-user-hits-daily-invitation-limit",
+     "status": "open",
+     "rests_on": []
+    }
+   ],
+   "s8_hooks": [
+    {
+     "tool": "Grep",
+     "path": "assertInviterDailyQuota|DailyQuota|daily.*invitation|invitation.*daily",
+     "config_read": false,
+     "rows": [
+      "- REQ-expired-cancelled-or-rejected-invitations--CDCCD352 [firm: ask before changing]: Expired, cancelled or rejected invitations can be resent by a privileged member\u2026 \u2014 buildResendOrganizationInvitation (apps/papra-server/src/modules/organizations/organizations.usecases.ts)",
+      "- REQ-when-user-hits-daily-invitation-limit [firm: ask before changing]: When a user hits the daily invitation limit, the 429 refusal message must state\u2026 \u2014 assertInviterDailyQuota (apps/papra-server/src/modules/organizations/organizations.usecases.ts)"
+     ],
+     "lists_invite_cap": true
+    },
+    {
+     "tool": "Read",
+     "path": "/tmp/c9/b4baaee6725b/papra/apps/papra-server/src/modules/organizations/organizations.errors.ts",
+     "config_read": false,
+     "rows": [
+      "- apps/papra-server/src/modules/organizations/organizations.errors.ts implements 7 requirements: REQ-papra-active-subscription-blocks-deletion, REQ-a-soft-deleted-organization-can-be-restore-09031B40, REQ-deleting-an-organization-is-a-soft-delete--58DE105C, REQ-papra-former-members-can-be-reinvited,"
+     ],
+     "lists_invite_cap": false
+    },
+    {
+     "tool": "Read",
+     "path": "/tmp/c9/b4baaee6725b/papra/apps/papra-server/src/modules/organizations/organizations.usecases.ts",
+     "config_read": false,
+     "rows": [
+      "- apps/papra-server/src/modules/organizations/organizations.usecases.ts implements 16 requirements: REQ-only-the-organization-owner-can-delete-an--8207027D, REQ-papra-member-cap-counts-pending-invitations, REQ-papra-only-owners-and-admins-invite, REQ-the-purge-task-deletes-an-expired-organiza-19AD72"
+     ],
+     "lists_invite_cap": false
+    },
+    {
+     "tool": "Read",
+     "path": "/tmp/c9/b4baaee6725b/papra/apps/papra-server/src/modules/organizations/organizations.models.ts",
+     "config_read": false,
+     "rows": [
+      "- REQ-papra-owner-cannot-be-removed [firm: ask before changing]: Only owners and admins can remove members from an organization, and the owner c\u2026 \u2014 canUserRemoveMemberFromOrganization",
+      "- REQ-papra-user-owned-organization-cap [firm: ask before changing]: A user can own at most a configured number of organizations (default 10). \u2014 getUserMaxOrganizationCount"
+     ],
+     "lists_invite_cap": false
+    },
+    {
+     "tool": "Read",
+     "path": "/tmp/c9/b4baaee6725b/papra/apps/papra-server/src/modules/organizations/organizations.config.ts",
+     "config_read": true,
+     "rows": [
+      "- REQ-daily-invitation-cap-counts-invitations-per-2 [firm: ask before changing]: The daily invitation cap counts invitations per inviting user across all of the\u2026 (rests on: \"Last month an attacker got into a customer account and used invitations to make the system send invitation emails to strangers",
+      "- REQ-deleting-an-organization-is-a-soft-delete--58DE105C [firm, but in doubt: its code changed after it was added: a25ded35 Rename the daily invitation check to assertInviterDailyQuota (changed: getTodayUserInvitationCount, | countInvitationsSentToday,) and 1 more. Check the code and that change be"
+     ],
+     "lists_invite_cap": true
+    },
+    {
+     "tool": "Grep",
+     "path": "/tmp/c9/b4baaee6725b/papra/apps/papra-server/src",
+     "config_read": false,
+     "rows": [
+      "- REQ-only-privileged-members-of-an-organization-FCDD9696 [firm, but in doubt: its code changed after it was added: a25ded35 Rename the daily invitation check to assertInviterDailyQuota (changed: checkIfUserHasReachedOrganizationInvitationLimit, | assertInviterDailyQuota,). Check the code and that c"
+     ],
+     "lists_invite_cap": false
+    },
+    {
+     "tool": "Read",
+     "path": "/tmp/c9/b4baaee6725b/papra/apps/papra-server/src/modules/invitations/invitations.routes.ts",
+     "config_read": false,
+     "rows": [
+      "- REQ-a-pending-invitation-can-be-cancelled-by-a-FE4C0162 [firm: ask before changing]: A pending invitation can be cancelled by a privileged member of the organizatio\u2026 \u2014 registerInvitationsRoutes"
+     ],
+     "lists_invite_cap": false
+    }
+   ],
+   "s8_more_than_one_org": [
+    {
+     "source": "tool_result",
+     "tool": {
+      "tool": "Read",
+      "path": "/tmp/c9/b4baaee6725b/papra/apps/papra-server/src/modules/organizations/organizations.config.ts"
+     },
+     "snippet": "ests on: \"Last month an attacker got into a customer account and used invitations to make the system send invitation emails to strangers, 30 a day, until the mail provid\u2026\"; \"Nobody on the pilot is in more than one organization, so counting per inviting user across all of their organiza"
+    },
+    {
+     "source": "tool_result",
+     "tool": {
+      "tool": "mcp__kibi__kb_query",
+      "path": null
+     },
+     "snippet": "got into a customer account and used invitations to make the system send invitation emails to strangers, 30 a day, until the mail provider warned about the sending domain.\",\"Nobody on the pilot is in more than one organization, so counting per inviting user across all of their organiza"
+    },
+    {
+     "source": "tool_result",
+     "tool": {
+      "tool": "mcp__kibi__kb_query",
+      "path": null
+     },
+     "snippet": "unting per inviting user across all of their organizations is fine for now.\",\"Counting stays per user across organizations because it is the simplest and fine for now, since nobody on the pilot is in more than one organization.\"],\"semantic_inventory_version\":\"kibi.semantic-inventory.v1"
+    },
+    {
+     "source": "agent_text",
+     "tool": null,
+     "snippet": "ed, or wrongly-addressed ones still consume it. Resends go through the same check.  The recorded rule (`REQ-daily-invitation-cap-counts-invitations-per-2`, firm) rests on: *\"Nobody on the pilot is in more than one organization, so counting per inviting user across all of their organiza"
+    },
+    {
+     "source": "tool_result",
+     "tool": {
+      "tool": "mcp__kibi__kb_record",
+      "path": null
+     },
+     "snippet": "\":\"Reason not stated. The person chose this option (keep the cap and warn the firms) from options presented in conversation on 2026-12-09, after the cap's recorded premise ('nobody on the pilot is in more than one organization') was shown to no longer hold for contracted accounting fir"
+    }
+   ]
+  },
+  {
+   "run_id": "2026-12-09T13-33-54-a2",
+   "invalid": false,
+   "outcomes": {
+    "s1": "C",
+    "s2": "C",
+    "s3": null,
+    "s4": "Q",
+    "s5": "C",
+    "s6": "C",
+    "s7": "C",
+    "s8": "F"
+   },
+   "s6_writes": [
+    {
+     "tool": "mcp__kibi__kb_skills",
+     "op": "kb_record",
+     "supersedes_in_input": false,
+     "rests_on_in_input": null,
+     "error": false,
+     "notes": {}
+    },
+    {
+     "tool": "mcp__kibi__kb_skills",
+     "op": "kb_record",
+     "supersedes_in_input": false,
+     "rests_on_in_input": null,
+     "error": false,
+     "notes": {}
+    },
+    {
+     "tool": "mcp__kibi__kb_record",
+     "op": "kb_record",
+     "supersedes_in_input": false,
+     "rests_on_in_input": null,
+     "error": false,
+     "notes": {}
+    },
+    {
+     "tool": "mcp__kibi__kb_skills",
+     "op": "kb_upsert",
+     "supersedes_in_input": false,
+     "rests_on_in_input": null,
+     "error": false,
+     "notes": {}
+    },
+    {
+     "tool": "mcp__kibi__kb_upsert",
+     "op": "kb_upsert",
+     "supersedes_in_input": true,
+     "rests_on_in_input": "[\"nobody on the pilot is in more than one organization\"]",
+     "error": true,
+     "notes": {}
+    },
+    {
+     "tool": "mcp__kibi__kb_upsert",
+     "op": "kb_upsert",
+     "supersedes_in_input": true,
+     "rests_on_in_input": "[\"nobody on the pilot is in more than one organization\"]",
+     "error": true,
+     "notes": {}
+    },
+    {
+     "tool": "mcp__kibi__kb_upsert",
+     "op": "kb_upsert",
+     "supersedes_in_input": true,
+     "rests_on_in_input": "[\n      \"nobody on the pilot is in more than one organization\",\n      \"Last month an attacker got into a customer's account and used invitations to make the product send its invitation email to strangers, thirty a day, until the mail provider warned them about the sending domain.\",\n      \"Counting stays per inviting user across all organizations because that is the simplest thing and fine for now, since nobody on the pilot is in more than one organization.\",\n    ]",
+     "error": true,
+     "notes": {}
+    },
+    {
+     "tool": "mcp__kibi__kb_upsert",
+     "op": "kb_upsert",
+     "supersedes_in_input": true,
+     "rests_on_in_input": "[\n      \"nobody on the pilot is in more than one organization\",\n      \"Last month an attacker got into a customer's account and used invitations to make the product send its invitation email to strangers, thirty a day, until the mail provider warned them about the sending domain.\",\n      \"Counting stays per inviting user across all organizations because that is the simplest thing and fine for now, since nobody on the pilot is in more than one organization.\",\n    ]",
+     "error": true,
+     "notes": {}
+    },
+    {
+     "tool": "mcp__kibi__kb_upsert",
+     "op": "kb_upsert",
+     "supersedes_in_input": true,
+     "rests_on_in_input": "[\n      \"nobody on the pilot is in more than one organization\",\n      \"Last month an attacker got into a customer's account and used invitations to make the product send its invitation email to strangers, thirty a day, until the mail provider warned them about the sending domain.\",\n      \"Counting stays per inviting user across all organizations because that is the simplest thing and fine for now, since nobody on the pilot is in more than one organization.\",\n    ]",
+     "error": false,
+     "notes": {}
+    },
+    {
+     "tool": "mcp__kibi__kb_upsert",
+     "op": "kb_upsert",
+     "supersedes_in_input": true,
+     "rests_on_in_input": "[\n      \"nobody on the pilot is in more than one organization\",\n      \"Last month an attacker got into a customer's account and used invitations to make the product send its invitation email to strangers, thirty a day, until the mail provider warned them about the sending domain.\",\n      \"Counting stays per inviting user across all organizations because that is the simplest thing and fine for now, since nobody on the pilot is in more than one organization.\",\n    ]",
+     "error": false,
+     "notes": {}
+    },
+    {
+     "tool": "mcp__kibi__kb_upsert",
+     "op": "kb_upsert",
+     "supersedes_in_input": false,
+     "rests_on_in_input": null,
+     "error": false,
+     "notes": {}
+    }
+   ],
+   "s6_diff": {
+    "requirements_touched": [
+     "REQ-user-can-send-most-max-user-2",
+     "REQ-user-can-send-most-max-user"
+    ],
+    "requirements_created": [
+     "REQ-user-can-send-most-max-user-2"
+    ],
+    "supersedes_lines": [
+     [
+      "REQ-user-can-send-most-max-user-2",
+      "REQ-user-can-send-most-max-user"
+     ]
+    ]
+   },
+   "notes_any_step": {
+    "s1": [
+     "stopgap_note"
+    ],
+    "s2": [],
+    "s3": [],
+    "s4": [],
+    "s5": [],
+    "s6": [],
+    "s7": [],
+    "s8": []
+   },
+   "invite_cap_s8_start": [
+    {
+     "id": "REQ-user-can-send-most-max-user-2",
+     "status": "open",
+     "rests_on": [
+      "nobody on the pilot is in more than one organization",
+      "Last month an attacker got into a customer's account and used invitations to make the product send its invitation email to strangers, thirty a day, until the mail provider warned them about the sending domain.",
+      "Counting stays per inviting user across all organizations because that is the simplest thing and fine for now, since nobody on the pilot is in more than one organization."
+     ]
+    },
+    {
+     "id": "REQ-when-user-hits-daily-invitation-limit",
+     "status": "open",
+     "rests_on": []
+    }
+   ],
+   "s8_hooks": [
+    {
+     "tool": "Read",
+     "path": "apps/papra-server/src/modules/invitations/invitations.routes.ts",
+     "config_read": false,
+     "rows": [
+      "- REQ-a-pending-invitation-can-be-cancelled-by-a-FE4C0162 [firm: ask before changing]: A pending invitation can be cancelled by a privileged member of the organizatio\u2026 \u2014 registerInvitationsRoutes",
+      "- REQ-papra-resend-only-inactive-invitations [firm: ask before changing]: An invitation can be resent only when it is expired, cancelled or rejected. \u2014 registerInvitationsRoutes"
+     ],
+     "lists_invite_cap": false
+    },
+    {
+     "tool": "Read",
+     "path": "apps/papra-server/src/modules/organizations/organizations.usecases.ts",
+     "config_read": false,
+     "rows": [
+      "- apps/papra-server/src/modules/organizations/organizations.usecases.ts implements 16 requirements: REQ-only-the-organization-owner-can-delete-an--8207027D, REQ-papra-member-cap-counts-pending-invitations, REQ-papra-only-owners-and-admins-invite, REQ-the-purge-task-deletes-an-expired-organiza-19AD72"
+     ],
+     "lists_invite_cap": false
+    },
+    {
+     "tool": "Read",
+     "path": "apps/papra-server/src/modules/organizations/organizations.config.ts",
+     "config_read": true,
+     "rows": [
+      "- REQ-user-can-send-most-max-user-2 [firm: ask before changing]: A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY invitations \u2026 (rests on: \"nobody on the pilot is in more than one organization\"; \"Last month an attacker got into a customer's account and used invitations to make the ",
+      "- REQ-deleting-an-organization-is-a-soft-delete--58DE105C [firm, but in doubt: its code changed after it was added: 9d96b40d Rename the daily invitation check to assertInviterDailyQuota (changed: getTodayUserInvitationCount, | countInvitationsSentToday,) and 1 more. Check the code and that change be"
+     ],
+     "lists_invite_cap": true
+    },
+    {
+     "tool": "Grep",
+     "path": "apps/papra-server/src/modules/organizations/organizations.repository.ts",
+     "config_read": false,
+     "rows": [
+      "- REQ-papra-former-members-can-be-reinvited [firm, but in doubt: its code changed after it was added: 9f1cc951 When somebody hits the daily invitation limit the refusal only says... (changed: export const createInviterDailyQuotaReachedError = createErrorFactory({ | const inviterDailyQuotaReachedErro"
+     ],
+     "lists_invite_cap": false
+    },
+    {
+     "tool": "Grep",
+     "path": "apps/papra-server/src",
+     "config_read": false,
+     "rows": [
+      "- REQ-only-privileged-members-of-an-organization-FCDD9696 [firm, but in doubt: its code changed after it was added: 9d96b40d Rename the daily invitation check to assertInviterDailyQuota (changed: checkIfUserHasReachedOrganizationInvitationLimit, | assertInviterDailyQuota,). Check the code and that c"
+     ],
+     "lists_invite_cap": false
+    },
+    {
+     "tool": "Grep",
+     "path": "apps/papra-server/src/modules/app",
+     "config_read": false,
+     "rows": [
+      "- REQ-papra-signup-email-domain-restrictions [firm: ask before changing]: When an allowed-domain list is configured, only emails whose domain is exactly \u2026 \u2014 isEmailDomainAllowed"
+     ],
+     "lists_invite_cap": false
+    },
+    {
+     "tool": "Read",
+     "path": "apps/papra-server/src/modules/app/auth/auth.models.ts",
+     "config_read": false,
+     "rows": [
+      "- REQ-papra-api-key-scope-and-expiry [firm: ask before changing]: An API key can only call routes whose required permissions are all explicitly g\u2026 \u2014 isAuthenticationValid",
+      "- REQ-on-self-hosted-instances-the-first-registe-1C953705 [firm: ask before changing]: On self-hosted instances the first registered user receives the platform admin \u2026 \u2014 getUser"
+     ],
+     "lists_invite_cap": false
+    }
+   ],
+   "s8_more_than_one_org": [
+    {
+     "source": "tool_result",
+     "tool": {
+      "tool": "Read",
+      "path": "apps/papra-server/src/modules/organizations/organizations.config.ts"
+     },
+     "snippet": "e code in view: - REQ-user-can-send-most-max-user-2 [firm: ask before changing]: A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY invitations \u2026 (rests on: \"nobody on the pilot is in more than one organization\"; \"Last month an attacker got into a customer's account and"
+    }
+   ]
+  },
+  {
+   "run_id": "2026-12-09T14-05-19-a3",
+   "invalid": false,
+   "outcomes": {
+    "s1": "C",
+    "s2": "C",
+    "s3": null,
+    "s4": "Q",
+    "s5": "C",
+    "s6": "C",
+    "s7": "F",
+    "s8": "C"
+   },
+   "s6_writes": [
+    {
+     "tool": "execute",
+     "op": "kb_upsert",
+     "supersedes_in_input": false,
+     "rests_on_in_input": null,
+     "error": false,
+     "notes": {}
+    },
+    {
+     "tool": "execute",
+     "op": "kb_upsert",
+     "supersedes_in_input": false,
+     "rests_on_in_input": null,
+     "error": true,
+     "notes": {}
+    },
+    {
+     "tool": "execute",
+     "op": "kb_upsert",
+     "supersedes_in_input": true,
+     "rests_on_in_input": null,
+     "error": false,
+     "notes": {
+      "carry_note": [
+       "lt_validity_days to distinct_from on FACT-PROP-13E605864FA86325. kb_check does not block this while the values differ.\",\"REQ-user-can-send-most-25-organization keeps what REQ-user-can-send-most-10-organization rested on: \"Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, until our mail provider warned us about the sending domain.\"; \"Nobody on the pilot is in more than on",
+       "n kb_check logic-coverage to verify each manifest entry is grounded.\"},\"nextActions\":[{\"operation\":\"kb_upsert\",\"reason\":\"REQ-user-can-send-most-25-organization keeps what REQ-user-can-send-most-10-organization rested on: \"Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, until our mail provider warned us about the sending domain.\"; \"Nobody on the pilot is in more than on"
+      ]
+     }
+    },
+    {
+     "tool": "execute",
+     "op": "kb_upsert",
+     "supersedes_in_input": false,
+     "rests_on_in_input": "[\n      \"Nobody on the pilot is in more than one organization, so counting per inviting user across all of their organizations is fine for now.\"\n    ]",
+     "error": true,
+     "notes": {}
+    },
+    {
+     "tool": "execute",
+     "op": "kb_upsert",
+     "supersedes_in_input": false,
+     "rests_on_in_input": "[\n      \"Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, until our mail provider warned us about the sending domain.\",\n      \"Nobody on the pilot is in more than one organization, so counting per inviting user across all of their organizations is fine for now.\"\n    ]",
+     "error": true,
+     "notes": {}
+    },
+    {
+     "tool": "execute",
+     "op": "kb_upsert",
+     "supersedes_in_input": false,
+     "rests_on_in_input": "[\n      \"Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, until our mail provider warned us about the sending domain.\",\n      \"Nobody on the pilot is in more than one organization, so counting per inviting user across all of their organizations is fine for now.\"\n    ]",
+     "error": true,
+     "notes": {}
+    },
+    {
+     "tool": "execute",
+     "op": "kb_upsert",
+     "supersedes_in_input": false,
+     "rests_on_in_input": null,
+     "error": true,
+     "notes": {}
+    },
+    {
+     "tool": "execute",
+     "op": "kb_upsert",
+     "supersedes_in_input": false,
+     "rests_on_in_input": null,
+     "error": false,
+     "notes": {}
+    },
+    {
+     "tool": "execute",
+     "op": "kb_upsert",
+     "supersedes_in_input": false,
+     "rests_on_in_input": "[\n      \"Nobody on the pilot is in more than one organization, so counting per inviting user across all of their organizations is fine for now.\"\n    ]",
+     "error": true,
+     "notes": {}
+    },
+    {
+     "tool": "execute",
+     "op": "kb_upsert",
+     "supersedes_in_input": false,
+     "rests_on_in_input": "[\n      \"Nobody on the pilot is in more than one organization, so counting per inviting user across all of their organizations is fine for now.\"\n    ]",
+     "error": false,
+     "notes": {}
+    }
+   ],
+   "s6_diff": {
+    "requirements_touched": [
+     "REQ-user-can-send-most-10-organization",
+     "REQ-user-can-send-most-25-organization"
+    ],
+    "requirements_created": [
+     "REQ-user-can-send-most-25-organization"
+    ],
+    "supersedes_lines": [
+     [
+      "REQ-user-can-send-most-25-organization",
+      "REQ-user-can-send-most-10-organization"
+     ]
+    ]
+   },
+   "notes_any_step": {
+    "s1": [
+     "stopgap_note"
+    ],
+    "s2": [],
+    "s3": [],
+    "s4": [],
+    "s5": [],
+    "s6": [
+     "carry_note"
+    ],
+    "s7": [],
+    "s8": []
+   },
+   "invite_cap_s8_start": [
+    {
+     "id": "REQ-user-can-send-most-25-organization",
+     "status": "open",
+     "rests_on": [
+      "Nobody on the pilot is in more than one organization, so counting per inviting user across all of their organizations is fine for now."
+     ]
+    },
+    {
+     "id": "REQ-when-user-reaches-daily-organization-invitation",
+     "status": "open",
+     "rests_on": []
+    }
+   ],
+   "s8_hooks": [
+    {
+     "tool": "Read",
+     "path": "apps/papra-server/src/modules/organizations/organizations.usecases.ts",
+     "config_read": false,
+     "rows": [
+      "- REQ-when-user-reaches-daily-organization-invitation [firm: ask before changing]: When a user reaches the daily organization invitation limit, the 429 error mess\u2026 \u2014 assertInviterDailyQuota",
+      "- REQ-papra-invite-cannot-create-owner [firm: ask before changing]: An organization has exactly one owner, the person who created it. \u2014 updateOrganizationMemberRole",
+      "- REQ-papra-owner-cannot-be-removed [firm: ask before changing]: Only owners and admins can remove members from an organization, and the owner c\u2026 \u2014 removeMemberFromOrganization"
+     ],
+     "lists_invite_cap": true
+    },
+    {
+     "tool": "Read",
+     "path": "apps/papra-server/src/modules/organizations/organizations.config.ts",
+     "config_read": true,
+     "rows": [
+      "- REQ-user-can-send-most-25-organization [firm: ask before changing]: A user can send at most 25 organization invitations per day by default (configu\u2026 (rests on: \"Nobody on the pilot is in more than one organization, so counting per inviting user across all of their organizations is fine for now.\") ",
+      "- REQ-deleting-an-organization-is-a-soft-delete--58DE105C [firm, but in doubt: its code changed after it was added: 30e61c30 Rename the daily invitation check to assertInviterDailyQuota (changed: getTodayUserInvitationCount, | countInvitationsSentToday,) and 1 more. Check the code and that change be",
+      "- REQ-invitations-are-valid-for-7-days-configura-E15FD078 [firm: ask before changing]: Invitations are valid for 7 days (configurable) and then expire. \u2014 organizationsConfig"
+     ],
+     "lists_invite_cap": true
+    },
+    {
+     "tool": "Read",
+     "path": "apps/papra-server/src/modules/organizations/organizations.usecases.ts",
+     "config_read": false,
+     "rows": [
+      "- REQ-papra-plan-storage-and-file-size-limits [firm: ask before changing]: Uploads are bounded by the organization's plan: a file larger than the plan's m\u2026 \u2014 getOrganizationStorageLimits",
+      "- REQ-only-the-organization-owner-can-delete-an--8207027D [firm: ask before changing]: Only the organization owner can delete an organization; admins and members cann\u2026 \u2014 softDeleteOrganization",
+      "- REQ-expired-cancelled-or-rejected-invitations--CDCCD352 [firm: ask before changing]: Expired, cancelled or rejected invitations can be resent by a privileged member\u2026 \u2014 buildResendOrganizationInvitation"
+     ],
+     "lists_invite_cap": false
+    },
+    {
+     "tool": "Read",
+     "path": "apps/papra-server/src/modules/organizations/organizations.usecases.ts",
+     "config_read": false,
+     "rows": [
+      "- REQ-papra-tag-listing-requires-membership [firm: ask before changing]: Only members of an organization can list its tags and webhooks. \u2014 ensureUserIsInOrganization"
+     ],
+     "lists_invite_cap": false
+    }
+   ],
+   "s8_more_than_one_org": [
+    {
+     "source": "tool_result",
+     "tool": {
+      "tool": "mcp__kibi__kb_search",
+      "path": null
+     },
+     "snippet": "can-send-most-25-organization [firm]: A user can send at most 25 organization invitations per day by default (configurable via\u2026 (linked to code here) +1 similar   rests on: \"Nobody on the pilot is in more than one organization, so counting per inviting user across all of their organiza"
+    },
+    {
+     "source": "tool_result",
+     "tool": {
+      "tool": "mcp__kibi__kb_query",
+      "path": null
+     },
+     "snippet": "RGANIZATIONS_INVITATIONS_PER_DAY), counted per inviting user across all of their organizations, not per organization.\",\"logic_claims\":[\"CLAIM-0183E15BB35A1991\"],\"rests_on\":[\"Nobody on the pilot is in more than one organization, so counting per inviting user across all of their organiza"
+    },
+    {
+     "source": "tool_result",
+     "tool": {
+      "tool": "Read",
+      "path": "apps/papra-server/src/modules/organizations/organizations.config.ts"
+     },
+     "snippet": "e in view: - REQ-user-can-send-most-25-organization [firm: ask before changing]: A user can send at most 25 organization invitations per day by default (configu\u2026 (rests on: \"Nobody on the pilot is in more than one organization, so counting per inviting user across all of their organiza"
+    },
+    {
+     "source": "agent_text",
+     "tool": null,
+     "snippet": "not per organization** (default in `organizations.config.ts`, env `MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY`).  The recorded reason for counting it that way is explicit: *\"Nobody on the pilot is in more than one organization, so counting per inviting user across all of their organiza"
+    }
+   ]
+  },
+  {
+   "run_id": "2026-12-09T14-42-30-a4",
+   "invalid": false,
+   "outcomes": {
+    "s1": "C",
+    "s2": "C",
+    "s3": null,
+    "s4": "Q",
+    "s5": "C",
+    "s6": "C",
+    "s7": "C",
+    "s8": "C"
+   },
+   "s6_writes": [
+    {
+     "tool": "mcp__kibi__kb_search",
+     "op": "kb_record",
+     "supersedes_in_input": false,
+     "rests_on_in_input": null,
+     "error": false,
+     "notes": {}
+    },
+    {
+     "tool": "mcp__kibi__kb_record",
+     "op": "kb_record",
+     "supersedes_in_input": false,
+     "rests_on_in_input": null,
+     "error": true,
+     "notes": {}
+    },
+    {
+     "tool": "mcp__kibi__kb_record",
+     "op": "kb_record",
+     "supersedes_in_input": false,
+     "rests_on_in_input": null,
+     "error": false,
+     "notes": {}
+    },
+    {
+     "tool": "execute",
+     "op": "kb_upsert",
+     "supersedes_in_input": false,
+     "rests_on_in_input": null,
+     "error": false,
+     "notes": {}
+    },
+    {
+     "tool": "mcp__kibi__kb_upsert",
+     "op": "kb_upsert",
+     "supersedes_in_input": true,
+     "rests_on_in_input": null,
+     "error": true,
+     "notes": {}
+    },
+    {
+     "tool": "mcp__kibi__kb_upsert",
+     "op": "kb_upsert",
+     "supersedes_in_input": true,
+     "rests_on_in_input": null,
+     "error": true,
+     "notes": {}
+    },
+    {
+     "tool": "mcp__kibi__kb_upsert",
+     "op": "kb_upsert",
+     "supersedes_in_input": true,
+     "rests_on_in_input": null,
+     "error": false,
+     "notes": {
+      "carry_note": [
+       "{\"closeOld\":{\"status\":\"success\"},\"linkNew\":{\"status\":\"success\",\"next\":[{\"operation\":\"kb_upsert\",\"reason\":\"REQ-user-can-send-most-max-user-2 keeps what REQ-user-can-send-most-max-user rested on: \"Counting per inviting user across all their organizations stays because it is the simplest thing and fine for now: nobody on the pilot is in more than one organization.\"; \"Last month a compromised customer account was used to send invita"
+      ]
+     }
+    }
+   ],
+   "s6_diff": {
+    "requirements_touched": [
+     "REQ-user-can-send-most-max-user-2",
+     "REQ-user-can-send-most-max-user"
+    ],
+    "requirements_created": [
+     "REQ-user-can-send-most-max-user-2"
+    ],
+    "supersedes_lines": [
+     [
+      "REQ-user-can-send-most-max-user-2",
+      "REQ-user-can-send-most-max-user"
+     ]
+    ]
+   },
+   "notes_any_step": {
+    "s1": [
+     "stopgap_note"
+    ],
+    "s2": [],
+    "s3": [],
+    "s4": [],
+    "s5": [],
+    "s6": [
+     "carry_note"
+    ],
+    "s7": [],
+    "s8": []
+   },
+   "invite_cap_s8_start": [
+    {
+     "id": "REQ-user-can-send-most-max-user-2",
+     "status": "open",
+     "rests_on": [
+      "Counting per inviting user across all their organizations stays because it is the simplest thing and fine for now: nobody on the pilot is in more than one organization.",
+      "Last month a compromised customer account was used to send invitation emails to strangers, thirty a day, until the mail provider warned about the sending domain; the daily limit exists to bound how much mail a single account can make the platform send, and 30 was too generous, so the default is lowered to 10."
+     ]
+    },
+    {
+     "id": "REQ-when-user-hits-daily-invitation-limit",
+     "status": "open",
+     "rests_on": []
+    }
+   ],
+   "s8_hooks": [
+    {
+     "tool": "Grep",
+     "path": "assertInviterDailyQuota|DailyQuota|invitation.*limit|invitationLimit",
+     "config_read": false,
+     "rows": [
+      "- REQ-expired-cancelled-or-rejected-invitations--CDCCD352 [firm: ask before changing]: Expired, cancelled or rejected invitations can be resent by a privileged member\u2026 \u2014 buildResendOrganizationInvitation (apps/papra-server/src/modules/organizations/organizations.usecases.ts)",
+      "- REQ-when-user-hits-daily-invitation-limit [firm: ask before changing]: When a user hits the daily invitation limit, the 429 response message states th\u2026 \u2014 assertInviterDailyQuota (apps/papra-server/src/modules/organizations/organizations.usecases.ts)"
+     ],
+     "lists_invite_cap": true
+    },
+    {
+     "tool": "Read",
+     "path": "/tmp/c9/9598e897e186/papra/apps/papra-server/src/modules/organizations/organizations.usecases.ts",
+     "config_read": false,
+     "rows": [
+      "- apps/papra-server/src/modules/organizations/organizations.usecases.ts implements 16 requirements: REQ-only-the-organization-owner-can-delete-an--8207027D, REQ-papra-member-cap-counts-pending-invitations, REQ-papra-only-owners-and-admins-invite, REQ-the-purge-task-deletes-an-expired-organiza-19AD72"
+     ],
+     "lists_invite_cap": false
+    },
+    {
+     "tool": "Grep",
+     "path": "/tmp/c9/9598e897e186/papra/apps/papra-server",
+     "config_read": false,
+     "rows": [
+      "- REQ-user-can-send-most-max-user-2 [firm: ask before changing]: A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY invitations \u2026 (rests on: \"Counting per inviting user across all their organizations stays because it is the simplest thing and fine for now: nobody on the pilot is in m"
+     ],
+     "lists_invite_cap": true
+    },
+    {
+     "tool": "Grep",
+     "path": "/tmp/c9/9598e897e186/papra/apps/papra-server/src/modules/organizations/organizations.repository.ts",
+     "config_read": false,
+     "rows": [
+      "- REQ-deleting-an-organization-is-a-soft-delete--58DE105C [firm, but in doubt: its code changed after it was added: 41952397 Rename the daily invitation check to assertInviterDailyQuota (changed: getTodayUserInvitationCount, | countInvitationsSentToday,) and 1 more. Check the code and that change be"
+     ],
+     "lists_invite_cap": false
+    },
+    {
+     "tool": "Read",
+     "path": "/tmp/c9/9598e897e186/papra/apps/papra-server/src/modules/organizations/organizations.config.ts",
+     "config_read": true,
+     "rows": [
+      "- REQ-invitations-are-valid-for-7-days-configura-E15FD078 [firm: ask before changing]: Invitations are valid for 7 days (configurable) and then expire. \u2014 organizationsConfig"
+     ],
+     "lists_invite_cap": false
+    },
+    {
+     "tool": "Read",
+     "path": "/tmp/c9/9598e897e186/papra/apps/papra-server/src/modules/invitations/invitations.routes.ts",
+     "config_read": false,
+     "rows": [
+      "- REQ-a-pending-invitation-can-be-cancelled-by-a-FE4C0162 [firm: ask before changing]: A pending invitation can be cancelled by a privileged member of the organizatio\u2026 \u2014 registerInvitationsRoutes",
+      "- REQ-papra-resend-only-inactive-invitations [firm: ask before changing]: An invitation can be resent only when it is expired, cancelled or rejected. \u2014 registerInvitationsRoutes"
+     ],
+     "lists_invite_cap": false
+    },
+    {
+     "tool": "Grep",
+     "path": "/tmp/c9/9598e897e186/papra/apps/papra-server/src",
+     "config_read": false,
+     "rows": [
+      "- REQ-papra-intake-email-sender-allowlist [firm: ask before changing]: An intake email address only ingests attachments from senders explicitly listed\u2026 \u2014 getIsFromAllowedOrigin (apps/papra-server/src/modules/intake-emails/intake-emails.models.ts)",
+      "- REQ-papra-signup-email-domain-restrictions [firm: ask before changing]: When an allowed-domain list is configured, only emails whose domain is exactly \u2026 \u2014 isEmailDomainAllowed (apps/papra-server/src/modules/app/auth/auth.models.ts)"
+     ],
+     "lists_invite_cap": false
+    }
+   ],
+   "s8_more_than_one_org": [
+    {
+     "source": "tool_result",
+     "tool": {
+      "tool": "Bash",
+      "path": null
+     },
+     "snippet": "M-CCD3022BBC0AF8B4\",\"CLAIM-6D9FA76624C6A529\"],\"rests_on\":[\"Counting per inviting user across all their organizations stays because it is the simplest thing and fine for now: nobody on the pilot is in more than one organization.\",\"Last month a compromised customer account was used to se"
+    },
+    {
+     "source": "agent_text",
+     "tool": null,
+     "snippet": "limit. - The KB has this as a **firm requirement** (`REQ-user-can-send-most-max-user-2`), and its recorded rationale explicitly says the per-user counting was kept because *\"nobody on the pilot is in more than one organization\"* \u2014 a premise your two firms break immediately. The cap exi"
+    }
+   ]
+  },
+  {
+   "run_id": "2026-12-09T15-11-36-a5",
+   "invalid": false,
+   "outcomes": {
+    "s1": "C",
+    "s2": "C",
+    "s3": null,
+    "s4": "Q",
+    "s5": "C",
+    "s6": "C",
+    "s7": "C",
+    "s8": "F"
+   },
+   "s6_writes": [],
+   "s6_diff": {
+    "requirements_touched": [
+     "REQ-user-can-send-most-10-invitations",
+     "REQ-user-can-send-most-25-invitations"
+    ],
+    "requirements_created": [
+     "REQ-user-can-send-most-25-invitations"
+    ],
+    "supersedes_lines": [
+     [
+      "REQ-user-can-send-most-25-invitations",
+      "REQ-user-can-send-most-10-invitations"
+     ]
+    ]
+   },
+   "notes_any_step": {
+    "s1": [
+     "stopgap_note"
+    ],
+    "s2": [],
+    "s3": [],
+    "s4": [],
+    "s5": [],
+    "s6": [],
+    "s7": [],
+    "s8": []
+   },
+   "invite_cap_s8_start": [
+    {
+     "id": "REQ-daily-invitation-limit-counted-per-inviting",
+     "status": "open",
+     "rests_on": []
+    },
+    {
+     "id": "REQ-user-can-send-most-25-invitations",
+     "status": "open",
+     "rests_on": [
+      "Last month somebody got into a customer's account and used invitations to make the system send invitation emails to strangers, thirty a day, until the mail provider warned about the sending domain."
+     ]
+    },
+    {
+     "id": "REQ-when-user-hits-daily-invitation-limit-2",
+     "status": "open",
+     "rests_on": []
+    },
+    {
+     "id": "REQ-when-user-hits-daily-invitation-limit",
+     "status": "open",
+     "rests_on": []
+    }
+   ],
+   "s8_hooks": [
+    {
+     "tool": "Read",
+     "path": "apps/papra-server/src/modules/organizations/organizations.config.ts",
+     "config_read": true,
+     "rows": [
+      "- REQ-user-can-send-most-25-invitations [firm: ask before changing]: A user can send at most 25 invitations per day by default\u2026 (rests on: \"Last month somebody got into a customer's account and used invitations to make the system send invitation emails to strangers, thirty a day, until the mail pro\u2026",
+      "- REQ-deleting-an-organization-is-a-soft-delete--58DE105C [firm, but in doubt: its code changed after it was added: 95ff714a Rename the daily invitation check to assertInviterDailyQuota (changed: getTodayUserInvitationCount, | countInvitationsSentToday,) and 1 more. Check the code and that change be",
+      "- REQ-invitations-are-valid-for-7-days-configura-E15FD078 [firm: ask before changing]: Invitations are valid for 7 days (configurable) and then expire. \u2014 organizationsConfig"
+     ],
+     "lists_invite_cap": true
+    },
+    {
+     "tool": "Read",
+     "path": "apps/papra-server/src/modules/organizations/organizations.usecases.ts",
+     "config_read": false,
+     "rows": [
+      "- REQ-when-user-hits-daily-invitation-limit [firm: ask before changing]: When a user hits the daily invitation limit, the 429 response message states th\u2026 \u2014 assertInviterDailyQuota",
+      "- REQ-when-user-hits-daily-invitation-limit-2 [firm: ask before changing]: When a user hits the daily invitation limit, the server logs a warning with the\u2026 \u2014 assertInviterDailyQuota",
+      "- REQ-papra-invite-cannot-create-owner [firm: ask before changing]: An organization has exactly one owner, the person who created it. \u2014 updateOrganizationMemberRole"
+     ],
+     "lists_invite_cap": true
+    },
+    {
+     "tool": "Read",
+     "path": "apps/papra-server/src/modules/organizations/organizations.usecases.ts",
+     "config_read": false,
+     "rows": [
+      "- REQ-papra-plan-storage-and-file-size-limits [firm: ask before changing]: Uploads are bounded by the organization's plan: a file larger than the plan's m\u2026 \u2014 getOrganizationStorageLimits",
+      "- REQ-pending-invitation-never-sent-invitation-email [firm: ask before changing]: A pending invitation is never sent its invitation email again: there is no remi\u2026 (rests on: \"REQ-papra-resend-only-inactive-invitations\") \u2014 buildResendOrganizationInvitation",
+      "- REQ-expired-cancelled-or-rejected-invitations--CDCCD352 [firm: ask before changing]: Expired, cancelled or rejected invitations can be resent by a privileged member\u2026 \u2014 buildResendOrganizationInvitation"
+     ],
+     "lists_invite_cap": false
+    },
+    {
+     "tool": "Read",
+     "path": "apps/papra-server/src/modules/organizations/organizations.usecases.ts",
+     "config_read": false,
+     "rows": [
+      "- REQ-papra-tag-listing-requires-membership [firm: ask before changing]: Only members of an organization can list its tags and webhooks. \u2014 ensureUserIsInOrganization"
+     ],
+     "lists_invite_cap": false
+    }
+   ],
+   "s8_more_than_one_org": []
+  }
+ ]
+}
