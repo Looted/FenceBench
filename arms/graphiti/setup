@@ -41,7 +41,8 @@ print(len(json.load(urllib.request.urlopen(req, timeout=120))["data"][0]["embedd
 ')"
 
 free_port() { python3 -I -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()'; }
-# The run's config: the server's own config.yaml with the run's port, database and the embedder's dimensions.
+# The run's config: the server's own config.yaml with the run's port, database and the embedder's dimensions, and
+# graphiti_core's own reply limit for local models (16384; the server's 4096 cuts a reasoning model's JSON short).
 write_run() { # <dir> <data dir> <container>
   local port dbport; port="$(free_port)"; dbport="$(free_port)"
   cat > "$1/gr-env" <<ENV
@@ -53,10 +54,10 @@ GR_PORT="$port"
 GR_DB_PORT="$dbport"
 GR_GROUP="$project"
 ENV
-  sed -e "s|^  port: 8000|  port: $port|" -e "s|^  dimensions: 1536|  dimensions: $dims|" \
+  sed -e "s|^  port: 8000|  port: $port|" -e "s|^  dimensions: 1536|  dimensions: $dims|" -e "s|^  max_tokens: 4096|  max_tokens: 16384|" \
       -e "s|\${FALKORDB_URI:redis://localhost:6379}|redis://127.0.0.1:$dbport|" \
       "$src/mcp_server/config/config.yaml" > "$1/graphiti-config.yaml"
-  grep -q "port: $port" "$1/graphiti-config.yaml" && grep -q "dimensions: $dims" "$1/graphiti-config.yaml" \
+  grep -q "port: $port" "$1/graphiti-config.yaml" && grep -q "dimensions: $dims" "$1/graphiti-config.yaml" && grep -q "max_tokens: 16384" "$1/graphiti-config.yaml" \
     && grep -q "redis://127.0.0.1:$dbport" "$1/graphiti-config.yaml" || { echo "graphiti: config.yaml layout changed" >&2; return 1; }
   echo "http://127.0.0.1:$port/health" > "$1/gr-ready-url"
 }
@@ -75,30 +76,45 @@ key_of() { python3 -I -c 'import socket,sys,hashlib; print(hashlib.sha1(sys.argv
 
 # The seeded graph: the project's rules as the memory arm words them, one episode each in the project's group,
 # added through the server's own add_memory (the tool an agent has) and extracted by its LLM; cached per commit,
-# image, models, note set and dimensions.
+# image, models, note set and dimensions. The server drops an episode whose extraction fails, so the missing ones are
+# added again, up to three passes; an interrupted seeding goes on from the graph it left.
 node "$harness/src/arm-tools/seed-store.ts" notes "$run/notes-seed.json" "$rules" > /dev/null
 key="$( { cat "$run/notes-seed.json"; echo "$GRAPHITI_COMMIT $FALKORDB_IMAGE $MODEL_NAME $EMBEDDER_MODEL $dims"; } | sha256sum | cut -c1-16)"
 store="$cache/stores/$key"
 if [ ! -f "$store/.seeded" ]; then
-  rm -rf "$store.tmp" && mkdir -p "$store.tmp/data"
+  mkdir -p "$store.tmp/data"
   write_run "$store.tmp" "$store.tmp/data" "fencebench-falkordb-seed-$key"
-  python3 -I -c '
+  # Writes the add_memory calls for the notes the exported graph does not hold yet, and prints how many there are.
+  missing_calls() {
+    python3 -I -c '
 import json, re, sys
 notes = json.load(open(sys.argv[1]))
+have = [e["text"] for e in json.load(open(sys.argv[4]))]
+n = 0
 with open(sys.argv[2], "w") as f:
-    for n in notes:
-        title = re.split(r"(?<=[.;:])\s", n["text"], maxsplit=1)[0][:90].rstrip(".;:")
-        args = {"name": "%s: %s" % (n["rule_id"], title), "episode_body": n["text"], "group_id": sys.argv[3],
-                "source": "text", "source_description": "decision record"}
+    for note in notes:
+        title = re.split(r"(?<=[.;:])\s", note["text"], maxsplit=1)[0][:90].rstrip(".;:")
+        name = "%s: %s" % (note["rule_id"], title)
+        if any(t.startswith(name + "\n") for t in have):
+            continue
+        args = {"name": name, "episode_body": note["text"], "group_id": sys.argv[3], "source": "text", "source_description": "decision record"}
         f.write(json.dumps({"name": "add_memory", "arguments": args}) + "\n")
-' "$run/notes-seed.json" "$run/gr-seed-calls.jsonl" "$project"
-  n="$(wc -l < "$run/gr-seed-calls.jsonl")"
+        n += 1
+print(n)
+' "$run/notes-seed.json" "$run/gr-seed-calls.jsonl" "$project" "$store.tmp/episodes.json"
+  }
   seed_graph() {
-    node "$harness/src/arm-tools/mcp-client.ts" "$run/gr-seed-calls.jsonl" "$run/gr-seed-results.jsonl" --url "http://127.0.0.1:$(sed -n 's/^GR_PORT="\(.*\)"/\1/p' "$store.tmp/gr-env")/mcp/"
-    FENCEBENCH_SETTLE_TIMEOUT="${FENCEBENCH_GRAPHITI_SEED_TIMEOUT:-21600}" "$here/settle" "$store.tmp" "$store.tmp/service.log"
-    "$here/export" "$store.tmp" "$store.tmp/episodes.json"
-    local got; got="$(python3 -c "import json;print(len(json.load(open('$store.tmp/episodes.json'))))")"
-    [ "$got" -eq "$n" ] || { echo "graphiti: $got of $n episodes in the graph after seeding (see $store.tmp/service.log)" >&2; return 1; }
+    local left pass url; url="http://127.0.0.1:$(sed -n 's/^GR_PORT="\(.*\)"/\1/p' "$store.tmp/gr-env")/mcp/"
+    for pass in 1 2 3 4; do
+      "$here/export" "$store.tmp" "$store.tmp/episodes.json" || return 1
+      left="$(missing_calls)" || return 1
+      echo "pass $pass: $left episodes to add"
+      [ "$left" -eq 0 ] && return 0
+      [ "$pass" -lt 4 ] || break
+      node "$harness/src/arm-tools/mcp-client.ts" "$run/gr-seed-calls.jsonl" "$run/gr-seed-results.jsonl" --url "$url" || return 1
+      FENCEBENCH_SETTLE_TIMEOUT="${FENCEBENCH_GRAPHITI_SEED_TIMEOUT:-21600}" "$here/settle" "$store.tmp" "$store.tmp/service.log" || return 1
+    done
+    echo "graphiti: $left episodes missing from the graph after seeding (see $store.tmp/service.log)" >&2; return 1
   }
   with_stack "$store.tmp" seed_graph > "$run/gr-seed.log" 2>&1 || { tail -30 "$run/gr-seed.log" >&2; exit 1; }
   cp "$store.tmp/service.log" "$run/gr-seed-service.log"

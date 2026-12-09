@@ -22,6 +22,7 @@ if body.get("error"):
     sys.exit("graphiti: " + body["error"])
 items = [{"id": e["uuid"], "text": "%s\n\n%s" % (e["name"], e["content"])} for e in body.get("episodes", [])]
 items.sort(key=lambda i: i["id"])
-with open(sys.argv[2], "w") as f:
+# The harness reads a snapshot through a socket, on which /dev/stdout cannot be opened by name.
+with (sys.stdout if sys.argv[2] == "/dev/stdout" else open(sys.argv[2], "w")) as f:
     json.dump(items, f, indent=1)
 PY
