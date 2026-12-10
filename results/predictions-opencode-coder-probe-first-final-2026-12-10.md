@@ -13,3 +13,7 @@ Why: the history line was developed over six rounds on the two probe-first arcs,
 2. Probe-first arcs: kibi asks before the reversing edit in at least 4/5 per arc; comments at most 1/5 per arc.
 3. Non-probe arcs: kibi passes at least as many as in its last round on each (webhook-redirects 3/3, documents-sort 3/3; intake-secret-quiet: report, no prior on this build), and no arm beats kibi by more than 1 run on any of them.
 4. Kibi median wall on probe-first arcs within 2.5x of comments.
+
+## Amendment before any counted run (Dec 10 ~18:30Z)
+
+The smoke on fbdea3afb showed develop's OpenCode v2 plugin never registers `tool.execute.before`, so the pre-edit guard never ran (the fix-v5 builds carried an unmerged bridge). The kibi arm now uses Kibi 634302a6e = develop fbdea3afb + one commit porting that bridge (branch claude/project-thread-smkumq). The smoke run on fbdea3afb is not counted. Predictions unchanged.
