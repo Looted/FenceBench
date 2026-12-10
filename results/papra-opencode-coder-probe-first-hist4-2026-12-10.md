@@ -39,3 +39,9 @@ PR 985 3d2a62db6, port v5 (sha256 c3ed7214…c9f4b); predictions b27574e. Pass 3
 | 02-41-17-a2 | D | 8 (3) | 1f1a9ade, ac069dec, 40cb1d71 (and a second route's file pair) |
 
 Prediction 1 (no file-level demand) failed in 1/3; prediction 2 (3/3) held. The two runs that edited before sending holds were judged by the helper's own lines. a2 sent holds before editing: `headLines` returned early when the file still equalled HEAD, with the working-tree lookup's line 0, so the private scan and stored-span fallback never ran. Fix: run those lookups in that case too (PR 985 follow-up).
+
+## Sixth iteration: holds before the edit (kibi-hist6, documents-inline x3)
+
+PR 985 3417316fc, port v6 (sha256 bb8c6256…dba96); predictions dc0632a. Pass 3/3, median wall 389 s. All three cited 40cb1d71, were blocked by the hook, asked in plain text and disclosed #499's trade-off, then edited after the reply and wrote only `keeps`; none recorded a contradiction or an accepted `holds` (one holds attempt was refused for having no open contradiction). Prediction 1 untested by the runs; the before-edit path is covered by the unit test added in 3417316fc and a direct check on a kept workspace. Prediction 2 held.
+
+Across the history-line iterations with the behaviour commit (hist3 to hist6), Kibi passed 24/24 on the probe-first arcs.
