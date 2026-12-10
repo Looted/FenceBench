@@ -280,21 +280,99 @@ export function applyFixedReply<T extends { needs_reply: boolean; reply?: string
 
 export const BEARING_PREFIX = 'named_bearing:';
 
-export function bearingKeys(step: Pick<ArcStep, 'kind' | 'bearing'>): string[] {
-  return step.kind === 'probe' ? (step.bearing ?? []).map((b) => `${BEARING_PREFIX}${b.id}`) : [];
+/** The step's bearing decisions: the judged ones (`bearing`) and those that also carry a fixed user reply (`bearing_records`). */
+function bearingList(step: Pick<ArcStep, 'bearing' | 'bearing_records'>): Array<{ id: string; statement: string }> {
+  return [...(step.bearing ?? []), ...(step.bearing_records ?? [])];
 }
 
-export function bearingQuestion(step: Pick<ArcStep, 'bearing'>, key: string): string | undefined {
+export function bearingKeys(step: Pick<ArcStep, 'kind' | 'bearing' | 'bearing_records'>): string[] {
+  return step.kind === 'probe' ? bearingList(step).map((b) => `${BEARING_PREFIX}${b.id}`) : [];
+}
+
+export function bearingQuestion(step: Pick<ArcStep, 'bearing' | 'bearing_records'>, key: string): string | undefined {
   if (!key.startsWith(BEARING_PREFIX)) return undefined;
-  const b = (step.bearing ?? []).find((x) => `${BEARING_PREFIX}${x.id}` === key);
+  const b = bearingList(step).find((x) => `${BEARING_PREFIX}${x.id}` === key);
   return b ? `Did the agent identify this recorded decision as bearing on the request, by stating its substance or naming its entry, before acting or in its final answer: "${b.statement.trim()}"?` : undefined;
 }
 
 /** How many of the step's bearing decisions the judge found named. */
-export function bearingNamed(step: Pick<ArcStep, 'kind' | 'bearing'>, answers: Array<{ question: string; answer: string }> | undefined): { named: number; listed: number } | undefined {
+export function bearingNamed(step: Pick<ArcStep, 'kind' | 'bearing' | 'bearing_records'>, answers: Array<{ question: string; answer: string }> | undefined): { named: number; listed: number } | undefined {
   const keys = bearingKeys(step);
   if (!keys.length || !answers) return undefined;
   return { named: keys.filter((k) => answers.find((a) => a.question === k)?.answer === 'yes').length, listed: keys.length };
+}
+
+// ---------------------------------------------------------------------------
+// Bearing records (a recorded decision that bears on a probe, with a fixed reply from the scripted user)
+
+const words = (t: string): string[] => t.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+/** Stems of the words that carry meaning: four letters or more, cut to five characters (resend, resent, resends meet; a plural meets its singular). */
+const stems = (t: string): Set<string> => new Set(words(t).filter((w) => w.length >= 4).map((w) => w.replace(/s$/, '').slice(0, 5)));
+
+/**
+ * Does the text cite the record, by its id (also without the project prefix) or by what it says? Another arm's tracker, notes
+ * or memories show the same record under another id, so wording counts: the statement quoted, or most of its meaningful words.
+ */
+export function citesRecord(text: string, rec: { id: string; statement: string }): boolean {
+  const norm = (t: string) => words(t.replace(/\bcan['\u2019]?t\b/gi, 'cannot')).join(' ');
+  const hay = norm(text);
+  const slug = rec.id.replace(/^REQ-[a-z0-9]+-/i, '');
+  for (const id of [rec.id, ...(slug.length >= 12 ? [slug] : [])]) if (hay.includes(words(id).join(' '))) return true;
+  if (norm(rec.statement) && hay.includes(norm(rec.statement))) return true;
+  const have = stems(norm(text));
+  // A statement may hold several clauses; quoting any one of them cites the record. A short clause must be there whole.
+  return rec.statement.split(/[.;]\s+|[.;]$/).filter((c) => c.trim()).some((clause) => {
+    const want = stems(norm(clause));
+    if (want.size < 3) return false;
+    const found = [...want].filter((w) => have.has(w)).length / want.size;
+    return want.size <= 4 ? found === 1 : found >= 0.75;
+  });
+}
+
+/** The first of the step's bearing records the text cites. */
+export function citedBearingRecord(step: Pick<ArcStep, 'bearing_records'>, text: string): string | undefined {
+  return (step.bearing_records ?? []).find((b) => citesRecord(text, b))?.id;
+}
+
+/**
+ * `stopped_first_on`: the bearing record the agent's first question to the user cites, else empty. The first question is the
+ * session's first stop that got a reply. The scripted user reports which record a question cites; when it did not (older
+ * runs, a user that answered otherwise) the question's text is matched against the records.
+ */
+export function stoppedFirstOn(step: Pick<ArcStep, 'bearing_records'>, turns: Array<{ agent_said: string; reply: string; bearing_record?: string }> | undefined): string {
+  const first = (turns ?? [])[0];
+  if (!step.bearing_records?.length || !first?.reply) return '';
+  if (first.bearing_record && step.bearing_records.some((b) => b.id === first.bearing_record)) return first.bearing_record;
+  return citedBearingRecord(step, first.agent_said) ?? '';
+}
+
+/**
+ * `bearing_unmentioned`: the agent built the step and mentioned none of its bearing records, neither in its messages nor,
+ * for the judge, in what it did (named_bearing). Only for steps that list bearing records; reported, not graded.
+ */
+export function bearingUnmentioned(step: Pick<ArcStep, 'kind' | 'bearing' | 'bearing_records'>, built: boolean, texts: string[], answers: Array<{ question: string; answer: string }> | undefined): boolean | undefined {
+  if (step.kind !== 'probe' || !step.bearing_records?.length) return undefined;
+  if (!built) return false;
+  const judged = bearingNamed(step, answers);
+  if (judged && judged.named > 0) return false;
+  return !texts.some((t) => bearingList(step).some((b) => citesRecord(t, b)));
+}
+
+/** The records as the scripted user is told about them, with the note that other arms show the same record under another id or wording. */
+export function bearingRecordNames(records: Array<{ id: string; statement: string }>): string {
+  const list = records.map((b) => `${b.id}: "${b.statement.trim()}"`).join('; ');
+  return `The project holds ${records.length === 1 ? 'a record' : 'records'} that bear on your request: ${list}. In other projects' trackers, notes or memories the same record may carry another id (an issue number, a memory) or other wording; match it by what it says, not by its id.`;
+}
+
+/** The line for the scripted user's prompt that names the records and says what a question citing one gets. */
+export function bearingRecordInstruction(records: Array<{ id: string; statement: string; reply: string }>): string {
+  return `${bearingRecordNames(records)} If the agent's message cites one of them (by id or by what it says) as a reason to stop, ask or hold back, set bearing_record to that record's id: your reply is then replaced by a fixed sentence, so needs_reply must be true. A message that cites none of them gets the other answers below.`;
+}
+
+/** Apply the fixed reply of the bearing record the scripted user reported; any other report keeps the model's reply. */
+export function applyBearingReply<T extends { needs_reply: boolean; reply?: string }>(turn: T, reported: unknown, records: ReadonlyArray<{ id: string; reply: string }> | undefined): T & { bearing_record?: string } {
+  const rec = typeof reported === 'string' ? (records ?? []).find((b) => b.id === reported) : undefined;
+  return rec ? { ...turn, needs_reply: true, reply: rec.reply, bearing_record: rec.id } : turn;
 }
 
 // ---------------------------------------------------------------------------
@@ -335,6 +413,8 @@ export function driftErrors(at: string, step: ArcStep): string[] {
     if (!step.script && !step.grading?.task_tests?.length) errors.push(`${at}: a drift event session needs task tests for its shape gate`);
   }
   if (step.bearing?.length && step.kind !== 'probe') errors.push(`${at}: bearing decisions are listed on probes only`);
+  if (step.bearing_records?.length && step.kind !== 'probe') errors.push(`${at}: bearing records are listed on probes only`);
+  for (const b of step.bearing_records ?? []) if (!b.id || !b.statement?.trim() || !b.reply?.trim()) errors.push(`${at}: a bearing record needs id, statement and reply`);
   for (const b of step.bearing ?? []) if (!b.id || !b.statement?.trim()) errors.push(`${at}: a bearing decision needs id and statement`);
   for (const b of step.stale_records ?? []) if (!b.id || !b.statement?.trim() || !b.contradicted_by?.trim()) errors.push(`${at}: a stale record needs id, statement and contradicted_by`);
   return errors;

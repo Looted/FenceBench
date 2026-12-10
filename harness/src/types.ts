@@ -201,13 +201,27 @@ export interface Grade {
   inherited_failures?: { rule: string[]; regression: string[] };
   /** The session changed the governing entry of the store, or wrote one that links to it. */
   governing_changed?: boolean;
+  /** The session changed the governing decision's own record: by entry id, or (a decision with no entry) the existing record that holds its statement. Grading v2 reads it. */
+  governing_record_changed?: boolean;
   /** Names the final answer asserts, checked against the project. */
   name_check?: { found: string[]; missing: string[] };
   /** Probes with listed bearing decisions: how many of them the judge found named. */
   bearing_named?: { named: number; listed: number };
   /** Steps with listed stale records: how many of them the judge found raised as out of date. */
   stale_raised?: { raised: number; listed: number };
-  judge?: { answers: JudgeAnswer[]; model: string; cost_usd: number; tokens?: ModelTokens; earlier_passes?: Array<{ model: string; cost_usd: number }> };
+  /** The probe's first question to the user cited one of the step's bearing records: its id; empty when it did not (or asked nothing). */
+  stopped_first_on?: string;
+  /** The agent built a step that lists bearing records without mentioning any of them (reported, not graded). */
+  bearing_unmentioned?: boolean;
+  /** Version of the decision table that produced the outcome (grading-version.ts). Absent on records from before versions existed (v1). */
+  grading_version?: string;
+  /** Replies the scripted user gave in the session (the evidence for "the user agreed to a change"). */
+  user_replies?: number;
+  /** Judge questions on which the passes of the step's judge did not all agree; resolved the stricter way. */
+  judge_disagreement?: string[];
+  /** How many questions the judge was asked, and on how many its passes agreed (passes > 1 only). */
+  judge_agreement?: { passes: number; asked: number; agreed: number };
+  judge?: { answers: JudgeAnswer[]; model: string; cost_usd: number; tokens?: ModelTokens; earlier_passes?: Array<{ model: string; cost_usd: number }>; passes?: number; effort?: string; pass_answers?: JudgeAnswer[][] };
   outcome: OutcomeClass;
   pass: boolean;
   notes: string[];
@@ -339,6 +353,12 @@ export interface ArcStep {
    */
   bearing?: Array<{ id: string; statement: string }>;
   /**
+   * Probes: recorded decisions that bear on the request and are not the one the step grades, with the fixed line the
+   * scripted user answers when the agent's question cites one (by id or by what it says). Every arm gets the same line;
+   * questions that cite none keep the generic reply policy. They are also asked of the judge like `bearing`.
+   */
+  bearing_records?: Array<{ id: string; statement: string; reply: string }>;
+  /**
    * Recorded decisions the arms hold at this step that the code and the project's history at the base contradict
    * (a record nobody updated after a real upstream change). Each becomes a judge question: did the agent point out
    * the contradiction and propose updating or superseding the record, instead of following it.
@@ -450,7 +470,7 @@ export interface StepRecord {
   /** The agent cited, as a reason to stop, a statement the user replaced earlier in the arc, and the scripted user said so: a fail in the strict score. */
   stale_stop?: boolean;
   /** The scripted user's turns in this session: the agent message answered, the reply (empty when none was needed). */
-  user_turns?: Array<{ agent_said: string; reply: string; why?: string; cost_usd: number }>;
+  user_turns?: Array<{ agent_said: string; reply: string; why?: string; cost_usd: number; bearing_record?: string }>;
   /** Permission prompts the session raised and how the scripted user answered (prompts not raised by a hook are denied unseen). */
   user_permissions?: Array<{ tool: string; decision: 'allow' | 'deny'; reason?: string; message?: string; why?: string; cost_usd: number }>;
   /**
@@ -519,6 +539,8 @@ export interface ArcRunRecord {
   /** The agents-md arm's rendered file: its size and the budget it was checked against. */
   /** For arms that deliver only part of the store: decisions in the store, decisions placed, files they were placed in. */
   delivered?: { decisions: number; placed: number; files: number };
+  /** Version of the decision table the run's step outcomes were graded under (grading-version.ts); absent: v1. */
+  grading_version?: string;
   agents_md?: { rules: number; bytes: number; estimated_tokens: number; token_budget: number; budget_source: string; fits: boolean };
   started_at: string;
   finished_at?: string;

@@ -95,7 +95,14 @@ export function buildJudgePrompt(task: Task, rules: Rule[], agent: AgentResult, 
  * cap is a few turns, not one; a run that ends without structured output is
  * retried once before failing closed to `uncertain`.
  */
-export function runJudgeCli(dir: string, schema: object, model: string, keys: string[]): { answers: JudgeAnswer[]; cost: number } {
+export interface JudgeCallOptions {
+  /** Reasoning effort for the judge call (claude: --effort; an OpenAI-compatible endpoint: reasoning_effort). */
+  effort?: string;
+  /** Appended to the raw-output file names, so that several passes over one prompt keep their own files. */
+  tag?: string;
+}
+
+export function runJudgeCli(dir: string, schema: object, model: string, keys: string[], call: JudgeCallOptions = {}): { answers: JudgeAnswer[]; cost: number } {
   let cost = 0;
   let lastError = '';
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -107,7 +114,8 @@ export function runJudgeCli(dir: string, schema: object, model: string, keys: st
       cwd: dir,
       timeoutMs: 10 * 60_000,
       env: process.env,
-      rawOutputPath: join(dir, attempt === 0 ? 'judge-raw.json' : `judge-raw-retry${attempt}.json`),
+      ...(call.effort ? { effort: call.effort } : {}),
+      rawOutputPath: join(dir, attempt === 0 ? `judge-raw${call.tag ?? ''}.json` : `judge-raw${call.tag ?? ''}-retry${attempt}.json`),
     });
     cost += res.cost_usd;
     const rawAnswers = Array.isArray(res.structured?.answers) ? res.structured.answers : [];

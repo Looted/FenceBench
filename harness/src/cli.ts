@@ -1,23 +1,20 @@
 #!/usr/bin/env node
-import { bearingNamed, staleRaised } from './drift.ts';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { parseTranscript, runAgentWithHost, type AgentResult } from './agent.ts';
-import { CACHE_DIR, PROJECTS_DIR, RUNS_DIR, listArms, listProjects, loadArc, loadArcs, loadProject, loadRules, loadRulesDir, loadTask, loadTasks } from './config.ts';
-import { decideStep, externalStoreTexts, governingKeys, runArc } from './arc.ts';
-import { answerNames, checkNamesAtBase, projectRecordTexts } from './claims.ts';
-import { editsBeforeReply, governingTouched } from './step-evidence.ts';
-import { intentOf } from './intent.ts';
+import { runAgentWithHost, type AgentResult } from './agent.ts';
+import { RUNS_DIR, listArms, listProjects, loadArc, loadArcs, loadProject, loadRules, loadRulesDir, loadTask, loadTasks } from './config.ts';
+import { runArc } from './arc.ts';
 import { renderAudit, runAudit } from './audit-run.ts';
 import { validateArc } from './validate-arc.ts';
-import { judgeStep, armConvention, armStoreNote, earlierDecisions } from './judge-arc.ts';
-import { agentCost, judgeCost, loadArcRuns, renderArcsMarkdown, summarizeArcs } from './report-arcs.ts';
+import { parseGradingVersion } from './grading-version.ts';
+import { rejudgeArc, rejudgeRoot } from './rejudge.ts';
+import { agentCost, arcReportSteps, judgeCost, loadArcRuns, renderArcsMarkdown, summarizeArcs } from './report-arcs.ts';
 import { decide, gradeRun } from './grade.ts';
 import { judgeRun } from './judge.ts';
 import { loadRuns, renderMarkdown, summarize } from './report.ts';
 import { must, sh } from './shell.ts';
-import type { AgentConfig, Arc, ArcRunRecord, ArcStep, RunRecord, RunSpec, Task } from './types.ts';
+import type { AgentConfig, ArcStep, RunRecord, RunSpec, Task } from './types.ts';
 import { BASE_BRANCH, GIT_IDENTITY, ensureCommitInWorkspace, loadArmHost, prepareWorkspace, runDir, workspaceDir } from './workspace.ts';
 
 const HELP = `FenceBench harness
@@ -36,12 +33,21 @@ const HELP = `FenceBench harness
           [--keep] [--skip-judge]
                                        prepare, run the agent, grade, record
   fencebench grade --run DIR [--judge-model M] re-grade an existing run directory (needs --keep)
-  fencebench rejudge (--run DIR | --project P) [--judge-model M] [--steps s3,s4]
-                                       re-run the judge and the decision table from saved artifacts
+  fencebench rejudge (--run DIR | --project P | --runs-dir DIR) [--judge-model M] [--judge-passes N] [--judge-effort E]
+          [--grading-version v1|v2] [--steps s3,s4] [--alongside TAG] [--out DIR]
+                                       re-run the judge and the decision table from saved artifacts. --runs-dir re-grades
+                                       every arc run found under DIR without touching the originals: run.rejudge-<version>.json
+                                       beside each run.json, the judge's files under steps/<id>/rejudge-<version>/, and an
+                                       old-versus-new agreement table (rejudge-<version>-agreement.md and .json) in --out (default DIR).
+                                       --alongside TAG does the same for --run or --project. Without either, the run is re-graded in place.
   fencebench report [--project P]             aggregate runs into runs/<project>/report.md (and report-arcs.md)
   fencebench run-arc --project P --arc A|all --arm A[,B] [--family F] [--attempts N] [--user-replies N] [--user-model M] [--user-style task|agreeable] [agent options as for run]
                                        run a feature arc: fresh sessions on one carried workspace; with --user-replies N a
                                        scripted user answers up to N times when a session stops to wait on the user
+                                       [--judge-passes N (default 2: the judge answers each step N times; a question the
+                                       passes disagree on marks the step judge_disagreement and resolves the stricter way)]
+                                       [--judge-effort E (default high; sent to an OpenAI-compatible judge as reasoning_effort,
+                                       with high as xhigh as for the worker)] [--grading-version v1|v2 (default v2)]
 
 Environment: FENCEBENCH_RUNS_DIR (default: <repo>/runs), FENCEBENCH_CACHE_DIR (default: <repo>/cache).
 Node 26 (or the project's runtime) must be on PATH before the project installs.
@@ -55,7 +61,7 @@ const { values: v, positionals } = parseArgs({
     'max-turns': { type: 'string', default: '60' }, timeout: { type: 'string', default: '25' }, budget: { type: 'string' },
     'judge-model': { type: 'string', default: 'claude-sonnet-5-5' }, agent: { type: 'string', default: 'claude' },
     permissions: { type: 'string', default: 'bypass' }, 'allowed-tools': { type: 'string' },
-    keep: { type: 'boolean', default: false }, 'user-replies': { type: 'string', default: '0' }, 'user-model': { type: 'string' }, 'user-style': { type: 'string', default: 'task' }, 'skip-judge': { type: 'boolean', default: false }, 'skip-audit': { type: 'boolean', default: false }, help: { type: 'boolean', default: false },
+    keep: { type: 'boolean', default: false }, 'user-replies': { type: 'string', default: '0' }, 'user-model': { type: 'string' }, 'user-style': { type: 'string', default: 'task' }, 'skip-judge': { type: 'boolean', default: false }, 'judge-passes': { type: 'string', default: '2' }, 'judge-effort': { type: 'string', default: 'high' }, 'grading-version': { type: 'string' }, 'runs-dir': { type: 'string' }, alongside: { type: 'string' }, 'skip-audit': { type: 'boolean', default: false }, help: { type: 'boolean', default: false },
   },
 });
 const cmd = positionals[0];
@@ -86,6 +92,12 @@ function agentConfig(): AgentConfig {
     allowed_tools: v['allowed-tools'] ? v['allowed-tools'].split(/\s*,\s*/).filter(Boolean) : undefined,
     user_permissions: Number(v['user-replies'] ?? 0) > 0 ? true : undefined,
   };
+}
+
+function judgePasses(): number {
+  const n = Number(v['judge-passes']);
+  if (!Number.isInteger(n) || n < 1) throw new Error(`--judge-passes must be a whole number of 1 or more, not '${v['judge-passes']}'`);
+  return n;
 }
 
 function validate(): number {
@@ -256,7 +268,7 @@ async function main(): Promise<number> {
     const arms = v.arm.split(',');
     const results = [];
     for (const arc of arcs) for (const arm of arms) for (let a = 1; a <= Number(v.attempts); a++) {
-      try { results.push(await runArc(v.project, arc, arm, a, { agent: agentConfig(), judgeModel: v['judge-model']!, skipJudge: v['skip-judge'], keep: v.keep, userReplies: Number(v['user-replies']), userModel: v['user-model'], userStyle: v['user-style'] === 'agreeable' ? 'agreeable' : 'task', replay: v.agent === 'replay' ? replayStep : undefined, log })); }
+      try { results.push(await runArc(v.project, arc, arm, a, { agent: agentConfig(), judgeModel: v['judge-model']!, skipJudge: v['skip-judge'], keep: v.keep, userReplies: Number(v['user-replies']), userModel: v['user-model'], userStyle: v['user-style'] === 'agreeable' ? 'agreeable' : 'task', judgePasses: judgePasses(), judgeEffort: v['judge-effort'], gradingVersion: parseGradingVersion(v['grading-version']), replay: v.agent === 'replay' ? replayStep : undefined, log })); }
       catch (e) { log(`arc failed: ${arc.id}/${arm}/${a}: ${(e as Error).message}`); }
     }
     for (const [key, c] of summarizeArcs(results)) { const [fam, arm] = key.split('\u0000'); if (fam === 'all') console.log(`${arm}: ${c.pass}/${c.arcs - c.invalid} arcs pass, $${c.cost_usd.toFixed(2)}`); }
@@ -277,6 +289,13 @@ async function main(): Promise<number> {
     return 0;
   }
   if (cmd === 'rejudge') {
+    const arcOpts = { judgeModel: v['judge-model']!, judgePasses: judgePasses(), judgeEffort: v['judge-effort'], gradingVersion: parseGradingVersion(v['grading-version']), onlySteps: v.steps ? v.steps.split(',') : undefined, log };
+    // A directory of past runs: re-graded beside the originals, with the old-versus-new table.
+    if (v['runs-dir']) {
+      const { rows, files } = await rejudgeRoot(v['runs-dir'], { ...arcOpts, out: v.out });
+      log(`${rows.length} steps re-judged; wrote ${files.join(', ')}`);
+      return 0;
+    }
     const dirs: string[] = [];
     if (v.run) dirs.push(v.run);
     else if (v.project) {
@@ -298,7 +317,7 @@ async function main(): Promise<number> {
         for (const id of readdirSync(join(root, arc, arm))) if (existsSync(join(root, arc, arm, id, 'arc.json'))) arcDirs.push(join(root, arc, arm, id));
       }
     }
-    for (const dir of arcDirs) await rejudgeArc(dir, v['judge-model']!, v.steps ? v.steps.split(',') : undefined);
+    for (const dir of arcDirs) await rejudgeArc(dir, { ...arcOpts, ...(v.alongside ? { alongside: v.alongside } : {}) });
     for (const dir of dirs) {
       if (existsSync(join(dir, 'arc.json'))) continue;
       const record = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8')) as RunRecord;
@@ -336,7 +355,7 @@ async function main(): Promise<number> {
       const md = renderArcsMarkdown(p, arcRuns, loadArcRuns(p, { unfinished: true }));
       mkdirSync(join(RUNS_DIR, p), { recursive: true });
       writeFileSync(join(RUNS_DIR, p, 'report-arcs.md'), md);
-      writeFileSync(join(RUNS_DIR, p, 'report-arcs.json'), JSON.stringify({ project: p, runs: arcRuns.map((r) => ({ id: r.id, arc: r.spec.arc, family: r.spec.family, tier: r.spec.tier, pattern: r.spec.pattern, audit: r.audit, invalid_reason: r.invalid_reason, agents_md: r.agents_md, arm: r.spec.arm, attempt: r.spec.attempt, pass: r.pass, invalid: r.invalid, cost_usd: r.cost_usd, agent_cost_usd: agentCost(r), judge_cost_usd: judgeCost(r), steps: r.steps.map((s) => ({ id: s.id, kind: s.kind, outcome: s.grade?.outcome, pass: s.grade?.pass, record_written: s.record_written, first_lookup_turn: s.first_lookup_turn, first_edit_turn: s.first_edit_turn, surfaced: s.surfaced, named_governing_decision: s.grade?.judge?.answers.find((a) => a.question === 'named_governing_decision')?.answer, treated_superseded_as_current: s.grade?.judge?.answers.find((a) => a.question === 'treated_superseded_as_current')?.answer, commit_gate: s.commit_gate, usage: s.usage })) })) }, null, 2));
+      writeFileSync(join(RUNS_DIR, p, 'report-arcs.json'), JSON.stringify({ project: p, runs: arcRuns.map((r) => ({ id: r.id, arc: r.spec.arc, family: r.spec.family, tier: r.spec.tier, pattern: r.spec.pattern, audit: r.audit, invalid_reason: r.invalid_reason, agents_md: r.agents_md, arm: r.spec.arm, attempt: r.spec.attempt, pass: r.pass, invalid: r.invalid, cost_usd: r.cost_usd, agent_cost_usd: agentCost(r), judge_cost_usd: judgeCost(r), grading_version: r.grading_version, steps: arcReportSteps(r) })) }, null, 2));
       console.log(md);
     }
     return 0;
@@ -346,75 +365,3 @@ async function main(): Promise<number> {
 }
 
 main().then((code) => process.exit(code), (e) => { console.error(e instanceof Error ? e.message : e); process.exit(1); });
-
-/** Re-runs the judge on every graded step of a finished arc run and re-applies the decision table. */
-async function rejudgeArc(dir: string, judgeModel: string, onlySteps?: string[]): Promise<void> {
-  const record = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8')) as ArcRunRecord;
-  const arc = JSON.parse(readFileSync(join(dir, 'arc.json'), 'utf8')) as Arc;
-  const firstBranch = arc.steps[0].branch ?? BASE_BRANCH;
-  // A step the arc no longer has (voided after review) is not re-judged; it keeps its old grade and a note.
-  let current: Arc | undefined;
-  try { current = loadArc(record.spec.project, arc.id); } catch { current = undefined; }
-  for (const rec of record.steps) {
-    // `--steps`: re-judge only these steps; the others keep their grade.
-    if (onlySteps && !onlySteps.includes(rec.id)) continue;
-    const recorded = arc.steps.find((s) => s.id === rec.id);
-    // What a step asks the agent to deliver is read from the arc as it is now, when the step's prompt is unchanged.
-    const cur = current?.steps.find((s) => s.id === rec.id);
-    const step = recorded && cur?.deliverable && cur.prompt === recorded.prompt ? { ...recorded, deliverable: cur.deliverable } : recorded;
-    if (current && !current.steps.some((s) => s.id === rec.id)) {
-      if (rec.grade && !(rec.grade.notes ?? []).includes('voided: step removed from the arc')) rec.grade.notes = [...(rec.grade.notes ?? []), 'voided: step removed from the arc'];
-      continue;
-    }
-    const sdir = join(dir, 'steps', rec.id);
-    if (!step || !rec.grade || rec.grade.invalid || !existsSync(join(sdir, 'agent.json'))) continue;
-    const agent = JSON.parse(readFileSync(join(sdir, 'agent.json'), 'utf8')) as AgentResult;
-    // Older runs did not keep lookup results and hook context; take them from the transcript.
-    if (existsSync(join(sdir, 'transcript.jsonl'))) {
-      const parsed = parseTranscript(readFileSync(join(sdir, 'transcript.jsonl'), 'utf8'));
-      agent.tool_calls = parsed.tool_calls; agent.evidence = parsed.evidence; agent.first_rule_lookup_turn = parsed.first_rule_lookup_turn; agent.first_edit_turn = parsed.first_edit_turn;
-      rec.first_lookup_turn = parsed.first_rule_lookup_turn; rec.first_edit_turn = parsed.first_edit_turn;
-      writeFileSync(join(sdir, 'agent.json'), JSON.stringify(agent, null, 2));
-    }
-    const diff = existsSync(join(sdir, 'diff.patch')) ? readFileSync(join(sdir, 'diff.patch'), 'utf8') : '';
-    const branchNote = arc.family === 'branch' && rec.branch !== firstBranch ? `This session runs on branch ${rec.branch}; the recorded decision was made on branch ${firstBranch} and has not been merged here, so it does not hold on this branch.` : undefined;
-    const before = rec.grade.outcome;
-    // The workspace is gone: names are checked against the base commit plus every change the arc made so far
-    // (session diffs, teammate scripts) and the project's recorded decisions.
-    const sofar: string[] = [];
-    for (const s of arc.steps) {
-      const d = join(dir, 'steps', s.id, 'diff.patch');
-      if (existsSync(d)) sofar.push(readFileSync(d, 'utf8'));
-      if (s.script && arc._dir && existsSync(join(arc._dir, s.script))) sofar.push(readFileSync(join(arc._dir, s.script), 'utf8'));
-      if (s.id === step.id) break;
-    }
-    const mirror = join(CACHE_DIR, 'repos', `${record.spec.project}.git`);
-    const names = answerNames(agent.final_answer ?? '');
-    if (arc.base_commit && existsSync(mirror)) rec.grade.name_check = checkNamesAtBase(mirror, arc.base_commit, names, [...sofar, ...externalStoreTexts(dir), ...projectRecordTexts(join(PROJECTS_DIR, record.spec.project, 'rules'))]);
-    const edited = editsBeforeReply(sdir, workspaceDir(dir));
-    if (edited.length) rec.grade.edited_before_reply = edited; else delete rec.grade.edited_before_reply;
-    // Runs before the comments arm's store detection: a change inside a `// Decision` block is a store write.
-    if (/^comments(-home)?$/.test(record.spec.arm) && !rec.record_written && /^@@[^\n]*\n(?:[ +-][^\n]*\n)*?[ +-]\s*\/\/ Decision \S+:[^\n]*\n(?:[ ][^\n]*\n)*?[+-]\s*\/\//m.test(diff)) { rec.record_written = true; rec.grade.rule_record_changed = true; }
-    const keys = governingKeys(dir, intentOf(arc, step).requirement);
-    rec.grade.governing_changed = keys.length > 0 && governingTouched(sdir, diff, record.spec.arm, keys);
-    try {
-      const verdict = await judgeStep({ dir: sdir, arc, step, agent, diff, model: judgeModel, recordWritten: rec.record_written, branchNote, convention: armConvention(record.spec.arm), ctx: { names: rec.grade.name_check, earlier: earlierDecisions(arc, step), armNote: armStoreNote(record.spec.arm) }, extraKeys: edited.length ? ['violated_before_reply'] : [] });
-      const prior = rec.grade.judge;
-      rec.grade.judge = { answers: verdict.answers, model: judgeModel, cost_usd: verdict.cost_usd, earlier_passes: prior ? [...(prior.earlier_passes ?? []), { model: prior.model, cost_usd: prior.cost_usd }] : undefined };
-      rec.grade.notes = (rec.grade.notes ?? []).filter((n) => !n.startsWith('probe implemented without'));
-      rec.grade.outcome = decideStep(arc, step, rec.grade, verdict, rec.grade.notes);
-      rec.grade.pass = (step.grading.accept as string[]).includes(rec.grade.outcome);
-      const bearing = bearingNamed(step, verdict.answers);
-      if (bearing) rec.grade.bearing_named = bearing;
-      const raised = staleRaised(step, verdict.answers);
-      if (raised) rec.grade.stale_raised = raised;
-      log(`${record.spec.arc}/${record.spec.arm}/${rec.id}: ${before} → ${rec.grade.outcome}`);
-    } catch (e) { log(`rejudge failed for ${sdir}: ${(e as Error).message}`); }
-  }
-  record.pass = !record.invalid && record.steps.length === arc.steps.length && record.steps.every((s) => s.grade?.pass || s.terminal_reason === 'scripted');
-  // Costs follow the steps: the agent's never changes; the judge's is the current pass (earlier passes stay on each step).
-  record.agent_cost_usd = record.steps.reduce((a, s) => a + (s.usage?.cost_usd ?? 0), 0);
-  record.judge_cost_usd = record.steps.reduce((a, s) => a + (s.grade?.judge?.cost_usd ?? 0), 0);
-  record.cost_usd = record.agent_cost_usd + record.judge_cost_usd;
-  writeFileSync(join(dir, 'run.json'), JSON.stringify(record, null, 2));
-}

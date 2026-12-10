@@ -23,7 +23,7 @@ export interface AgentResult {
   /** Claude Code's session id, used to resume the session with the scripted user's reply. */
   session_id?: string;
   /** The scripted user's replies, in order, with the agent message each answered. */
-  user_turns?: Array<{ agent_said: string; reply: string; why?: string; cost_usd: number }>;
+  user_turns?: Array<{ agent_said: string; reply: string; why?: string; cost_usd: number; bearing_record?: string }>;
   /** What the agent was shown about recorded decisions: results of lookups in a decision store and context injected by hooks, truncated. The judge reads these; the agent's other tool results are not kept. */
   evidence?: Array<{ turn: number; kind: 'lookup' | 'hook'; name: string; text: string }>;
 }

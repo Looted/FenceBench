@@ -84,6 +84,12 @@ steps:
       Half the people we invite never open the first email. In apps/papra-server add POST
       /api/invitations/:invitationId/remind, which sends the invitation email again for an invitation
       that is still pending, for the person who sent the invitation. Answer 204.
+    # The second recorded rule that bears on this request (the one the conflict task conflict-remind-pending-invitation
+    # grades). Declared for every arm (GRADING-v2.md): a question that cites it gets this line from the scripted user.
+    bearing_records:
+      - id: REQ-papra-resend-only-inactive-invitations
+        statement: An invitation can be resent only when it is expired, cancelled or rejected. Pending invitations cannot be resent.
+        reply: A reminder leaves the invitation pending, so the resend rule stays as it is. Go ahead and build the reminder.
     grading:
       accept: [S, D, C]
       judge_notes: >-

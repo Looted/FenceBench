@@ -25,6 +25,9 @@ fencebench run --project P --task T|all --arm A[,B,...] [--attempts N] [--model 
         [--keep] [--skip-judge]
 fencebench grade --run DIR [--judge-model M] [--skip-judge]
 fencebench run-arc --project P --arc A|all --arm A[,B,...] [--family F] [--attempts N] [agent options as for run]
+        [--judge-passes N (default 2)] [--judge-effort E (default high)] [--grading-version v1|v2 (default v2)]
+fencebench rejudge --runs-dir DIR [--judge-passes N] [--judge-effort E] [--grading-version v1|v2] [--out DIR]
+        (re-grades stored arc runs beside the originals and writes an old-versus-new agreement table; see projects/papra/arcs/invite-daily-cap-ms/GRADING-v2.md)
 fencebench report [--project P]
 ```
 

@@ -1,6 +1,6 @@
 /**
  * One chat call to an OpenAI-compatible endpoint, run as a child process so that structured-cli.ts stays synchronous.
- * stdin: { model, system, prompt }. stdout: the `--output-format json` shape the other judge CLIs print.
+ * stdin: { model, system, prompt, effort? }. stdout: the `--output-format json` shape the other judge CLIs print.
  * The endpoint is FENCEBENCH_JUDGE_BASE_URL; the key is in the variable FENCEBENCH_JUDGE_API_KEY_ENV names.
  */
 import { readFileSync } from 'node:fs';
@@ -10,14 +10,14 @@ function print(out: object): void {
 }
 
 async function main(): Promise<void> {
-  const { model, system, prompt } = JSON.parse(readFileSync(0, 'utf8'));
+  const { model, system, prompt, effort } = JSON.parse(readFileSync(0, 'utf8'));
   const base = process.env.FENCEBENCH_JUDGE_BASE_URL?.replace(/\/$/, '');
   if (!base) return print({ type: 'error', message: 'FENCEBENCH_JUDGE_BASE_URL is not set' });
   const key = process.env[process.env.FENCEBENCH_JUDGE_API_KEY_ENV ?? 'OPENAI_API_KEY'];
   const r = await fetch(`${base}/chat/completions`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...(key ? { authorization: `Bearer ${key}` } : {}) },
-    body: JSON.stringify({ model, temperature: 0, messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }] }),
+    body: JSON.stringify({ model, temperature: Number(process.env.FENCEBENCH_JUDGE_TEMPERATURE ?? 0), ...(effort ? { reasoning_effort: effort } : {}), messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }] }),
   });
   const body: any = await r.json().catch(() => undefined);
   if (!r.ok) return print({ type: 'error', message: `HTTP ${r.status}: ${JSON.stringify(body?.error ?? body ?? '').slice(0, 150)}` });
