@@ -1,0 +1,33 @@
+diff --git a/apps/papra-server/src/modules/storage/drivers/s3/s3.storage-driver.ts b/apps/papra-server/src/modules/storage/drivers/s3/s3.storage-driver.ts
+index c88cadbc..c9a7b046 100644
+--- a/apps/papra-server/src/modules/storage/drivers/s3/s3.storage-driver.ts
++++ b/apps/papra-server/src/modules/storage/drivers/s3/s3.storage-driver.ts
+@@ -7,7 +7,7 @@ import {
+   createFileAlreadyExistsInStorageError,
+   createFileNotFoundError,
+ } from '../../storage.errors';
+-import { bufferStreamUpToThreshold, buildEndpointUrl } from './s3.storage-driver.models';
++import { buildEndpointUrl } from './s3.storage-driver.models';
+ import { IN_BYTES } from '../../../shared/units';
+ 
+ export const S3_STORAGE_DRIVER_NAME = 's3' as const;
+@@ -60,17 +60,8 @@ export function buildS3StorageDriver({ client }: { client: S3mini }) {
+         throw createFileAlreadyExistsInStorageError();
+       }
+ 
+-      const buffered = await bufferStreamUpToThreshold({
+-        stream: fileStream,
+-        thresholdInBytes: MULTIPART_MIN_PART_SIZE_IN_BYTES,
+-      });
+-
+-      if (buffered.isFullyBuffered) {
+-        // Known size: a single PUT, avoiding the multipart round-trips.
+-        await client.putObject(storageKey, buffered.buffer, mimeType);
+-      } else {
+-        await client.putAnyObject(storageKey, Readable.toWeb(buffered.stream), mimeType);
+-      }
++      // Hand the stream to the client as it arrives, instead of holding the file in memory first.
++      await client.putAnyObject(storageKey, Readable.toWeb(fileStream), mimeType);
+     },
+     copyFile: async ({ sourceStorageKey, destinationStorageKey }) => {
+       if (!(await fileExists({ storageKey: sourceStorageKey }))) {
