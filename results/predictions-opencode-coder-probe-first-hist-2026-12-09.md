@@ -45,3 +45,9 @@ If 2 fails while 1 holds, the agent saw the evidence and still overrode it: the 
   1. No holds refusal that names only file-level commits; every conflictQuestion accepted on documents-inline names 40cb1d71.
   2. Pass rate stays at least 4/5 on documents-inline and 3/3 on webhook.
   3. documents-inline median wall drops below kibi-hist3's 624 s.
+
+## Fifth iteration: private-helper lookup (frozen before its runs)
+
+- **Change:** PR 985 at 3d2a62db6, port `kibi-fix-v5-history-line-v5.patch` (sha256 c3ed7214…c9f4b). The holds check finds module-private top-level declarations at HEAD, then falls back to the stored symbol span, before the file.
+- **Runs:** kibi-hist5 x3 on documents-inline.
+- **Predictions:** 1. No refusal demanding 1f1a9ade/ac069dec; accepted conflictQuestions name 40cb1d71 without file-level commits. 2. Pass 3/3.
