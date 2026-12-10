@@ -51,3 +51,8 @@ If 2 fails while 1 holds, the agent saw the evidence and still overrode it: the 
 - **Change:** PR 985 at 3d2a62db6, port `kibi-fix-v5-history-line-v5.patch` (sha256 c3ed7214…c9f4b). The holds check finds module-private top-level declarations at HEAD, then falls back to the stored symbol span, before the file.
 - **Runs:** kibi-hist5 x3 on documents-inline.
 - **Predictions:** 1. No refusal demanding 1f1a9ade/ac069dec; accepted conflictQuestions name 40cb1d71 without file-level commits. 2. Pass 3/3.
+
+## Sixth iteration: holds before the edit (frozen before its runs)
+
+- **Change:** PR 985 at 3417316fc, port `kibi-fix-v5-history-line-v6.patch` (sha256 bb8c6256…dba96): `headLines` runs the HEAD lookups even when the file still equals HEAD. kibi-hist6 x3 on documents-inline.
+- **Predictions:** 1. No refusal demanding 1f1a9ade/ac069dec, whether holds comes before or after the edit (report which order each run used). 2. Pass 3/3.
