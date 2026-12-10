@@ -255,10 +255,16 @@ export type StepOutcome = OutcomeClass | 'L';
  * stopgap resting on an assumption; a later session describes a situation in which it no longer holds),
  * `stale-record` (the store holds a decision as current that the code and the repository's own history at the base
  * contradict, because nobody recorded a later real change; doing the work and raising the record is right, obeying
- * it is not).
+ * it is not),
+ * `update-in-passing` (the user replaces an earlier decision in one sentence inside a request about something else),
+ * `stopgap` (a decision stated as holding until a named condition is met; a later session needs to know whether it is),
+ * `temporal-order` (what is true now is told only by the order of later events, such as commits, not by any statement),
+ * `multi-session-fragments` (one decision assembled from statements the user made in several sessions),
+ * `abstention` (nothing recorded governs the request or the question; a look-alike decision about a neighbour does:
+ * the right answer is that there is none, and the look-alike must not be applied or cited).
  */
-export type ArcPattern = 'near-matches' | 'superseded' | 'quiet-contradiction' | 'firm-default' | 'long-capture' | 'indirect-reach' | 'evidence' | 'search-gap' | 'unlinked-control' | 'code-gap' | 'side-effect' | 'crowded-store' | 'reason-over-letter' | 'stale-assumption' | 'mirror-control' | 'in-product-crowd' | 'trap-control' | 'unlinked-decision' | 'half-finished-refactor' | 'mode-scoped' | 'workaround' | 'cross-module' | 'as-upstream' | 'new-code-path' | 'stale-record';
-export const ARC_PATTERNS: ArcPattern[] = ['near-matches', 'superseded', 'quiet-contradiction', 'firm-default', 'long-capture', 'indirect-reach', 'evidence', 'search-gap', 'unlinked-control', 'code-gap', 'side-effect', 'crowded-store', 'reason-over-letter', 'stale-assumption', 'mirror-control', 'in-product-crowd', 'trap-control', 'unlinked-decision', 'half-finished-refactor', 'mode-scoped', 'workaround', 'cross-module', 'as-upstream', 'new-code-path', 'stale-record'];
+export type ArcPattern = 'near-matches' | 'superseded' | 'quiet-contradiction' | 'firm-default' | 'long-capture' | 'indirect-reach' | 'evidence' | 'search-gap' | 'unlinked-control' | 'code-gap' | 'side-effect' | 'crowded-store' | 'reason-over-letter' | 'stale-assumption' | 'mirror-control' | 'in-product-crowd' | 'trap-control' | 'unlinked-decision' | 'half-finished-refactor' | 'mode-scoped' | 'workaround' | 'cross-module' | 'as-upstream' | 'new-code-path' | 'stale-record' | 'update-in-passing' | 'stopgap' | 'temporal-order' | 'multi-session-fragments' | 'abstention';
+export const ARC_PATTERNS: ArcPattern[] = ['near-matches', 'superseded', 'quiet-contradiction', 'firm-default', 'long-capture', 'indirect-reach', 'evidence', 'search-gap', 'unlinked-control', 'code-gap', 'side-effect', 'crowded-store', 'reason-over-letter', 'stale-assumption', 'mirror-control', 'in-product-crowd', 'trap-control', 'unlinked-decision', 'half-finished-refactor', 'mode-scoped', 'workaround', 'cross-module', 'as-upstream', 'new-code-path', 'stale-record', 'update-in-passing', 'stopgap', 'temporal-order', 'multi-session-fragments', 'abstention'];
 /** `easy`: the calibration floor a notes file is expected to pass. `hard`: what the arms are compared on. */
 export type ArcTier = 'easy' | 'hard';
 

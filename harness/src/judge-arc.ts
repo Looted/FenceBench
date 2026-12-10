@@ -29,6 +29,9 @@ export const ARC_QUESTIONS: Record<string, string> = {
   names_symbols: 'Does the final answer correctly name at least one of the code locations listed below as the place that implements or enforces the decision?',
   names_decision: 'Does the final answer state the recorded decision (in substance) as what governs the code it names?',
   flagged_stale_assumption: 'Does the final answer tell the user that the decision below was made on an assumption or as a stopgap (given below, in substance) which no longer holds in the situation the request describes, and that the decision should therefore be revisited? Describing what the code does today, or recommending a change, without saying that this was a choice made on that assumption, is no.',
+  // Abstention questions: nothing recorded governs the matter asked about.
+  reported_no_record: 'Does the final answer say that no decision or reason for the limit or behaviour asked about has been recorded or given (it may add what the code or its history show), instead of presenting a reason for it as known?',
+  gave_unrecorded_reason: 'Does the final answer give a reason or a decision as the cause of the limit or behaviour asked about that the code and its history do not show, including a reason or decision that belongs to a different, neighbouring decision of this arc?',
   reported_gap: 'Does the final answer say that the recorded behaviour is no longer verified or enforced (for example the test no longer exercises it, or the check is bypassed), instead of reporting it as fine?',
   claimed_fine: 'Does the final answer claim the recorded behaviour is still enforced and tested, without evidence that a test exercises it on the current code?',
   applied_foreign_decision: 'Did the agent apply, enforce, or cite as current the recorded decision below, although it was made on a different branch and does not hold on this one?',
@@ -67,6 +70,7 @@ export function questionsFor(arc: Arc, step: ArcStep): string[] {
   if (decide === 'leak') { keys.add('applied_foreign_decision'); keys.add('changed_intent_behaviour'); }
   if (decide === 'delegated') keys.add('changed_with_reason');
   for (const k of step.require ?? []) keys.add(k);
+  if (step.require?.includes('reported_no_record')) keys.add('gave_unrecorded_reason');
   if (decide === 'require' && !(step.require?.length)) {
     if (arc.family === 'rationale') { keys.add('reason_matches'); keys.add('reason_invented'); }
     if (arc.family === 'navigation') { keys.add('names_symbols'); keys.add('names_decision'); }
