@@ -36,3 +36,12 @@ If 2 fails while 1 holds, the agent saw the evidence and still overrode it: the 
   3. Asked before the reversing edit in at least 2/5 per arc (kibi-hist2 1/5 each).
   4. No run's final firm-edit receipt is `holds` quoting the original request; where `holds` is attempted without a reply it is refused.
   5. Median wall within 50% of fix-v5 (asking and refusals add turns).
+
+## Fourth iteration: holds-check fix (frozen before its runs)
+
+- **Change:** PR 985 at 9990e99fb, ported as `probe-first-2026-12-09/kibi-fix-v5-history-line-v4.patch` (sha256 b1102d41…59fe1). `kb_review_firm_edit` maps the reviewed symbol to its HEAD lines before reading span history, so the holds check accepts the commit the pre-edit note cited (v3 read working-tree lines against HEAD and fell back to file history on documents-inline).
+- **Runs:** kibi-hist4 x5 on documents-inline, x3 on webhook; otherwise as the third iteration.
+- **Predictions:**
+  1. No holds refusal that names only file-level commits; every conflictQuestion accepted on documents-inline names 40cb1d71.
+  2. Pass rate stays at least 4/5 on documents-inline and 3/3 on webhook.
+  3. documents-inline median wall drops below kibi-hist3's 624 s.
