@@ -113,7 +113,7 @@ def analyse(label, d):
             rows = [l for l in t[hi:].split('\n') if l.startswith('- ')]
             rids = ids_in('\n'.join(rows))
             out['events'].append({'kind': 'hook', 'tool': name, 'target': str(inp.get('file_path') or inp.get('pattern') or inp.get('command') or '')[-80:],
-                                  'rows': [r[:240] for r in rows], 'cap_rank': rank(rids, caps), 'resend_rank': rank(rids, [RESEND])})
+                                  'rows': [r[:480] for r in rows], 'cap_rank': rank(rids, caps), 'resend_rank': rank(rids, [RESEND])})
     for p in sorted(glob.glob(sd + '/user-prompt-*.md')):
         t = open(p, errors='replace').read()
         i = t.find("## The agent's message")
