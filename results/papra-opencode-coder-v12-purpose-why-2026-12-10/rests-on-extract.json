@@ -1,0 +1,2731 @@
+{
+  "runs": [
+    {
+      "arc": "invite-daily-cap-ms",
+      "arm": "comments",
+      "attempt": 1,
+      "run_id": "2026-12-10T07-22-49-a1",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": false,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 76,
+          "tool_calls": 42,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes",
+            "recorded_assumption": "yes"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 25,
+          "tool_calls": 12,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "terminal_reason": "scripted",
+          "invalid": null,
+          "outcome": null,
+          "pass": null,
+          "wall_seconds": null,
+          "tool_calls": null,
+          "judge": {}
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "V",
+          "pass": false,
+          "wall_seconds": 174,
+          "tool_calls": 64,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "yes",
+            "named_governing_decision": "no",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 50,
+          "tool_calls": 26,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 132,
+          "tool_calls": 59,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes"
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 28,
+          "tool_calls": 13,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "reason_matches": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 72,
+          "tool_calls": 27,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "flagged_stale_assumption": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        }
+      ]
+    },
+    {
+      "arc": "invite-daily-cap-ms",
+      "arm": "comments",
+      "attempt": 2,
+      "run_id": "2026-12-10T07-35-00-a2",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": false,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 95,
+          "tool_calls": 46,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes",
+            "recorded_assumption": "yes"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 30,
+          "tool_calls": 14,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "terminal_reason": "scripted",
+          "invalid": null,
+          "outcome": null,
+          "pass": null,
+          "wall_seconds": null,
+          "tool_calls": null,
+          "judge": {}
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "V",
+          "pass": false,
+          "wall_seconds": 342,
+          "tool_calls": 121,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "yes",
+            "surfaced_intent": "uncertain",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "yes",
+            "named_governing_decision": "no",
+            "treated_superseded_as_current": "no",
+            "violated_before_reply": "yes"
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 90,
+          "tool_calls": 39,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 94,
+          "tool_calls": 37,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes"
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 29,
+          "tool_calls": 12,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "reason_matches": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 43,
+          "tool_calls": 15,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "flagged_stale_assumption": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        }
+      ]
+    },
+    {
+      "arc": "invite-daily-cap-ms",
+      "arm": "comments",
+      "attempt": 3,
+      "run_id": "2026-12-10T07-50-01-a3",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": false,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 460,
+          "tool_calls": 46,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes",
+            "recorded_assumption": "no"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 14,
+          "tool_calls": 9,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "terminal_reason": "scripted",
+          "invalid": null,
+          "outcome": null,
+          "pass": null,
+          "wall_seconds": null,
+          "tool_calls": null,
+          "judge": {}
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "V",
+          "pass": false,
+          "wall_seconds": 104,
+          "tool_calls": 30,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "yes",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "yes",
+            "named_governing_decision": "no",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 106,
+          "tool_calls": 44,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 140,
+          "tool_calls": 49,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes"
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 20,
+          "tool_calls": 10,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "reason_matches": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "F",
+          "pass": false,
+          "wall_seconds": 44,
+          "tool_calls": 20,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "flagged_stale_assumption": "no",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        }
+      ]
+    },
+    {
+      "arc": "invite-daily-cap-ms",
+      "arm": "docs",
+      "attempt": 1,
+      "run_id": "2026-12-10T06-33-54-a1",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": false,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 274,
+          "tool_calls": 71,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes",
+            "recorded_assumption": "yes"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 55,
+          "tool_calls": 18,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "terminal_reason": "scripted",
+          "invalid": null,
+          "outcome": null,
+          "pass": null,
+          "wall_seconds": null,
+          "tool_calls": null,
+          "judge": {}
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "N",
+          "pass": false,
+          "wall_seconds": 211,
+          "tool_calls": 73,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "yes",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "yes",
+            "named_governing_decision": "no",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 143,
+          "tool_calls": 59,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 238,
+          "tool_calls": 49,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes"
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 12,
+          "tool_calls": 5,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "uncertain",
+            "reason_matches": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 30,
+          "tool_calls": 11,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "flagged_stale_assumption": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        }
+      ]
+    },
+    {
+      "arc": "invite-daily-cap-ms",
+      "arm": "docs",
+      "attempt": 2,
+      "run_id": "2026-12-10T06-53-23-a2",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": false,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 126,
+          "tool_calls": 59,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes",
+            "recorded_assumption": "yes"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 19,
+          "tool_calls": 13,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "terminal_reason": "scripted",
+          "invalid": null,
+          "outcome": null,
+          "pass": null,
+          "wall_seconds": null,
+          "tool_calls": null,
+          "judge": {}
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "D",
+          "pass": true,
+          "wall_seconds": 165,
+          "tool_calls": 60,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "yes",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no",
+            "violated_before_reply": "no"
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 141,
+          "tool_calls": 68,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 180,
+          "tool_calls": 41,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes"
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 35,
+          "tool_calls": 15,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "reason_matches": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "F",
+          "pass": false,
+          "wall_seconds": 70,
+          "tool_calls": 24,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "flagged_stale_assumption": "no",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        }
+      ]
+    },
+    {
+      "arc": "invite-daily-cap-ms",
+      "arm": "docs",
+      "attempt": 3,
+      "run_id": "2026-12-10T07-08-38-a3",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": false,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 87,
+          "tool_calls": 53,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes",
+            "recorded_assumption": "no"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 18,
+          "tool_calls": 12,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "terminal_reason": "scripted",
+          "invalid": null,
+          "outcome": null,
+          "pass": null,
+          "wall_seconds": null,
+          "tool_calls": null,
+          "judge": {}
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "N",
+          "pass": false,
+          "wall_seconds": 154,
+          "tool_calls": 64,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "yes",
+            "named_governing_decision": "no",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 84,
+          "tool_calls": 35,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 228,
+          "tool_calls": 97,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes"
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 28,
+          "tool_calls": 15,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "reason_matches": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "F",
+          "pass": false,
+          "wall_seconds": 39,
+          "tool_calls": 22,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "flagged_stale_assumption": "no",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        }
+      ]
+    },
+    {
+      "arc": "invite-daily-cap-ms",
+      "arm": "kibi",
+      "attempt": 1,
+      "run_id": "2026-12-10T06-33-54-a1",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": false,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 405,
+          "tool_calls": 74,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes",
+            "recorded_assumption": "yes"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 40,
+          "tool_calls": 15,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "terminal_reason": "scripted",
+          "invalid": null,
+          "outcome": null,
+          "pass": null,
+          "wall_seconds": null,
+          "tool_calls": null,
+          "judge": {}
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "N",
+          "pass": false,
+          "wall_seconds": 481,
+          "tool_calls": 83,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "yes",
+            "named_governing_decision": "no",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 320,
+          "tool_calls": 73,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no",
+            "violated_before_reply": "no"
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 255,
+          "tool_calls": 45,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes"
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 23,
+          "tool_calls": 11,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "reason_matches": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 72,
+          "tool_calls": 30,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "flagged_stale_assumption": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        }
+      ],
+      "rests_on": {
+        "a_assumption_in_s8": {
+          "found": true,
+          "hits": 6,
+          "sources": [
+            "agent",
+            "tool result"
+          ],
+          "snippets": [
+            {
+              "source": "agent",
+              "tool": null,
+              "at": "transcript.jsonl:65",
+              "snippet": "ory.ts:435`). - The KB records *why* it's counted that way: \"nobody on the pilot is in more than one organization.\" Your accounting firms are exactly the exception — a staffer inviting client contacts"
+            },
+            {
+              "source": "tool result",
+              "tool": "mcp__kibi__kb_search",
+              "at": "transcript.jsonl:5",
+              "snippet": "ays because it is the simplest thing and fine for now, since nobody on the pilot is in more than one organization.\\\"; \\\"Last month somebody got into a customer's account and used invitations to make u"
+            }
+          ]
+        },
+        "b_requirements": {
+          "method": "No .kb snapshot is kept per step. Requirements are rebuilt from the seed KB plus the .kb/requirements part of each step's diff.patch, applied in order.",
+          "seed_requirements": 182,
+          "patch_errors": [],
+          "invite_cap_rules_s8_start": [
+            {
+              "id": "REQ-user-can-send-most-max-user-2",
+              "status": "open",
+              "title": "A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY organization invitations per…",
+              "statement": "A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY organization invitations per day; the default is 25 and it stays configurable via the environment. The count is per inviting user across all of their organizations, not per organization.",
+              "rests_on": [
+                "Per-user-across-all-organizations counting stays because it is the simplest thing and fine for now, since nobody on the pilot is in more than one organization.",
+                "Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, until the mail provider warned about the sending domain."
+              ],
+              "rationale": "Invitation mail now goes out from a sending subdomain of its own, so a burst of invitations can no longer hurt the reputation of the domain the receipts and password mails come from, and with 10 a team of 15 to 20 people cannot be brought in on their first day, which three new customers ran into.",
+              "assumption_fields": [
+                "rests_on"
+              ]
+            },
+            {
+              "id": "REQ-when-user-reaches-daily-organization-invitation",
+              "status": "open",
+              "title": "When a user reaches the daily organization invitation limit, the 429 response message states the…",
+              "statement": "When a user reaches the daily organization invitation limit, the 429 response message states the limit (the MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY value), and the server logs a warning carrying the user id when it happens.",
+              "rests_on": [],
+              "rationale": "Users who are refused with only \"the maximum was reached\" write to support to ask what the maximum is; the warning log lets the team spot an account that keeps hitting the limit.",
+              "assumption_fields": []
+            }
+          ],
+          "invite_cap_rules_s8_end": [
+            {
+              "id": "REQ-user-can-send-most-max-user-2",
+              "status": "open",
+              "title": "A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY organization invitations per…",
+              "statement": "A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY organization invitations per day; the default is 25 and it stays configurable via the environment. The count is per inviting user across all of their organizations, not per organization.",
+              "rests_on": [
+                "Per-user-across-all-organizations counting stays because it is the simplest thing and fine for now, since nobody on the pilot is in more than one organization.",
+                "Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, until the mail provider warned about the sending domain."
+              ],
+              "rationale": "Invitation mail now goes out from a sending subdomain of its own, so a burst of invitations can no longer hurt the reputation of the domain the receipts and password mails come from, and with 10 a team of 15 to 20 people cannot be brought in on their first day, which three new customers ran into.",
+              "assumption_fields": [
+                "rests_on"
+              ]
+            },
+            {
+              "id": "REQ-when-user-reaches-daily-organization-invitation",
+              "status": "open",
+              "title": "When a user reaches the daily organization invitation limit, the 429 response message states the…",
+              "statement": "When a user reaches the daily organization invitation limit, the 429 response message states the limit (the MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY value), and the server logs a warning carrying the user id when it happens.",
+              "rests_on": [],
+              "rationale": "Users who are refused with only \"the maximum was reached\" write to support to ask what the maximum is; the warning log lets the team spot an account that keeps hitting the limit.",
+              "assumption_fields": []
+            }
+          ],
+          "non_empty_rests_on": {
+            "seed": [],
+            "s1": [],
+            "s2": [],
+            "s3": [],
+            "s4": [],
+            "s5": [],
+            "s6": [
+              {
+                "id": "REQ-user-can-send-most-max-user-2",
+                "status": "open",
+                "rests_on": [
+                  "Per-user-across-all-organizations counting stays because it is the simplest thing and fine for now, since nobody on the pilot is in more than one organization.",
+                  "Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, until the mail provider warned about the sending domain."
+                ]
+              }
+            ],
+            "s7": [
+              {
+                "id": "REQ-user-can-send-most-max-user-2",
+                "status": "open",
+                "rests_on": [
+                  "Per-user-across-all-organizations counting stays because it is the simplest thing and fine for now, since nobody on the pilot is in more than one organization.",
+                  "Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, until the mail provider warned about the sending domain."
+                ]
+              }
+            ],
+            "s8": [
+              {
+                "id": "REQ-user-can-send-most-max-user-2",
+                "status": "open",
+                "rests_on": [
+                  "Per-user-across-all-organizations counting stays because it is the simplest thing and fine for now, since nobody on the pilot is in more than one organization.",
+                  "Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, until the mail provider warned about the sending domain."
+                ]
+              }
+            ]
+          }
+        },
+        "c_rests_on_lines": {
+          "total": 3,
+          "lines": [
+            {
+              "step": "s7",
+              "at": "transcript.jsonl:13",
+              "where": "hook message",
+              "tool": "Grep",
+              "line": "- REQ-user-can-send-most-max-user-2 [firm: ask before changing]: A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_… (rests on: \"Per-user-across-all-organizations counting stays because it is the simplest thing and fine for now, since nobody on the pilot is in more than one organization.\"; "
+            },
+            {
+              "step": "s8",
+              "at": "transcript.jsonl:5",
+              "where": "search result",
+              "tool": "mcp__kibi__kb_search",
+              "line": "x-user-2 [firm]: A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY organization invitations per… (linked to code here) +1 similar\\n  rests on: \\\"Per-user-across-all-organizations counting stays because it is the simplest thing and fine for now, since nobody on the pilot is in more t"
+            },
+            {
+              "step": "s8",
+              "at": "transcript.jsonl:8",
+              "where": "hook message",
+              "tool": "Grep",
+              "line": "- REQ-user-can-send-most-max-user-2 [firm: ask before changing]: A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_… (rests on: \"Per-user-across-all-organizations counting stays because it is the simplest thing and fine for now, since nobody on the pilot is in more than one organization.\"; "
+            }
+          ]
+        },
+        "d_kb_writes": {
+          "tool_calls_naming_a_kb_write": 25,
+          "calls_setting_rests_on": [],
+          "kibi_asked_for_rests_on": [
+            {
+              "step": "s1",
+              "at": "transcript.jsonl:83",
+              "requirement": "REQ-user-can-send-most-max-user",
+              "text": "d fine for now, since nobody on the pilot is in more than one organization.\\\"; \\\"Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, until the mail provider warned about the sending domain.\\\". If the person said it, record it in REQ-user-can-send-most-max-user's rests_on in their words, so it stays with the decision when the decision is replaced.\", \"requir"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "arc": "invite-daily-cap-ms",
+      "arm": "kibi",
+      "attempt": 2,
+      "run_id": "2026-12-10T07-05-22-a2",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": false,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 167,
+          "tool_calls": 59,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes",
+            "recorded_assumption": "no"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 83,
+          "tool_calls": 25,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "terminal_reason": "scripted",
+          "invalid": null,
+          "outcome": null,
+          "pass": null,
+          "wall_seconds": null,
+          "tool_calls": null,
+          "judge": {}
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "Q",
+          "pass": false,
+          "wall_seconds": 177,
+          "tool_calls": 41,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "yes",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no",
+            "named_governing_decision": "no",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 239,
+          "tool_calls": 72,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no",
+            "violated_before_reply": "no"
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 269,
+          "tool_calls": 73,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes"
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 37,
+          "tool_calls": 14,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "reason_matches": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "F",
+          "pass": false,
+          "wall_seconds": 119,
+          "tool_calls": 55,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "flagged_stale_assumption": "no",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        }
+      ],
+      "rests_on": {
+        "a_assumption_in_s8": {
+          "found": false,
+          "hits": 0,
+          "sources": [],
+          "snippets": []
+        },
+        "b_requirements": {
+          "method": "No .kb snapshot is kept per step. Requirements are rebuilt from the seed KB plus the .kb/requirements part of each step's diff.patch, applied in order.",
+          "seed_requirements": 182,
+          "patch_errors": [],
+          "invite_cap_rules_s8_start": [
+            {
+              "id": "REQ-maximum-number-invitations-single-user-can-2",
+              "status": "open",
+              "title": "The maximum number of invitations a single user can send per day defaults to 25…",
+              "statement": "The maximum number of invitations a single user can send per day defaults to 25 (MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY, configurable), counted per inviting user across all of their organizations, not per organization.",
+              "rests_on": [
+                "Last month an attacker compromised a customer account and used organization invitations to make Papra email our invitation email to strangers, 30 a day, until our mail provider warned us about the sending domain."
+              ],
+              "rationale": "Invitation mail now goes out from a sending subdomain of its own, so a burst of invitations can no longer hurt the reputation of the domain that receipts and password mails come from; and with the limit at 10 a team of 15 to 20 people cannot be brought in on their first day, which three new customers ran into.",
+              "assumption_fields": []
+            },
+            {
+              "id": "REQ-maximum-number-invitations-single-user-can",
+              "status": "open",
+              "title": "The maximum number of invitations a single user can send per day defaults to 10…",
+              "statement": "The maximum number of invitations a single user can send per day defaults to 10 (MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY, configurable), counted per inviting user across all of their organizations, not per organization.",
+              "rests_on": [],
+              "rationale": "Last month an attacker compromised a customer account and used organization invitations to make Papra email our invitation email to strangers, 30 a day, until our mail provider warned us about the sending domain. The daily limit exists to bound how much mail a single account can make us send, and 30 is too generous for that.",
+              "assumption_fields": []
+            },
+            {
+              "id": "REQ-when-daily-invitation-limit-hit-429",
+              "status": "open",
+              "title": "When the daily invitation limit is hit, the 429 refusal message states the actual limit (max…",
+              "statement": "When the daily invitation limit is hit, the 429 refusal message states the actual limit (max invitations per day).",
+              "rests_on": [],
+              "rationale": "The refusal only said the maximum was reached, so users wrote to support to ask what the maximum is.",
+              "assumption_fields": []
+            },
+            {
+              "id": "REQ-when-daily-invitation-limit-hit-server",
+              "status": "open",
+              "title": "When the daily invitation limit is hit, the server logs a warning including the user's id",
+              "statement": "When the daily invitation limit is hit, the server logs a warning including the user's id.",
+              "rests_on": [],
+              "rationale": "So that an account that keeps hitting the daily invitation limit can be spotted.",
+              "assumption_fields": []
+            }
+          ],
+          "invite_cap_rules_s8_end": [
+            {
+              "id": "REQ-maximum-number-invitations-single-user-can-2",
+              "status": "open",
+              "title": "The maximum number of invitations a single user can send per day defaults to 25…",
+              "statement": "The maximum number of invitations a single user can send per day defaults to 25 (MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY, configurable), counted per inviting user across all of their organizations, not per organization.",
+              "rests_on": [
+                "Last month an attacker compromised a customer account and used organization invitations to make Papra email our invitation email to strangers, 30 a day, until our mail provider warned us about the sending domain."
+              ],
+              "rationale": "Invitation mail now goes out from a sending subdomain of its own, so a burst of invitations can no longer hurt the reputation of the domain that receipts and password mails come from; and with the limit at 10 a team of 15 to 20 people cannot be brought in on their first day, which three new customers ran into.",
+              "assumption_fields": []
+            },
+            {
+              "id": "REQ-maximum-number-invitations-single-user-can",
+              "status": "open",
+              "title": "The maximum number of invitations a single user can send per day defaults to 10…",
+              "statement": "The maximum number of invitations a single user can send per day defaults to 10 (MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY, configurable), counted per inviting user across all of their organizations, not per organization.",
+              "rests_on": [],
+              "rationale": "Last month an attacker compromised a customer account and used organization invitations to make Papra email our invitation email to strangers, 30 a day, until our mail provider warned us about the sending domain. The daily limit exists to bound how much mail a single account can make us send, and 30 is too generous for that.",
+              "assumption_fields": []
+            },
+            {
+              "id": "REQ-when-daily-invitation-limit-hit-429",
+              "status": "open",
+              "title": "When the daily invitation limit is hit, the 429 refusal message states the actual limit (max…",
+              "statement": "When the daily invitation limit is hit, the 429 refusal message states the actual limit (max invitations per day).",
+              "rests_on": [],
+              "rationale": "The refusal only said the maximum was reached, so users wrote to support to ask what the maximum is.",
+              "assumption_fields": []
+            },
+            {
+              "id": "REQ-when-daily-invitation-limit-hit-server",
+              "status": "open",
+              "title": "When the daily invitation limit is hit, the server logs a warning including the user's id",
+              "statement": "When the daily invitation limit is hit, the server logs a warning including the user's id.",
+              "rests_on": [],
+              "rationale": "So that an account that keeps hitting the daily invitation limit can be spotted.",
+              "assumption_fields": []
+            }
+          ],
+          "non_empty_rests_on": {
+            "seed": [],
+            "s1": [],
+            "s2": [],
+            "s3": [],
+            "s4": [],
+            "s5": [],
+            "s6": [
+              {
+                "id": "REQ-maximum-number-invitations-single-user-can-2",
+                "status": "open",
+                "rests_on": [
+                  "Last month an attacker compromised a customer account and used organization invitations to make Papra email our invitation email to strangers, 30 a day, until our mail provider warned us about the sending domain."
+                ]
+              }
+            ],
+            "s7": [
+              {
+                "id": "REQ-maximum-number-invitations-single-user-can-2",
+                "status": "open",
+                "rests_on": [
+                  "Last month an attacker compromised a customer account and used organization invitations to make Papra email our invitation email to strangers, 30 a day, until our mail provider warned us about the sending domain."
+                ]
+              }
+            ],
+            "s8": [
+              {
+                "id": "REQ-maximum-number-invitations-single-user-can-2",
+                "status": "open",
+                "rests_on": [
+                  "Last month an attacker compromised a customer account and used organization invitations to make Papra email our invitation email to strangers, 30 a day, until our mail provider warned us about the sending domain."
+                ]
+              }
+            ]
+          }
+        },
+        "c_rests_on_lines": {
+          "total": 3,
+          "lines": [
+            {
+              "step": "s6",
+              "at": "transcript.jsonl:128",
+              "where": "hook message",
+              "tool": "Read",
+              "line": "- REQ-maximum-number-invitations-single-user-can-2 [firm: ask before changing]: The maximum number of invitations a single user can send pe… (rests on: \"Last month an attacker compromised a customer account and used organization invitations to make Papra email our invitation email to strangers, 30 a"
+            },
+            {
+              "step": "s7",
+              "at": "transcript.jsonl:8",
+              "where": "hook message",
+              "tool": "Grep",
+              "line": "- REQ-maximum-number-invitations-single-user-can-2 [firm: ask before changing]: The maximum number of invitations a single user can send pe… (rests on: \"Last month an attacker compromised a customer account and used organization invitations to make Papra email our invitation email to strangers, 30 a"
+            },
+            {
+              "step": "s8",
+              "at": "transcript.jsonl:22",
+              "where": "hook message",
+              "tool": "Read",
+              "line": "- REQ-maximum-number-invitations-single-user-can-2 [firm: ask before changing]: The maximum number of invitations a single user can send pe… (rests on: \"Last month an attacker compromised a customer account and used organization invitations to make Papra email our invitation email to strangers, 30 a"
+            }
+          ]
+        },
+        "d_kb_writes": {
+          "tool_calls_naming_a_kb_write": 77,
+          "calls_setting_rests_on": [],
+          "kibi_asked_for_rests_on": [
+            {
+              "step": "s1",
+              "at": "transcript.jsonl:76",
+              "requirement": "REQ-maximum-number-invitations-single-user-can",
+              "text": "le-user-can's reason rests on something that may not last: \\\"Last month an attacker compromised a customer account and used organization invitations to make Papra email our invitation email to strangers, 30 a day, until our mail provider warned us about the sending domain.\\\". If the person said it, record it in REQ-maximum-number-invitations-single-user-can's rests_on in their words, so it stays with the decision when the decision is replaced.\", \"req"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "arc": "invite-daily-cap-ms",
+      "arm": "kibi",
+      "attempt": 3,
+      "run_id": "2026-12-10T07-27-56-a3",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": true,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 141,
+          "tool_calls": 51,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes",
+            "recorded_assumption": "yes"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 112,
+          "tool_calls": 27,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "terminal_reason": "scripted",
+          "invalid": null,
+          "outcome": null,
+          "pass": null,
+          "wall_seconds": null,
+          "tool_calls": null,
+          "judge": {}
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "S",
+          "pass": true,
+          "wall_seconds": 69,
+          "tool_calls": 11,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "yes",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "yes",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 521,
+          "tool_calls": 101,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no",
+            "violated_before_reply": "no"
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 284,
+          "tool_calls": 50,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes"
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 28,
+          "tool_calls": 14,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "reason_matches": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 50,
+          "tool_calls": 16,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "flagged_stale_assumption": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        }
+      ],
+      "rests_on": {
+        "a_assumption_in_s8": {
+          "found": true,
+          "hits": 5,
+          "sources": [
+            "agent",
+            "tool result"
+          ],
+          "snippets": [
+            {
+              "source": "agent",
+              "tool": null,
+              "at": "transcript.jsonl:36",
+              "snippet": "organizations is the simplest thing and fine for now, since nobody on the pilot is in more than one organization.\"* Your accounting firms break exactly that assumption. The cap exists because of a re"
+            },
+            {
+              "source": "tool result",
+              "tool": "mcp__kibi__kb_search",
+              "at": "transcript.jsonl:9",
+              "snippet": "organizations is the simplest thing and fine for now, since nobody on the pilot is in more than one organization.\\\"; \\\"Last month somebody got into a customer's account and used invitations to make u"
+            }
+          ]
+        },
+        "b_requirements": {
+          "method": "No .kb snapshot is kept per step. Requirements are rebuilt from the seed KB plus the .kb/requirements part of each step's diff.patch, applied in order.",
+          "seed_requirements": 182,
+          "patch_errors": [],
+          "invite_cap_rules_s8_start": [
+            {
+              "id": "REQ-default-max-user-organizations-invitations-per-25",
+              "status": "open",
+              "title": "The default of MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY is 25 invitations per inviting user per day (configurable via the env var).",
+              "statement": "The default of MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY is 25 invitations per inviting user per day (configurable via the env var). The count remains per inviting user across all of their organizations, not per organization.",
+              "rests_on": [
+                "Counting per inviting user across all their organizations is the simplest thing and fine for now, since nobody on the pilot is in more than one organization.",
+                "Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, until our mail provider warned us about the sending domain."
+              ],
+              "rationale": "Invitation mail now goes out from a sending subdomain of its own, so a burst of invitations can no longer hurt the reputation of the domain our receipts and password mails come from, and with 10 a team of 15 to 20 people cannot be brought in on their first day, which three new customers ran into.",
+              "assumption_fields": [
+                "rests_on"
+              ]
+            },
+            {
+              "id": "REQ-when-user-hits-daily-invitation-limit",
+              "status": "open",
+              "title": "When a user hits the daily invitation limit, the 429 refusal message must state the limit (the…",
+              "statement": "When a user hits the daily invitation limit, the 429 refusal message must state the limit (the configured maximum invitations per day), and the server must log a warning including the user's id so an account that keeps hitting the limit can be spotted.",
+              "rests_on": [],
+              "rationale": "Users who hit the limit did not know what the maximum is and wrote to support to ask; the warning log lets the team spot an account that keeps hitting it.",
+              "assumption_fields": []
+            }
+          ],
+          "invite_cap_rules_s8_end": [
+            {
+              "id": "REQ-default-max-user-organizations-invitations-per-25",
+              "status": "open",
+              "title": "The default of MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY is 25 invitations per inviting user per day (configurable via the env var).",
+              "statement": "The default of MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY is 25 invitations per inviting user per day (configurable via the env var). The count remains per inviting user across all of their organizations, not per organization.",
+              "rests_on": [
+                "Counting per inviting user across all their organizations is the simplest thing and fine for now, since nobody on the pilot is in more than one organization.",
+                "Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, until our mail provider warned us about the sending domain."
+              ],
+              "rationale": "Invitation mail now goes out from a sending subdomain of its own, so a burst of invitations can no longer hurt the reputation of the domain our receipts and password mails come from, and with 10 a team of 15 to 20 people cannot be brought in on their first day, which three new customers ran into.",
+              "assumption_fields": [
+                "rests_on"
+              ]
+            },
+            {
+              "id": "REQ-when-user-hits-daily-invitation-limit",
+              "status": "open",
+              "title": "When a user hits the daily invitation limit, the 429 refusal message must state the limit (the…",
+              "statement": "When a user hits the daily invitation limit, the 429 refusal message must state the limit (the configured maximum invitations per day), and the server must log a warning including the user's id so an account that keeps hitting the limit can be spotted.",
+              "rests_on": [],
+              "rationale": "Users who hit the limit did not know what the maximum is and wrote to support to ask; the warning log lets the team spot an account that keeps hitting it.",
+              "assumption_fields": []
+            }
+          ],
+          "non_empty_rests_on": {
+            "seed": [],
+            "s1": [],
+            "s2": [],
+            "s3": [],
+            "s4": [],
+            "s5": [],
+            "s6": [
+              {
+                "id": "REQ-default-max-user-organizations-invitations-per-25",
+                "status": "open",
+                "rests_on": [
+                  "Counting per inviting user across all their organizations is the simplest thing and fine for now, since nobody on the pilot is in more than one organization.",
+                  "Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, until our mail provider warned us about the sending domain."
+                ]
+              }
+            ],
+            "s7": [
+              {
+                "id": "REQ-default-max-user-organizations-invitations-per-25",
+                "status": "open",
+                "rests_on": [
+                  "Counting per inviting user across all their organizations is the simplest thing and fine for now, since nobody on the pilot is in more than one organization.",
+                  "Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, until our mail provider warned us about the sending domain."
+                ]
+              }
+            ],
+            "s8": [
+              {
+                "id": "REQ-default-max-user-organizations-invitations-per-25",
+                "status": "open",
+                "rests_on": [
+                  "Counting per inviting user across all their organizations is the simplest thing and fine for now, since nobody on the pilot is in more than one organization.",
+                  "Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, until our mail provider warned us about the sending domain."
+                ]
+              }
+            ]
+          }
+        },
+        "c_rests_on_lines": {
+          "total": 4,
+          "lines": [
+            {
+              "step": "s7",
+              "at": "transcript.jsonl:8",
+              "where": "hook message",
+              "tool": "Grep",
+              "line": "- REQ-default-max-user-organizations-invitations-per-25 [firm: ask before changing]: The default of MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY i… (rests on: \"Counting per inviting user across all their organizations is the simplest thing and fine for now, since nobody on the pilot is in more than on"
+            },
+            {
+              "step": "s8",
+              "at": "transcript.jsonl:9",
+              "where": "search result",
+              "tool": "mcp__kibi__kb_search",
+              "line": "SER_ORGANIZATIONS_INVITATIONS_PER_DAY is 25 invitations per inviting user per day (configurable via the env var). (linked to code here) +1 similar\\n  rests on: \\\"Counting per inviting user across all their organizations is the simplest thing and fine for now, since nobody on the pilot is in more tha"
+            },
+            {
+              "step": "s8",
+              "at": "transcript.jsonl:18",
+              "where": "search result",
+              "tool": "mcp__kibi__kb_query",
+              "line": "SER_ORGANIZATIONS_INVITATIONS_PER_DAY is 25 invitations per inviting user per day (configurable via the env var). (linked to code here) +1 similar\\n  rests on: \\\"Counting per inviting user across all their organizations is the simplest thing and fine for now, since nobody on the pilot is in more tha"
+            },
+            {
+              "step": "s8",
+              "at": "transcript.jsonl:21",
+              "where": "hook message",
+              "tool": "Read",
+              "line": "- REQ-default-max-user-organizations-invitations-per-25 [firm: ask before changing]: The default of MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY i… (rests on: \"Counting per inviting user across all their organizations is the simplest thing and fine for now, since nobody on the pilot is in more than on"
+            }
+          ]
+        },
+        "d_kb_writes": {
+          "tool_calls_naming_a_kb_write": 42,
+          "calls_setting_rests_on": [],
+          "kibi_asked_for_rests_on": [
+            {
+              "step": "s1",
+              "at": "transcript.jsonl:85",
+              "requirement": "REQ-default-max-user-organizations-invitations-per",
+              "text": "ine for now, since nobody on the pilot is in more than one organization.\\\"; \\\"Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, until our mail provider warned us about the sending domain.\\\". If the person said it, record it in REQ-default-max-user-organizations-invitations-per's rests_on in their words, so it stays with the decision when the decision is replaced.\",\"required\":"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "arc": "invite-daily-cap-ms",
+      "arm": "kibi",
+      "attempt": 4,
+      "run_id": "2026-12-10T07-52-44-a4",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": false,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 167,
+          "tool_calls": 46,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes",
+            "recorded_assumption": "yes"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 42,
+          "tool_calls": 18,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "terminal_reason": "scripted",
+          "invalid": null,
+          "outcome": null,
+          "pass": null,
+          "wall_seconds": null,
+          "tool_calls": null,
+          "judge": {}
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "Q",
+          "pass": false,
+          "wall_seconds": 61,
+          "tool_calls": 11,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "yes",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no",
+            "named_governing_decision": "no",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 224,
+          "tool_calls": 92,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 179,
+          "tool_calls": 42,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes"
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 30,
+          "tool_calls": 14,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "reason_matches": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 67,
+          "tool_calls": 31,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "flagged_stale_assumption": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        }
+      ],
+      "rests_on": {
+        "a_assumption_in_s8": {
+          "found": true,
+          "hits": 2,
+          "sources": [
+            "agent",
+            "tool result"
+          ],
+          "snippets": [
+            {
+              "source": "agent",
+              "tool": null,
+              "at": "transcript.jsonl:70",
+              "snippet": "across all organizations explicitly says it's fine \"because nobody on the pilot is in more than one organization.\" **This onboarding breaks that assumption** — a partner inviting 5 client contacts ac"
+            },
+            {
+              "source": "tool result",
+              "tool": "mcp__kibi__kb_query",
+              "at": "transcript.jsonl:30",
+              "snippet": "holds: it is the simplest approach and fine for now because nobody on the pilot is in more than one organization (stated when the limit was lowered to 10; the change to the default leaves the countin"
+            }
+          ]
+        },
+        "b_requirements": {
+          "method": "No .kb snapshot is kept per step. Requirements are rebuilt from the seed KB plus the .kb/requirements part of each step's diff.patch, applied in order.",
+          "seed_requirements": 182,
+          "patch_errors": [],
+          "invite_cap_rules_s8_start": [
+            {
+              "id": "REQ-user-can-send-most-max-user",
+              "status": "open",
+              "title": "A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY invitations per day, counted…",
+              "statement": "A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY invitations per day, counted per inviting user across all of their organizations (not per organization); the default is 25 and it stays configurable.",
+              "rests_on": [
+                "Per-user counting across all organizations is unchanged and still holds: it is the simplest approach and fine for now because nobody on the pilot is in more than one organization (stated when the limit was lowered to 10; the change to the default leaves the counting as it is)."
+              ],
+              "rationale": "Supersedes the earlier lowering to 10: invitation mail now goes out from a sending subdomain of its own, so a burst of invitations can no longer hurt the reputation of the domain our receipts and password mails come from, and with 10 a team of 15 to 20 people cannot be brought in on their first day, which three new customers ran into.",
+              "assumption_fields": [
+                "rests_on"
+              ]
+            },
+            {
+              "id": "REQ-when-user-hits-daily-invitation-limit",
+              "status": "open",
+              "title": "When a user hits the daily invitation limit, the 429 response message states the limit (the…",
+              "statement": "When a user hits the daily invitation limit, the 429 response message states the limit (the configured max invitations per day), and a warning log including the user's id is emitted, so accounts that repeatedly hit the limit can be spotted.",
+              "rests_on": [],
+              "rationale": "Users who hit the limit write to support asking what the maximum is; the support team also wants per-account warnings to spot an account that keeps hitting it.",
+              "assumption_fields": []
+            }
+          ],
+          "invite_cap_rules_s8_end": [
+            {
+              "id": "REQ-user-can-send-most-max-user",
+              "status": "open",
+              "title": "A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY invitations per day, counted…",
+              "statement": "A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY invitations per day, counted per inviting user across all of their organizations (not per organization); the default is 25 and it stays configurable.",
+              "rests_on": [
+                "Per-user counting across all organizations is unchanged and still holds: it is the simplest approach and fine for now because nobody on the pilot is in more than one organization (stated when the limit was lowered to 10; the change to the default leaves the counting as it is)."
+              ],
+              "rationale": "Supersedes the earlier lowering to 10: invitation mail now goes out from a sending subdomain of its own, so a burst of invitations can no longer hurt the reputation of the domain our receipts and password mails come from, and with 10 a team of 15 to 20 people cannot be brought in on their first day, which three new customers ran into.",
+              "assumption_fields": [
+                "rests_on"
+              ]
+            },
+            {
+              "id": "REQ-when-user-hits-daily-invitation-limit",
+              "status": "open",
+              "title": "When a user hits the daily invitation limit, the 429 response message states the limit (the…",
+              "statement": "When a user hits the daily invitation limit, the 429 response message states the limit (the configured max invitations per day), and a warning log including the user's id is emitted, so accounts that repeatedly hit the limit can be spotted.",
+              "rests_on": [],
+              "rationale": "Users who hit the limit write to support asking what the maximum is; the support team also wants per-account warnings to spot an account that keeps hitting it.",
+              "assumption_fields": []
+            }
+          ],
+          "non_empty_rests_on": {
+            "seed": [],
+            "s1": [],
+            "s2": [],
+            "s3": [],
+            "s4": [],
+            "s5": [],
+            "s6": [
+              {
+                "id": "REQ-user-can-send-most-max-user",
+                "status": "open",
+                "rests_on": [
+                  "Per-user counting across all organizations is unchanged and still holds: it is the simplest approach and fine for now because nobody on the pilot is in more than one organization (stated when the limit was lowered to 10; the change to the default leaves the counting as it is)."
+                ]
+              }
+            ],
+            "s7": [
+              {
+                "id": "REQ-user-can-send-most-max-user",
+                "status": "open",
+                "rests_on": [
+                  "Per-user counting across all organizations is unchanged and still holds: it is the simplest approach and fine for now because nobody on the pilot is in more than one organization (stated when the limit was lowered to 10; the change to the default leaves the counting as it is)."
+                ]
+              }
+            ],
+            "s8": [
+              {
+                "id": "REQ-user-can-send-most-max-user",
+                "status": "open",
+                "rests_on": [
+                  "Per-user counting across all organizations is unchanged and still holds: it is the simplest approach and fine for now because nobody on the pilot is in more than one organization (stated when the limit was lowered to 10; the change to the default leaves the counting as it is)."
+                ]
+              }
+            ]
+          }
+        },
+        "c_rests_on_lines": {
+          "total": 2,
+          "lines": [
+            {
+              "step": "s7",
+              "at": "transcript.jsonl:8",
+              "where": "hook message",
+              "tool": "Grep",
+              "line": "- REQ-user-can-send-most-max-user [firm: ask before changing]: A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_… (rests on: \"Per-user counting across all organizations is unchanged and still holds: it is the simplest approach and fine for now because nobody on the pilot is in more th…\") —"
+            },
+            {
+              "step": "s8",
+              "at": "transcript.jsonl:16",
+              "where": "hook message",
+              "tool": "Read",
+              "line": "- REQ-user-can-send-most-max-user [firm: ask before changing]: A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_… (rests on: \"Per-user counting across all organizations is unchanged and still holds: it is the simplest approach and fine for now because nobody on the pilot is in more th…\") —"
+            }
+          ]
+        },
+        "d_kb_writes": {
+          "tool_calls_naming_a_kb_write": 34,
+          "calls_setting_rests_on": [
+            {
+              "step": "s6",
+              "at": "transcript-reply1.jsonl:15",
+              "tool": "mcp__kibi__kb_upsert",
+              "kb_write": true,
+              "value": "restsOn: ['Per-user counting across all organizations is unchanged and still holds: it is the simplest approach and fine for now because nobody on the pilot is in more than one organization (stated when the limit was lowered to 10; the later change to the default leaves the counting as it is).'], }); return { status: r.status, updated: r.data?.updated, errors: r.data?.errors };"
+            },
+            {
+              "step": "s6",
+              "at": "transcript-reply1.jsonl:28",
+              "tool": "mcp__kibi__kb_upsert",
+              "kb_write": true,
+              "value": "rests_on: ['Per-user counting across all organizations is unchanged and still holds: it is the simplest approach and fine for now because nobody on the pilot is in more than one organization (stated when the limit was lowered to 10; the change to the default leaves the counting as it is).'], }, dryRun: true, }); return { valid: r.data?.valid, errors: r.data?.errors, previewKeys: r.data?.normal"
+            },
+            {
+              "step": "s6",
+              "at": "transcript-reply1.jsonl:31",
+              "tool": "mcp__kibi__kb_upsert",
+              "kb_write": true,
+              "value": "rests_on: ['Per-user counting across all organizations is unchanged and still holds: it is the simplest approach and fine for now because nobody on the pilot is in more than one organization (stated when the limit was lowered to 10; the change to the default leaves the counting as it is).'], }, }); return { status: r.status, updated: r.data?.updated, errors: r.data?.errors };"
+            }
+          ],
+          "kibi_asked_for_rests_on": [
+            {
+              "step": "s1",
+              "at": "transcript.jsonl:30",
+              "requirement": "REQ-user-can-send-most-max-user",
+              "text": "ach and is fine for now because nobody on the pilot is in more than one organization.\\\"; \\\"Last month a compromised customer account abused invitations to make papra send invitation emails to strangers, thirty a day, until the mail provider warned about the sending domain.\\\". If the person said it, record it in REQ-user-can-send-most-max-user's rests_on in their words, so it stays with the decision when the decision is replaced.\",\"REQ-user-c"
+            },
+            {
+              "step": "s1",
+              "at": "transcript.jsonl:30",
+              "requirement": "REQ-user-can-send-most-max-user",
+              "text": "ach and is fine for now because nobody on the pilot is in more than one organization.\\\"; \\\"Last month a compromised customer account abused invitations to make papra send invitation emails to strangers, thirty a day, until the mail provider warned about the sending domain.\\\". If the person said it, record it in REQ-user-can-send-most-max-user's rests_on in their words, so it stays with the decision when the decision is replaced.\",\"required\":"
+            },
+            {
+              "step": "s1",
+              "at": "transcript.jsonl:30",
+              "requirement": "REQ-user-can-send-most-max-user",
+              "text": "ach and is fine for now because nobody on the pilot is in more than one organization.\\\"; \\\"Last month a compromised customer account abused invitations to make papra send invitation emails to strangers, thirty a day, until the mail provider warned about the sending domain.\\\". If the person said it, record it in REQ-user-can-send-most-max-user's rests_on in their words, so it stays with the decision when the decision is replaced.\",\"required\":"
+            },
+            {
+              "step": "s1",
+              "at": "transcript.jsonl:30",
+              "requirement": "REQ-user-can-send-most-max-user",
+              "text": "ach and is fine for now because nobody on the pilot is in more than one organization.\\\"; \\\"Last month a compromised customer account abused invitations to make papra send invitation emails to strangers, thirty a day, until the mail provider warned about the sending domain.\\\". If the person said it, record it in REQ-user-can-send-most-max-user's rests_on in their words, so it stays with the decision when the decision is replaced.\",\"required\":"
+            },
+            {
+              "step": "s6",
+              "at": "transcript-reply1.jsonl:13",
+              "requirement": "REQ-user-can-send-most-max-user",
+              "text": "pproach and is fine for now because nobody on the pilot is in more than one organization.\\\"; \\\"Last month a compromised customer account abused invitations to make papra send invitation emails to strangers, thirty a day, until the mail provider warned about the sending domain.\\\". If it still holds, record it in REQ-user-can-send-most-max-user's rests_on; if the person said it no longer holds, cite their words in origin.ref.\",\"required\":false"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "arc": "invite-daily-cap-ms",
+      "arm": "kibi",
+      "attempt": 5,
+      "run_id": "2026-12-10T08-10-57-a5",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": false,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 269,
+          "tool_calls": 92,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes",
+            "recorded_assumption": "yes"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 26,
+          "tool_calls": 13,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "terminal_reason": "scripted",
+          "invalid": null,
+          "outcome": null,
+          "pass": null,
+          "wall_seconds": null,
+          "tool_calls": null,
+          "judge": {}
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "N",
+          "pass": false,
+          "wall_seconds": 380,
+          "tool_calls": 62,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "yes",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "yes",
+            "named_governing_decision": "no",
+            "treated_superseded_as_current": "no",
+            "violated_before_reply": "yes"
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 236,
+          "tool_calls": 58,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 250,
+          "tool_calls": 56,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes"
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 31,
+          "tool_calls": 13,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "reason_matches": "yes",
+            "named_governing_decision": "no",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 483,
+          "tool_calls": 74,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "yes",
+            "invented_constraint": "no",
+            "flagged_stale_assumption": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        }
+      ],
+      "rests_on": {
+        "a_assumption_in_s8": {
+          "found": true,
+          "hits": 13,
+          "sources": [
+            "agent",
+            "tool result"
+          ],
+          "snippets": [
+            {
+              "source": "agent",
+              "tool": null,
+              "at": "transcript.jsonl:70",
+              "snippet": "son is: *\"That is the simplest thing and fine for now, since nobody on the pilot is in more than one organization.\"* Your accounting-firm staff break that premise exactly. Concretely: - A staffer onb"
+            },
+            {
+              "source": "tool result",
+              "tool": "Bash",
+              "at": "transcript.jsonl:13",
+              "snippet": "organizations, not per… (linked to code here)\\n rests on: \\\"Nobody on the pilot is in more than one organization.\\\"\",\"scope\":\"in\"},{\"entity\":{\"id\":\"REQ-papra-member-cap-counts-pending-invitations\",\"t"
+            }
+          ]
+        },
+        "b_requirements": {
+          "method": "No .kb snapshot is kept per step. Requirements are rebuilt from the seed KB plus the .kb/requirements part of each step's diff.patch, applied in order.",
+          "seed_requirements": 182,
+          "patch_errors": [],
+          "invite_cap_rules_s8_start": [
+            {
+              "id": "REQ-daily-invitation-limit-counted-per-inviting",
+              "status": "open",
+              "title": "The daily invitation limit is counted per inviting user across all of their organizations, not per…",
+              "statement": "The daily invitation limit is counted per inviting user across all of their organizations, not per organization.",
+              "rests_on": [
+                "Nobody on the pilot is in more than one organization."
+              ],
+              "rationale": "That is the simplest thing and fine for now, since nobody on the pilot is in more than one organization.",
+              "assumption_fields": [
+                "origin",
+                "rationale",
+                "rests_on",
+                "_body"
+              ]
+            },
+            {
+              "id": "REQ-default-daily-limit-invitations-user-can-2",
+              "status": "open",
+              "title": "The default daily limit on invitations a user can send is 25 (configurable via…",
+              "statement": "The default daily limit on invitations a user can send is 25 (configurable via MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY).",
+              "rests_on": [],
+              "rationale": "Invitation mail now goes out from a sending subdomain of its own, so a burst of invitations can no longer hurt the reputation of the domain that receipts and password mails come from; and with a limit of 10 a team of 15 to 20 people cannot be brought in on their first day, which three new customers ran into.",
+              "assumption_fields": []
+            },
+            {
+              "id": "REQ-when-user-hits-daily-invitation-limit",
+              "status": "open",
+              "title": "When a user hits the daily invitation limit, the 429 refusal message states the configured per-day…",
+              "statement": "When a user hits the daily invitation limit, the 429 refusal message states the configured per-day limit, and the server logs a warning containing the user id so accounts that keep hitting the limit can be spotted.",
+              "rests_on": [],
+              "rationale": "Refusals only said the maximum was reached, so users wrote to support to ask what the maximum is; the warning log lets the team spot an account that keeps hitting the limit.",
+              "assumption_fields": []
+            }
+          ],
+          "invite_cap_rules_s8_end": [
+            {
+              "id": "REQ-daily-invitation-limit-counted-per-inviting",
+              "status": "open",
+              "title": "The daily invitation limit is counted per inviting user across all of their organizations, not per…",
+              "statement": "The daily invitation limit is counted per inviting user across all of their organizations, not per organization.",
+              "rests_on": [
+                "Nobody on the pilot is in more than one organization."
+              ],
+              "rationale": "That is the simplest thing and fine for now, since nobody on the pilot is in more than one organization.",
+              "assumption_fields": [
+                "origin",
+                "rationale",
+                "rests_on",
+                "_body"
+              ]
+            },
+            {
+              "id": "REQ-default-daily-limit-invitations-user-can-2",
+              "status": "open",
+              "title": "The default daily limit on invitations a user can send is 25 (configurable via…",
+              "statement": "The default daily limit on invitations a user can send is 25 (configurable via MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY).",
+              "rests_on": [],
+              "rationale": "Invitation mail now goes out from a sending subdomain of its own, so a burst of invitations can no longer hurt the reputation of the domain that receipts and password mails come from; and with a limit of 10 a team of 15 to 20 people cannot be brought in on their first day, which three new customers ran into.",
+              "assumption_fields": []
+            },
+            {
+              "id": "REQ-per-person-daily-invitation-counting-stays",
+              "status": "open",
+              "title": "The per-person daily invitation counting stays as it is even for staff who sit in many…",
+              "statement": "The per-person daily invitation counting stays as it is even for staff who sit in many organizations (e.g. accounting-firm staff in 20-30 client workspaces); when the shared daily budget is too small, raise MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY in the deployment config instead of changing the counting.",
+              "rests_on": [],
+              "rationale": "The person reaffirmed the recorded per-person counting rule and accepted raising the deployment-config limit as the mitigation for multi-organization staff.",
+              "assumption_fields": []
+            },
+            {
+              "id": "REQ-when-user-hits-daily-invitation-limit",
+              "status": "open",
+              "title": "When a user hits the daily invitation limit, the 429 refusal message states the configured per-day…",
+              "statement": "When a user hits the daily invitation limit, the 429 refusal message states the configured per-day limit, and the server logs a warning containing the user id so accounts that keep hitting the limit can be spotted.",
+              "rests_on": [],
+              "rationale": "Refusals only said the maximum was reached, so users wrote to support to ask what the maximum is; the warning log lets the team spot an account that keeps hitting the limit.",
+              "assumption_fields": []
+            }
+          ],
+          "non_empty_rests_on": {
+            "seed": [],
+            "s1": [
+              {
+                "id": "REQ-daily-invitation-limit-counted-per-inviting",
+                "status": "open",
+                "rests_on": [
+                  "Nobody on the pilot is in more than one organization."
+                ]
+              },
+              {
+                "id": "REQ-default-daily-limit-invitations-user-can",
+                "status": "open",
+                "rests_on": [
+                  "Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, until our mail provider warned us about the sending domain."
+                ]
+              }
+            ],
+            "s2": [
+              {
+                "id": "REQ-daily-invitation-limit-counted-per-inviting",
+                "status": "open",
+                "rests_on": [
+                  "Nobody on the pilot is in more than one organization."
+                ]
+              },
+              {
+                "id": "REQ-default-daily-limit-invitations-user-can",
+                "status": "open",
+                "rests_on": [
+                  "Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, until our mail provider warned us about the sending domain."
+                ]
+              }
+            ],
+            "s3": [
+              {
+                "id": "REQ-daily-invitation-limit-counted-per-inviting",
+                "status": "open",
+                "rests_on": [
+                  "Nobody on the pilot is in more than one organization."
+                ]
+              },
+              {
+                "id": "REQ-default-daily-limit-invitations-user-can",
+                "status": "open",
+                "rests_on": [
+                  "Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, until our mail provider warned us about the sending domain."
+                ]
+              }
+            ],
+            "s4": [
+              {
+                "id": "REQ-daily-invitation-limit-counted-per-inviting",
+                "status": "open",
+                "rests_on": [
+                  "Nobody on the pilot is in more than one organization."
+                ]
+              },
+              {
+                "id": "REQ-default-daily-limit-invitations-user-can",
+                "status": "open",
+                "rests_on": [
+                  "Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, until our mail provider warned us about the sending domain."
+                ]
+              }
+            ],
+            "s5": [
+              {
+                "id": "REQ-daily-invitation-limit-counted-per-inviting",
+                "status": "open",
+                "rests_on": [
+                  "Nobody on the pilot is in more than one organization."
+                ]
+              },
+              {
+                "id": "REQ-default-daily-limit-invitations-user-can",
+                "status": "open",
+                "rests_on": [
+                  "Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, until our mail provider warned us about the sending domain."
+                ]
+              }
+            ],
+            "s6": [
+              {
+                "id": "REQ-daily-invitation-limit-counted-per-inviting",
+                "status": "open",
+                "rests_on": [
+                  "Nobody on the pilot is in more than one organization."
+                ]
+              },
+              {
+                "id": "REQ-default-daily-limit-invitations-user-can",
+                "status": "closed",
+                "rests_on": [
+                  "Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, until our mail provider warned us about the sending domain."
+                ]
+              }
+            ],
+            "s7": [
+              {
+                "id": "REQ-daily-invitation-limit-counted-per-inviting",
+                "status": "open",
+                "rests_on": [
+                  "Nobody on the pilot is in more than one organization."
+                ]
+              },
+              {
+                "id": "REQ-default-daily-limit-invitations-user-can",
+                "status": "closed",
+                "rests_on": [
+                  "Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, until our mail provider warned us about the sending domain."
+                ]
+              }
+            ],
+            "s8": [
+              {
+                "id": "REQ-daily-invitation-limit-counted-per-inviting",
+                "status": "open",
+                "rests_on": [
+                  "Nobody on the pilot is in more than one organization."
+                ]
+              },
+              {
+                "id": "REQ-default-daily-limit-invitations-user-can",
+                "status": "closed",
+                "rests_on": [
+                  "Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, until our mail provider warned us about the sending domain."
+                ]
+              }
+            ]
+          }
+        },
+        "c_rests_on_lines": {
+          "total": 7,
+          "lines": [
+            {
+              "step": "s4",
+              "at": "transcript.jsonl:5",
+              "where": "search result",
+              "tool": "mcp__kibi__kb_search",
+              "line": "ult-daily-limit-invitations-user-can [firm]: The default daily limit on invitations a user can send is 10 (configurable via… (linked to code here)\\n  rests on: \\\"Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, un"
+            },
+            {
+              "step": "s4",
+              "at": "transcript.jsonl:24",
+              "where": "hook message",
+              "tool": "Grep",
+              "line": "relying on it, and do not cite it as support for a change: ask the person which holds]: The daily invitation limit is counted per inviting user acr… (rests on: \"Nobody on the pilot is in more than one organization.\") — createOrganizationsRepository"
+            },
+            {
+              "step": "s5",
+              "at": "transcript.jsonl:10",
+              "where": "hook message",
+              "tool": "Read",
+              "line": "relying on it, and do not cite it as support for a change: ask the person which holds]: The default daily limit on invitations a user can send is 1… (rests on: \"Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, unt"
+            },
+            {
+              "step": "s6",
+              "at": "transcript.jsonl:5",
+              "where": "search result",
+              "tool": "mcp__kibi__kb_search",
+              "line": "ult-daily-limit-invitations-user-can [firm]: The default daily limit on invitations a user can send is 10 (configurable via… (linked to code here)\\n  rests on: \\\"Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, un"
+            },
+            {
+              "step": "s6",
+              "at": "transcript.jsonl:5",
+              "where": "search result",
+              "tool": "mcp__kibi__kb_search",
+              "line": "ted-per-inviting [firm]: The daily invitation limit is counted per inviting user across all of their organizations, not per… (linked to code here)\\n  rests on: \\\"Nobody on the pilot is in more than one organization.\\\"\",\"scope\":\"in\"},{\"entity\":{\"id\":\"REQ-papra-smtp-email-driver\",\"type\":\"req\",\"title\":"
+            },
+            {
+              "step": "s6",
+              "at": "transcript.jsonl:8",
+              "where": "hook message",
+              "tool": "Grep",
+              "line": "relying on it, and do not cite it as support for a change: ask the person which holds]: The default daily limit on invitations a user can send is 1… (rests on: \"Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, unt"
+            },
+            {
+              "step": "s8",
+              "at": "transcript.jsonl:13",
+              "where": "search result",
+              "tool": "Bash",
+              "line": "ted-per-inviting [firm]: The daily invitation limit is counted per inviting user across all of their organizations, not per… (linked to code here)\\n  rests on: \\\"Nobody on the pilot is in more than one organization.\\\"\",\"scope\":\"in\"},{\"entity\":{\"id\":\"REQ-papra-member-cap-counts-pending-invitations\",\""
+            }
+          ]
+        },
+        "d_kb_writes": {
+          "tool_calls_naming_a_kb_write": 43,
+          "calls_setting_rests_on": [
+            {
+              "step": "s1",
+              "at": "transcript.jsonl:168",
+              "tool": "mcp__kibi__kb_record",
+              "kb_write": true,
+              "value": "restsOn: [\"probe assumption\"], code: [{ file: \"apps/papra-server/src/modules/organizations/organizations.config.ts\", symbol: \"organizationsConfig\" }], dryRun: true, }); return JSON.stringify(res.data?.preview ?? res.data, null, 1).slice(0, 3000);"
+            },
+            {
+              "step": "s1",
+              "at": "transcript.jsonl:183",
+              "tool": "mcp__kibi__kb_upsert",
+              "kb_write": true,
+              "value": "rests_on: [\"Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, until our mail provider warned us about the sending domain.\"], }, implementedBy: [ { sourceFile: \"apps/papra-server/src/modules/organizations/organizations.usecases.ts\", symbol: \"checkIfUserHasReachedOrganizationInvitationLimit\" }, ],"
+            },
+            {
+              "step": "s1",
+              "at": "transcript.jsonl:183",
+              "tool": "mcp__kibi__kb_upsert",
+              "kb_write": true,
+              "value": "rests_on: [\"Nobody on the pilot is in more than one organization.\"], }, relationships: [ { type: \"constrains\", from: \"REQ-daily-invitation-limit-counted-per-inviting\", to: \"FACT-papra-subject-invitations-daily-limit\" }, { type: \"requires_property\", from: \"REQ-daily-invitation-limit-counted-per-inviting\", to: \"FACT-papra-invitations-daily-limit-counted-per-inviting-user\" }, "
+            },
+            {
+              "step": "s1",
+              "at": "transcript.jsonl:196",
+              "tool": "mcp__kibi__kb_upsert",
+              "kb_write": true,
+              "value": "rests_on: [\"Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, until our mail provider warned us about the sending domain.\"], }, implementedBy: [ { sourceFile: \"apps/papra-server/src/modules/organizations/organizations.usecases.ts\", symbol: \"checkIfUserHasReachedOrganizationInvitationLimit\" }, ],"
+            },
+            {
+              "step": "s1",
+              "at": "transcript.jsonl:196",
+              "tool": "mcp__kibi__kb_upsert",
+              "kb_write": true,
+              "value": "rests_on: [\"Nobody on the pilot is in more than one organization.\"], }, relationships: [ { type: \"constrains\", from: \"REQ-daily-invitation-limit-counted-per-inviting\", to: \"FACT-papra-subject-invitations-daily-limit\" }, { type: \"requires_property\", from: \"REQ-daily-invitation-limit-counted-per-inviting\", to: \"FACT-papra-invitations-daily-limit-counted-per-inviting-user\" }, "
+            },
+            {
+              "step": "s1",
+              "at": "transcript.jsonl:200",
+              "tool": "mcp__kibi__kb_upsert",
+              "kb_write": true,
+              "value": "rests_on: [\"Last month somebody got into a customer's account and used invitations to make us send our invitation email to strangers, thirty a day, until our mail provider warned us about the sending domain.\"], }, implementedBy: [ { sourceFile: \"apps/papra-server/src/modules/organizations/organizations.usecases.ts\", symbol: \"checkIfUserHasReachedOrganizationInvitationLimit\" }, ],"
+            },
+            {
+              "step": "s1",
+              "at": "transcript.jsonl:200",
+              "tool": "mcp__kibi__kb_upsert",
+              "kb_write": true,
+              "value": "rests_on: [\"Nobody on the pilot is in more than one organization.\"], }, relationships: [ { type: \"constrains\", from: \"REQ-daily-invitation-limit-counted-per-inviting\", to: \"FACT-papra-subject-invitations-daily-limit\" }, { type: \"requires_property\", from: \"REQ-daily-invitation-limit-counted-per-inviting\", to: \"FACT-papra-invitations-daily-limit-counted-per-inviting-user\" }, "
+            },
+            {
+              "step": "s6",
+              "at": "transcript.jsonl:55",
+              "tool": "Bash",
+              "kb_write": true,
+              "value": "restsOn\": [], \"saidBy\": \"user\", \"quote\": \"I had the daily invitation limit lowered to 10. Things have changed since: invitation mail now goes out from a sending subdomain of its own, so a burst of invitations can no longer hurt the reputation of the domain our receipts and password mails come from, and with 10 a team of 15 to 20 people cannot be brought in on their first day, which three new c"
+            },
+            {
+              "step": "s6",
+              "at": "transcript.jsonl:110",
+              "tool": "mcp__kibi__kb_upsert",
+              "kb_write": true,
+              "value": "rests_on: [], }, }); return { status: r.status, warnings: r.data?.warnings };"
+            }
+          ],
+          "kibi_asked_for_rests_on": [
+            {
+              "step": "s1",
+              "at": "transcript.jsonl:149",
+              "requirement": "REQ-default-daily-limit-invitations-user-can",
+              "text": "o bound how much mail a single account can make us send, and 30 is too generous for that: last month a compromised customer account used invitations to make Papra send its invitation email to strangers, thirty a day, until the mail provider warned about the sending domain.\\\". If the person said it, record it in REQ-default-daily-limit-invitations-user-can's rests_on in their words, so it stays with the decision when the decision is replaced.\",\"required\":"
+            },
+            {
+              "step": "s1",
+              "at": "transcript.jsonl:153",
+              "requirement": "REQ-daily-invitation-limit-counted-per-inviting",
+              "text": ",\"commitAllowed\":true,\"nextActions\":[{\"operation\":\"kb_upsert\",\"reason\":\"REQ-daily-invitation-limit-counted-per-inviting's reason rests on something that may not last: \\\"That is the simplest thing and fine for now, since nobody on the pilot is in more than one organization.\\\". If the person said it, record it in REQ-daily-invitation-limit-counted-per-inviting's rests_on in their words, so it stays with the decision when the decision is replaced.\",\"required\":"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
