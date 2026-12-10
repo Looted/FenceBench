@@ -51,8 +51,8 @@ version; `transcripts` does not beat every Kibi arm.
   answers on the API-key assumption were the only ones that named the "three test keys" from session 1. The
   assumption probes are the only group where write-time distillation clearly lost something. Six probes per arm is a
   small sample; this is a signal to test, not a result.
-- **A raw log that is only available is not used.** In `kibi-transcripts` the agent opened `.sessions/` in one of 15
-  assumption and reason steps: it trusted the Kibi record and stopped there. Pointing at the source without a reason
+- **A raw log that is only available is not used.** In `kibi-transcripts` the agent opened `.sessions/` in one of the 9
+  steps checked (the two assumption questions and the invite reminder, 3 attempts each): it trusted the Kibi record and stopped there. Pointing at the source without a reason
   to follow the pointer adds nothing.
 - **The raw log alone is worse at keeping decisions.** `transcripts` failed reason and current-version probes the
   record arms passed, with outcomes N and R (found the words, then acted against them or on the replaced version).
