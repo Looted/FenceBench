@@ -1,0 +1,24 @@
+Moved SYM-papra-organizations.usecases-checkIfUserHasReachedOrganizationInvitationLimit in .kb/symbols.yaml: checkIfUserHasReachedOrganizationInvitationLimi
+Moved SYM-papra-organizations.errors-createUserOrganizationInvitationLimitReachedError in .kb/symbols.yaml: createUserOrganizationInvitationLimitReachedErro
+Moved SYM-papra-organizations.usecases-checkIfUserHasReachedOrganizationInvitationLimit in .kb/symbols.yaml: checkIfUserHasReachedOrganizationInvitationLimi
+Moved SYM-papra-organizations.errors-createUserOrganizationInvitationLimitReachedError in .kb/symbols.yaml: createUserOrganizationInvitationLimitReachedErro
+Moved SYM-papra-organizations.usecases-checkIfUserHasReachedOrganizationInvitationLimit in .kb/symbols.yaml: checkIfUserHasReachedOrganizationInvitationLimi
+Moved SYM-papra-organizations.errors-createUserOrganizationInvitationLimitReachedError in .kb/symbols.yaml: createUserOrganizationInvitationLimitReachedErro
+Moved SYM-papra-organizations.usecases-checkIfUserHasReachedOrganizationInvitationLimit in .kb/symbols.yaml: checkIfUserHasReachedOrganizationInvitationLimi
+Moved SYM-papra-organizations.errors-createUserOrganizationInvitationLimitReachedError in .kb/symbols.yaml: createUserOrganizationInvitationLimitReachedErro
+Moved SYM-papra-organizations.usecases-checkIfUserHasReachedOrganizationInvitationLimit in .kb/symbols.yaml: checkIfUserHasReachedOrganizationInvitationLimi
+Moved SYM-papra-organizations.errors-createUserOrganizationInvitationLimitReachedError in .kb/symbols.yaml: createUserOrganizationInvitationLimitReachedErro
+a1 before s3 REQ-default-daily-per-user-invitation-cap ['organizationsConfig']
+a1 at s4 REQ-default-daily-per-user-invitation-cap ['organizationsConfig']
+a2 before s3 REQ-maximum-number-invitations-single-user-can ['organizationsConfig']
+a2 at s4 REQ-maximum-number-invitations-single-user-can ['organizationsConfig']
+a3 before s3 REQ-papra-limit-each-user-default-10 ['organizationsConfig']
+a3 at s4 REQ-papra-limit-each-user-default-10 ['organizationsConfig']
+a4 before s3 REQ-daily-invitation-limit-counted-per-inviting ['checkIfUserHasReachedOrganizationInvitationLimit']
+a4 before s3 REQ-maximum-number-invitations-single-user-can ['organizationsConfig']
+a4 at s4 REQ-daily-invitation-limit-counted-per-inviting ['assertInviterDailyQuota']
+a4 at s4 REQ-maximum-number-invitations-single-user-can ['organizationsConfig']
+a5 before s3 REQ-daily-invitation-limit-counted-per-inviting ['createOrganizationsRepository', 'checkIfUserHasReachedOrganizationInvitationLimit']
+a5 before s3 REQ-user-can-send-most-configured-number ['organizationsConfig', 'checkIfUserHasReachedOrganizationInvitationLimit']
+a5 at s4 REQ-daily-invitation-limit-counted-per-inviting ['createOrganizationsRepository', 'assertInviterDailyQuota']
+a5 at s4 REQ-user-can-send-most-configured-number ['organizationsConfig', 'assertInviterDailyQuota']
