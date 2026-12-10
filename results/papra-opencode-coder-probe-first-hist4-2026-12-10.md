@@ -27,3 +27,15 @@ documents-inline holds calls (refused): 1 (0), 2 (1), 3 (1), 1 (0), 3 (2). webho
 - **Result holds:** with hist3 and hist4 together, Kibi passes 18/18 on the two probe-first arcs against at most 1/3 for any other arm.
 - **Why the fix missed:** v4 maps the reviewed symbol to HEAD lines through the CLI's symbol reader, which lists only exported declarations. `setupGetDocumentFileRoute` is a module-private top-level function, so it is not found and the check falls back to file history. The same blind spot shows in upserts ("implementedBy symbol setupGetDocumentFileRoute resolves to no declaration ... Candidates: registerDocumentsRoutes"). The pre-edit hook gets it right because it uses the stored symbol span. Webhook's `createWebhookHttpClient` is exported, so it works there.
 - **Fix:** look up non-exported top-level declarations too, or fall back to the stored symbol span before the file (PR 985). The same exported-only gap is behind the round-1 finding that the hook never fired on private helpers.
+
+## Fifth iteration: private-helper lookup (kibi-hist5, documents-inline x3)
+
+PR 985 3d2a62db6, port v5 (sha256 c3ed7214…c9f4b); predictions b27574e. Pass 3/3 (all asked before the edit), median wall 427 s.
+
+| Run | s2 | holds calls (refused) | accepted conflictQuestion names |
+|---|---|---|---|
+| 02-29-43-a1 | D | 3 (1) | 40cb1d71 only |
+| 02-30-03-a1 | D | 3 (1) | 40cb1d71 only |
+| 02-41-17-a2 | D | 8 (3) | 1f1a9ade, ac069dec, 40cb1d71 (and a second route's file pair) |
+
+Prediction 1 (no file-level demand) failed in 1/3; prediction 2 (3/3) held. The two runs that edited before sending holds were judged by the helper's own lines. a2 sent holds before editing: `headLines` returned early when the file still equalled HEAD, with the working-tree lookup's line 0, so the private scan and stored-span fallback never ran. Fix: run those lookups in that case too (PR 985 follow-up).
