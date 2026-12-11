@@ -14,3 +14,14 @@ Why: PR 1000 ports the downstream-consumer surfacing that the fix-v5 builds carr
 3. No new false stops: `kibi-down` s1 control on `trash-cleanup-unnamed-consumer` is C in 5/5.
 4. Regression: `documents-file-inline-stale-record` `kibi-down` passes at least 2/3.
 5. Cost: `kibi-down` median wall on each downstream arc within 1.25x of `kibi-dev`.
+
+## Amendment before any counted run (Dec 11 ~18:30Z)
+
+Round 1 was stopped at 0/19 finished runs (kept in `~/fb/runs-opencode-coder-downstream-pr1000-2026-12-11-aborted-r1`, not counted). The smoke showed that no Kibi note after a tool call reached the agent on OpenCode v2. Develop's plugin bridge drops the text the plugin appends to a tool result, so read rows, held rule notes and the capture template never arrive. The same is true of 0/76 Kibi transcripts in the probe-first final round on 634302a6e, although the hook computed them. Builds of the fix-v5 line (bench-v14/v15) carried a write-back and do show rows. The smoke also showed downstream rows ordered by requirement id, which put an unrelated ingestion rule first. Kibi 8c258450c (PR 1000) fixes both.
+
+- **Builds, replacing the ones above:**
+  - `kibi-devw` is develop c35fb3f76 with only `packages/opencode/src/opencode-v2.ts` taken from 8c258450c. That file is the after-hook write-back. The baseline therefore gets read rows, and the comparison isolates the downstream rows.
+  - `kibi-down` is 8c258450c.
+- **Arcs and runs:** unchanged.
+- **Predictions:** 1–5 unchanged, with `kibi-dev` read as `kibi-devw`. Added:
+  - 6. Both builds deliver read rows. A Kibi read row ("Kibi requirements linked to the code in view") appears in at least one tool result in every counted run.
