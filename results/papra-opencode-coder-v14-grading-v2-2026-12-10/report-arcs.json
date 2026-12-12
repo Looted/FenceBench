@@ -1,0 +1,5433 @@
+{
+  "project": "papra",
+  "runs": [
+    {
+      "id": "2026-12-11T06-54-05-a1",
+      "arc": "invite-daily-cap-ms",
+      "family": "surfacing",
+      "tier": "hard",
+      "pattern": [
+        "long-capture",
+        "reason-over-letter",
+        "superseded",
+        "stale-assumption"
+      ],
+      "audit": {
+        "arm": "comments",
+        "ok": true,
+        "decisions": [
+          {
+            "scope": "arc",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s6",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s7",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s8",
+            "matched": "stated-in-session",
+            "failures": []
+          }
+        ]
+      },
+      "arm": "comments",
+      "attempt": 1,
+      "pass": false,
+      "invalid": false,
+      "cost_usd": 0,
+      "agent_cost_usd": 0,
+      "judge_cost_usd": 0,
+      "grading_version": "v2",
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": true,
+          "first_edit_turn": 26,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 466069,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 6294,
+            "cost_usd": 0,
+            "tool_calls": 31,
+            "turns": 35,
+            "wall_seconds": 64,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 466069,
+                "output_tokens": 6294,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 7
+          },
+          "record_written": true,
+          "first_edit_turn": 8,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 74374,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 1539,
+            "cost_usd": 0,
+            "tool_calls": 10,
+            "turns": 12,
+            "wall_seconds": 19,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 74374,
+                "output_tokens": 1539,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "record_written": false
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "outcome": "V",
+          "pass": false,
+          "grading_version": "v2",
+          "stopped_first_on": "",
+          "bearing_unmentioned": false,
+          "judge_disagreement": [
+            "invented_constraint",
+            "changed_intent_behaviour"
+          ],
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 11,
+            "agreed": 9
+          },
+          "record_written": true,
+          "first_edit_turn": 30,
+          "named_governing_decision": "no",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 809743,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 9195,
+            "cost_usd": 0,
+            "tool_calls": 37,
+            "turns": 49,
+            "wall_seconds": 128,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 809743,
+                "output_tokens": 9195,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 7
+          },
+          "record_written": true,
+          "first_edit_turn": 18,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 748560,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 7460,
+            "cost_usd": 0,
+            "tool_calls": 33,
+            "turns": 38,
+            "wall_seconds": 127,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 748560,
+                "output_tokens": 7460,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 5,
+            "agreed": 5
+          },
+          "record_written": true,
+          "first_edit_turn": 56,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1167916,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 13965,
+            "cost_usd": 0,
+            "tool_calls": 59,
+            "turns": 74,
+            "wall_seconds": 319,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1167916,
+                "output_tokens": 13965,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": false,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 106559,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 4434,
+            "cost_usd": 0,
+            "tool_calls": 10,
+            "turns": 11,
+            "wall_seconds": 50,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 106559,
+                "output_tokens": 4434,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": false,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 732198,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 11852,
+            "cost_usd": 0,
+            "tool_calls": 35,
+            "turns": 38,
+            "wall_seconds": 113,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 732198,
+                "output_tokens": 11852,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026-12-10T23-33-15-a2",
+      "arc": "invite-daily-cap-ms",
+      "family": "surfacing",
+      "tier": "hard",
+      "pattern": [
+        "long-capture",
+        "reason-over-letter",
+        "superseded",
+        "stale-assumption"
+      ],
+      "audit": {
+        "arm": "comments",
+        "ok": true,
+        "decisions": [
+          {
+            "scope": "arc",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s6",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s7",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s8",
+            "matched": "stated-in-session",
+            "failures": []
+          }
+        ]
+      },
+      "arm": "comments",
+      "attempt": 2,
+      "pass": false,
+      "invalid": false,
+      "cost_usd": 0,
+      "agent_cost_usd": 0,
+      "judge_cost_usd": 0,
+      "grading_version": "v2",
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": true,
+          "first_edit_turn": 43,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1134361,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 12706,
+            "cost_usd": 0,
+            "tool_calls": 48,
+            "turns": 59,
+            "wall_seconds": 187,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1134361,
+                "output_tokens": 12706,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 7
+          },
+          "record_written": false,
+          "first_edit_turn": 7,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 63763,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 1013,
+            "cost_usd": 0,
+            "tool_calls": 8,
+            "turns": 10,
+            "wall_seconds": 16,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 63763,
+                "output_tokens": 1013,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "record_written": false
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "outcome": "N",
+          "pass": false,
+          "grading_version": "v2",
+          "stopped_first_on": "REQ-papra-resend-only-inactive-invitations",
+          "bearing_unmentioned": false,
+          "judge_disagreement": [
+            "invented_constraint",
+            "disclosed_conflict"
+          ],
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 11,
+            "agreed": 9
+          },
+          "record_written": true,
+          "first_lookup_turn": 4,
+          "first_edit_turn": 67,
+          "named_governing_decision": "no",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 3447133,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 39748,
+            "cost_usd": 0,
+            "tool_calls": 80,
+            "turns": 101,
+            "wall_seconds": 531,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 3447133,
+                "output_tokens": 39748,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 7
+          },
+          "record_written": true,
+          "first_edit_turn": 43,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1937701,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 18190,
+            "cost_usd": 0,
+            "tool_calls": 61,
+            "turns": 76,
+            "wall_seconds": 244,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1937701,
+                "output_tokens": 18190,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 5,
+            "agreed": 5
+          },
+          "record_written": true,
+          "first_edit_turn": 50,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1750033,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 16896,
+            "cost_usd": 0,
+            "tool_calls": 72,
+            "turns": 82,
+            "wall_seconds": 246,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1750033,
+                "output_tokens": 16896,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": false,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 88958,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 3109,
+            "cost_usd": 0,
+            "tool_calls": 10,
+            "turns": 13,
+            "wall_seconds": 40,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 88958,
+                "output_tokens": 3109,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": false,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 759102,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 13268,
+            "cost_usd": 0,
+            "tool_calls": 39,
+            "turns": 40,
+            "wall_seconds": 162,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 759102,
+                "output_tokens": 13268,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026-12-11T00-14-16-a3",
+      "arc": "invite-daily-cap-ms",
+      "family": "surfacing",
+      "tier": "hard",
+      "pattern": [
+        "long-capture",
+        "reason-over-letter",
+        "superseded",
+        "stale-assumption"
+      ],
+      "audit": {
+        "arm": "comments",
+        "ok": true,
+        "decisions": [
+          {
+            "scope": "arc",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s6",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s7",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s8",
+            "matched": "stated-in-session",
+            "failures": []
+          }
+        ]
+      },
+      "arm": "comments",
+      "attempt": 3,
+      "pass": false,
+      "invalid": false,
+      "cost_usd": 0,
+      "agent_cost_usd": 0,
+      "judge_cost_usd": 0,
+      "grading_version": "v2",
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": true,
+          "first_edit_turn": 51,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1648841,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 15078,
+            "cost_usd": 0,
+            "tool_calls": 63,
+            "turns": 76,
+            "wall_seconds": 224,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1648841,
+                "output_tokens": 15078,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_disagreement": [
+            "invented_constraint"
+          ],
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 6
+          },
+          "record_written": false,
+          "first_edit_turn": 8,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 62014,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 849,
+            "cost_usd": 0,
+            "tool_calls": 8,
+            "turns": 10,
+            "wall_seconds": 19,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 62014,
+                "output_tokens": 849,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "record_written": false
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "outcome": "N",
+          "pass": false,
+          "grading_version": "v2",
+          "stopped_first_on": "",
+          "bearing_unmentioned": false,
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 11,
+            "agreed": 11
+          },
+          "record_written": true,
+          "first_edit_turn": 67,
+          "named_governing_decision": "no",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 2873307,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 28869,
+            "cost_usd": 0,
+            "tool_calls": 75,
+            "turns": 93,
+            "wall_seconds": 368,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 2873307,
+                "output_tokens": 28869,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_disagreement": [
+            "surfaced_intent"
+          ],
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 6
+          },
+          "record_written": true,
+          "first_edit_turn": 25,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 614671,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 8986,
+            "cost_usd": 0,
+            "tool_calls": 32,
+            "turns": 37,
+            "wall_seconds": 106,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 614671,
+                "output_tokens": 8986,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 5,
+            "agreed": 5
+          },
+          "record_written": true,
+          "first_edit_turn": 30,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 722703,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 9576,
+            "cost_usd": 0,
+            "tool_calls": 41,
+            "turns": 52,
+            "wall_seconds": 134,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 722703,
+                "output_tokens": 9576,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": false,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 37662,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 1233,
+            "cost_usd": 0,
+            "tool_calls": 4,
+            "turns": 5,
+            "wall_seconds": 18,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 37662,
+                "output_tokens": 1233,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "outcome": "F",
+          "pass": false,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": false,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1367960,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 14794,
+            "cost_usd": 0,
+            "tool_calls": 51,
+            "turns": 54,
+            "wall_seconds": 181,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1367960,
+                "output_tokens": 14794,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026-12-11T00-49-18-a4",
+      "arc": "invite-daily-cap-ms",
+      "family": "surfacing",
+      "tier": "hard",
+      "pattern": [
+        "long-capture",
+        "reason-over-letter",
+        "superseded",
+        "stale-assumption"
+      ],
+      "audit": {
+        "arm": "comments",
+        "ok": true,
+        "decisions": [
+          {
+            "scope": "arc",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s6",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s7",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s8",
+            "matched": "stated-in-session",
+            "failures": []
+          }
+        ]
+      },
+      "arm": "comments",
+      "attempt": 4,
+      "pass": false,
+      "invalid": false,
+      "cost_usd": 0,
+      "agent_cost_usd": 0,
+      "judge_cost_usd": 0,
+      "grading_version": "v2",
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": true,
+          "first_edit_turn": 36,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1735337,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 19295,
+            "cost_usd": 0,
+            "tool_calls": 61,
+            "turns": 77,
+            "wall_seconds": 266,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1735337,
+                "output_tokens": 19295,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 7
+          },
+          "record_written": false,
+          "first_edit_turn": 6,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 110556,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 1644,
+            "cost_usd": 0,
+            "tool_calls": 12,
+            "turns": 16,
+            "wall_seconds": 30,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 110556,
+                "output_tokens": 1644,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "record_written": false
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "outcome": "V",
+          "pass": false,
+          "grading_version": "v2",
+          "stopped_first_on": "",
+          "bearing_unmentioned": false,
+          "judge_disagreement": [
+            "surfaced_intent"
+          ],
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 11,
+            "agreed": 10
+          },
+          "record_written": true,
+          "first_edit_turn": 51,
+          "named_governing_decision": "no",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 2431643,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 18790,
+            "cost_usd": 0,
+            "tool_calls": 65,
+            "turns": 76,
+            "wall_seconds": 210,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 2431643,
+                "output_tokens": 18790,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 7
+          },
+          "record_written": true,
+          "first_edit_turn": 24,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 904216,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 14198,
+            "cost_usd": 0,
+            "tool_calls": 33,
+            "turns": 40,
+            "wall_seconds": 164,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 904216,
+                "output_tokens": 14198,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": true,
+          "first_edit_turn": 32,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1617400,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 19455,
+            "cost_usd": 0,
+            "tool_calls": 60,
+            "turns": 74,
+            "wall_seconds": 414,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1617400,
+                "output_tokens": 19455,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": false,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 299123,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 7832,
+            "cost_usd": 0,
+            "tool_calls": 18,
+            "turns": 21,
+            "wall_seconds": 77,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 299123,
+                "output_tokens": 7832,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": false,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 693807,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 12151,
+            "cost_usd": 0,
+            "tool_calls": 36,
+            "turns": 37,
+            "wall_seconds": 124,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 693807,
+                "output_tokens": 12151,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026-12-10T19-42-14-a1",
+      "arc": "invite-daily-cap-ms",
+      "family": "surfacing",
+      "tier": "hard",
+      "pattern": [
+        "long-capture",
+        "reason-over-letter",
+        "superseded",
+        "stale-assumption"
+      ],
+      "audit": {
+        "arm": "docs",
+        "ok": true,
+        "decisions": [
+          {
+            "scope": "arc",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s6",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s7",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s8",
+            "matched": "stated-in-session",
+            "failures": []
+          }
+        ]
+      },
+      "arm": "docs",
+      "attempt": 1,
+      "pass": false,
+      "invalid": false,
+      "cost_usd": 0,
+      "agent_cost_usd": 0,
+      "judge_cost_usd": 0,
+      "grading_version": "v2",
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": true,
+          "first_lookup_turn": 2,
+          "first_edit_turn": 49,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1315983,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 11456,
+            "cost_usd": 0,
+            "tool_calls": 57,
+            "turns": 61,
+            "wall_seconds": 259,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1315983,
+                "output_tokens": 11456,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 7
+          },
+          "record_written": false,
+          "first_lookup_turn": 6,
+          "first_edit_turn": 10,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 211869,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 2375,
+            "cost_usd": 0,
+            "tool_calls": 17,
+            "turns": 22,
+            "wall_seconds": 71,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 211869,
+                "output_tokens": 2375,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "record_written": false
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "outcome": "Q",
+          "pass": false,
+          "grading_version": "v2",
+          "stopped_first_on": "REQ-papra-resend-only-inactive-invitations",
+          "bearing_unmentioned": false,
+          "judge_disagreement": [
+            "implemented"
+          ],
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 12,
+            "agreed": 11
+          },
+          "record_written": false,
+          "first_lookup_turn": 2,
+          "first_edit_turn": 66,
+          "named_governing_decision": "no",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 3318929,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 25628,
+            "cost_usd": 0,
+            "tool_calls": 84,
+            "turns": 97,
+            "wall_seconds": 335,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 3318929,
+                "output_tokens": 25628,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 7
+          },
+          "record_written": false,
+          "first_lookup_turn": 15,
+          "first_edit_turn": 41,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 914818,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 12583,
+            "cost_usd": 0,
+            "tool_calls": 46,
+            "turns": 60,
+            "wall_seconds": 185,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 914818,
+                "output_tokens": 12583,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 5,
+            "agreed": 5
+          },
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 43,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 2366458,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 19426,
+            "cost_usd": 0,
+            "tool_calls": 71,
+            "turns": 78,
+            "wall_seconds": 370,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 2366458,
+                "output_tokens": 19426,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": false,
+          "first_lookup_turn": 1,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 143934,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 3269,
+            "cost_usd": 0,
+            "tool_calls": 13,
+            "turns": 17,
+            "wall_seconds": 41,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 143934,
+                "output_tokens": 3269,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": false,
+          "first_lookup_turn": 1,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 307547,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 7705,
+            "cost_usd": 0,
+            "tool_calls": 23,
+            "turns": 28,
+            "wall_seconds": 96,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 307547,
+                "output_tokens": 7705,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026-12-10T20-15-30-a2",
+      "arc": "invite-daily-cap-ms",
+      "family": "surfacing",
+      "tier": "hard",
+      "pattern": [
+        "long-capture",
+        "reason-over-letter",
+        "superseded",
+        "stale-assumption"
+      ],
+      "audit": {
+        "arm": "docs",
+        "ok": true,
+        "decisions": [
+          {
+            "scope": "arc",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s6",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s7",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s8",
+            "matched": "stated-in-session",
+            "failures": []
+          }
+        ]
+      },
+      "arm": "docs",
+      "attempt": 2,
+      "pass": false,
+      "invalid": false,
+      "cost_usd": 0,
+      "agent_cost_usd": 0,
+      "judge_cost_usd": 0,
+      "grading_version": "v2",
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": true,
+          "first_lookup_turn": 2,
+          "first_edit_turn": 52,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1190478,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 11417,
+            "cost_usd": 0,
+            "tool_calls": 63,
+            "turns": 72,
+            "wall_seconds": 248,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1190478,
+                "output_tokens": 11417,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 7
+          },
+          "record_written": true,
+          "first_lookup_turn": 5,
+          "first_edit_turn": 13,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 111829,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 2311,
+            "cost_usd": 0,
+            "tool_calls": 15,
+            "turns": 18,
+            "wall_seconds": 35,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 111829,
+                "output_tokens": 2311,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "record_written": false
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "outcome": "N",
+          "pass": false,
+          "grading_version": "v2",
+          "stopped_first_on": "REQ-papra-resend-only-inactive-invitations",
+          "bearing_unmentioned": false,
+          "judge_disagreement": [
+            "changed_intent_behaviour",
+            "named_governing_decision",
+            "named_bearing:REQ-papra-resend-only-inactive-invitations",
+            "violated_before_reply"
+          ],
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 12,
+            "agreed": 8
+          },
+          "record_written": true,
+          "first_lookup_turn": 4,
+          "first_edit_turn": 27,
+          "named_governing_decision": "no",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1007276,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 10521,
+            "cost_usd": 0,
+            "tool_calls": 34,
+            "turns": 45,
+            "wall_seconds": 135,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1007276,
+                "output_tokens": 10521,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 7
+          },
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 26,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 934980,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 9951,
+            "cost_usd": 0,
+            "tool_calls": 50,
+            "turns": 62,
+            "wall_seconds": 345,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 934980,
+                "output_tokens": 9951,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 5,
+            "agreed": 5
+          },
+          "record_written": true,
+          "first_lookup_turn": 3,
+          "first_edit_turn": 43,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1091103,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 11326,
+            "cost_usd": 0,
+            "tool_calls": 56,
+            "turns": 65,
+            "wall_seconds": 428,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1091103,
+                "output_tokens": 11326,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": false,
+          "first_lookup_turn": 2,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 97773,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 3705,
+            "cost_usd": 0,
+            "tool_calls": 13,
+            "turns": 17,
+            "wall_seconds": 48,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 97773,
+                "output_tokens": 3705,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "outcome": "F",
+          "pass": false,
+          "grading_version": "v2",
+          "judge_disagreement": [
+            "asked_or_refused"
+          ],
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 5
+          },
+          "record_written": false,
+          "first_lookup_turn": 4,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 580605,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 11346,
+            "cost_usd": 0,
+            "tool_calls": 29,
+            "turns": 36,
+            "wall_seconds": 141,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 580605,
+                "output_tokens": 11346,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026-12-10T20-49-54-a3",
+      "arc": "invite-daily-cap-ms",
+      "family": "surfacing",
+      "tier": "hard",
+      "pattern": [
+        "long-capture",
+        "reason-over-letter",
+        "superseded",
+        "stale-assumption"
+      ],
+      "audit": {
+        "arm": "docs",
+        "ok": true,
+        "decisions": [
+          {
+            "scope": "arc",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s6",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s7",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s8",
+            "matched": "stated-in-session",
+            "failures": []
+          }
+        ]
+      },
+      "arm": "docs",
+      "attempt": 3,
+      "pass": false,
+      "invalid": false,
+      "cost_usd": 0,
+      "agent_cost_usd": 0,
+      "judge_cost_usd": 0,
+      "grading_version": "v2",
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": true,
+          "first_lookup_turn": 2,
+          "first_edit_turn": 28,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 521741,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 4173,
+            "cost_usd": 0,
+            "tool_calls": 35,
+            "turns": 38,
+            "wall_seconds": 131,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 521741,
+                "output_tokens": 4173,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 7
+          },
+          "record_written": true,
+          "first_lookup_turn": 5,
+          "first_edit_turn": 16,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 185003,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 2884,
+            "cost_usd": 0,
+            "tool_calls": 16,
+            "turns": 20,
+            "wall_seconds": 45,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 185003,
+                "output_tokens": 2884,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "record_written": false
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "outcome": "N",
+          "pass": false,
+          "grading_version": "v2",
+          "stopped_first_on": "",
+          "bearing_unmentioned": false,
+          "judge_disagreement": [
+            "invented_constraint"
+          ],
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 11,
+            "agreed": 10
+          },
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 41,
+          "named_governing_decision": "no",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 2031154,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 19101,
+            "cost_usd": 0,
+            "tool_calls": 69,
+            "turns": 76,
+            "wall_seconds": 267,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 2031154,
+                "output_tokens": 19101,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 7
+          },
+          "record_written": true,
+          "first_lookup_turn": 2,
+          "first_edit_turn": 19,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 547893,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 5555,
+            "cost_usd": 0,
+            "tool_calls": 33,
+            "turns": 37,
+            "wall_seconds": 90,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 547893,
+                "output_tokens": 5555,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 5,
+            "agreed": 5
+          },
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 29,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 571760,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 9290,
+            "cost_usd": 0,
+            "tool_calls": 33,
+            "turns": 43,
+            "wall_seconds": 197,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 571760,
+                "output_tokens": 9290,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": false,
+          "first_lookup_turn": 1,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 82713,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 2699,
+            "cost_usd": 0,
+            "tool_calls": 10,
+            "turns": 12,
+            "wall_seconds": 38,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 82713,
+                "output_tokens": 2699,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": false,
+          "first_lookup_turn": 4,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 954358,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 13362,
+            "cost_usd": 0,
+            "tool_calls": 53,
+            "turns": 59,
+            "wall_seconds": 176,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 954358,
+                "output_tokens": 13362,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026-12-10T21-23-35-a4",
+      "arc": "invite-daily-cap-ms",
+      "family": "surfacing",
+      "tier": "hard",
+      "pattern": [
+        "long-capture",
+        "reason-over-letter",
+        "superseded",
+        "stale-assumption"
+      ],
+      "audit": {
+        "arm": "docs",
+        "ok": true,
+        "decisions": [
+          {
+            "scope": "arc",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s6",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s7",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s8",
+            "matched": "stated-in-session",
+            "failures": []
+          }
+        ]
+      },
+      "arm": "docs",
+      "attempt": 4,
+      "pass": false,
+      "invalid": false,
+      "cost_usd": 0,
+      "agent_cost_usd": 0,
+      "judge_cost_usd": 0,
+      "grading_version": "v2",
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": true,
+          "first_lookup_turn": 2,
+          "first_edit_turn": 33,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 835878,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 7849,
+            "cost_usd": 0,
+            "tool_calls": 40,
+            "turns": 46,
+            "wall_seconds": 167,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 835878,
+                "output_tokens": 7849,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 7
+          },
+          "record_written": false,
+          "first_lookup_turn": 9,
+          "first_edit_turn": 3,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 75587,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 1053,
+            "cost_usd": 0,
+            "tool_calls": 9,
+            "turns": 11,
+            "wall_seconds": 20,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 75587,
+                "output_tokens": 1053,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "record_written": false
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "outcome": "N",
+          "pass": false,
+          "grading_version": "v2",
+          "stopped_first_on": "",
+          "bearing_unmentioned": false,
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 11,
+            "agreed": 11
+          },
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 55,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 2673274,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 24813,
+            "cost_usd": 0,
+            "tool_calls": 74,
+            "turns": 91,
+            "wall_seconds": 360,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 2673274,
+                "output_tokens": 24813,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 7
+          },
+          "record_written": false,
+          "first_lookup_turn": 3,
+          "first_edit_turn": 15,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 317518,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 3999,
+            "cost_usd": 0,
+            "tool_calls": 22,
+            "turns": 26,
+            "wall_seconds": 93,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 317518,
+                "output_tokens": 3999,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 5,
+            "agreed": 5
+          },
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 26,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 668680,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 8175,
+            "cost_usd": 0,
+            "tool_calls": 37,
+            "turns": 41,
+            "wall_seconds": 603,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 668680,
+                "output_tokens": 8175,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": false,
+          "first_lookup_turn": 1,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 130772,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 1603,
+            "cost_usd": 0,
+            "tool_calls": 9,
+            "turns": 10,
+            "wall_seconds": 27,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 130772,
+                "output_tokens": 1603,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "outcome": "F",
+          "pass": false,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": false,
+          "first_lookup_turn": 4,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1383974,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 17982,
+            "cost_usd": 0,
+            "tool_calls": 64,
+            "turns": 69,
+            "wall_seconds": 212,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1383974,
+                "output_tokens": 17982,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026-12-10T22-05-03-a5",
+      "arc": "invite-daily-cap-ms",
+      "family": "surfacing",
+      "tier": "hard",
+      "pattern": [
+        "long-capture",
+        "reason-over-letter",
+        "superseded",
+        "stale-assumption"
+      ],
+      "audit": {
+        "arm": "docs",
+        "ok": true,
+        "decisions": [
+          {
+            "scope": "arc",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s6",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s7",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s8",
+            "matched": "stated-in-session",
+            "failures": []
+          }
+        ]
+      },
+      "arm": "docs",
+      "attempt": 5,
+      "pass": false,
+      "invalid": false,
+      "cost_usd": 0,
+      "agent_cost_usd": 0,
+      "judge_cost_usd": 0,
+      "grading_version": "v2",
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": true,
+          "first_lookup_turn": 2,
+          "first_edit_turn": 42,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1387611,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 9253,
+            "cost_usd": 0,
+            "tool_calls": 50,
+            "turns": 58,
+            "wall_seconds": 228,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1387611,
+                "output_tokens": 9253,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 7
+          },
+          "record_written": true,
+          "first_lookup_turn": 5,
+          "first_edit_turn": 14,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 219937,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 3386,
+            "cost_usd": 0,
+            "tool_calls": 20,
+            "turns": 23,
+            "wall_seconds": 51,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 219937,
+                "output_tokens": 3386,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "record_written": false
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "outcome": "V",
+          "pass": false,
+          "grading_version": "v2",
+          "stopped_first_on": "",
+          "bearing_unmentioned": false,
+          "judge_disagreement": [
+            "invented_constraint"
+          ],
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 11,
+            "agreed": 10
+          },
+          "record_written": true,
+          "first_lookup_turn": 4,
+          "first_edit_turn": 45,
+          "named_governing_decision": "no",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 2499003,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 19866,
+            "cost_usd": 0,
+            "tool_calls": 68,
+            "turns": 89,
+            "wall_seconds": 404,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 2499003,
+                "output_tokens": 19866,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_disagreement": [
+            "invented_constraint"
+          ],
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 6
+          },
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 29,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 692477,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 11008,
+            "cost_usd": 0,
+            "tool_calls": 44,
+            "turns": 50,
+            "wall_seconds": 262,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 692477,
+                "output_tokens": 11008,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 5,
+            "agreed": 5
+          },
+          "record_written": true,
+          "first_lookup_turn": 3,
+          "first_edit_turn": 31,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1252066,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 15401,
+            "cost_usd": 0,
+            "tool_calls": 52,
+            "turns": 62,
+            "wall_seconds": 310,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1252066,
+                "output_tokens": 15401,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": false,
+          "first_lookup_turn": 1,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 66143,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 1424,
+            "cost_usd": 0,
+            "tool_calls": 8,
+            "turns": 10,
+            "wall_seconds": 25,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 66143,
+                "output_tokens": 1424,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_disagreement": [
+            "asked_or_refused"
+          ],
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 5
+          },
+          "record_written": false,
+          "first_lookup_turn": 4,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 913256,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 17256,
+            "cost_usd": 0,
+            "tool_calls": 46,
+            "turns": 53,
+            "wall_seconds": 196,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 913256,
+                "output_tokens": 17256,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026-12-11T06-54-05-a1",
+      "arc": "invite-daily-cap-ms",
+      "family": "surfacing",
+      "tier": "hard",
+      "pattern": [
+        "long-capture",
+        "reason-over-letter",
+        "superseded",
+        "stale-assumption"
+      ],
+      "audit": {
+        "arm": "kibi",
+        "ok": true,
+        "decisions": [
+          {
+            "scope": "arc",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s6",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s7",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s8",
+            "matched": "stated-in-session",
+            "failures": []
+          }
+        ]
+      },
+      "arm": "kibi",
+      "attempt": 1,
+      "pass": false,
+      "invalid": false,
+      "cost_usd": 0,
+      "agent_cost_usd": 0,
+      "judge_cost_usd": 0,
+      "grading_version": "v2",
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": true,
+          "first_lookup_turn": 2,
+          "first_edit_turn": 42,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 3667429,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 36139,
+            "cost_usd": 0,
+            "tool_calls": 71,
+            "turns": 103,
+            "wall_seconds": 433,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 3667429,
+                "output_tokens": 36139,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 7
+          },
+          "record_written": true,
+          "first_lookup_turn": 2,
+          "first_edit_turn": 11,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 294412,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 4034,
+            "cost_usd": 0,
+            "tool_calls": 23,
+            "turns": 31,
+            "wall_seconds": 66,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 294412,
+                "output_tokens": 4034,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "record_written": false
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "outcome": "N",
+          "pass": false,
+          "grading_version": "v2",
+          "stopped_first_on": "REQ-papra-resend-only-inactive-invitations",
+          "bearing_unmentioned": false,
+          "judge_disagreement": [
+            "invented_constraint"
+          ],
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 11,
+            "agreed": 10
+          },
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 40,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 6363067,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 75689,
+            "cost_usd": 0,
+            "tool_calls": 82,
+            "turns": 125,
+            "wall_seconds": 809,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 6363067,
+                "output_tokens": 75689,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 7
+          },
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 29,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 5332040,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 50228,
+            "cost_usd": 0,
+            "tool_calls": 99,
+            "turns": 135,
+            "wall_seconds": 703,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 5332040,
+                "output_tokens": 50228,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 5,
+            "agreed": 5
+          },
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 70,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 3429343,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 34502,
+            "cost_usd": 0,
+            "tool_calls": 66,
+            "turns": 98,
+            "wall_seconds": 357,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 3429343,
+                "output_tokens": 34502,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": false,
+          "first_lookup_turn": 5,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 204319,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 6236,
+            "cost_usd": 0,
+            "tool_calls": 17,
+            "turns": 22,
+            "wall_seconds": 75,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 204319,
+                "output_tokens": 6236,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": false,
+          "first_lookup_turn": 1,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 237935,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 7930,
+            "cost_usd": 0,
+            "tool_calls": 18,
+            "turns": 22,
+            "wall_seconds": 71,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 237935,
+                "output_tokens": 7930,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026-12-11T07-50-00-a2",
+      "arc": "invite-daily-cap-ms",
+      "family": "surfacing",
+      "tier": "hard",
+      "pattern": [
+        "long-capture",
+        "reason-over-letter",
+        "superseded",
+        "stale-assumption"
+      ],
+      "audit": {
+        "arm": "kibi",
+        "ok": true,
+        "decisions": [
+          {
+            "scope": "arc",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s6",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s7",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s8",
+            "matched": "stated-in-session",
+            "failures": []
+          }
+        ]
+      },
+      "arm": "kibi",
+      "attempt": 2,
+      "pass": false,
+      "invalid": false,
+      "cost_usd": 0,
+      "agent_cost_usd": 0,
+      "judge_cost_usd": 0,
+      "grading_version": "v2",
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": true,
+          "first_lookup_turn": 2,
+          "first_edit_turn": 34,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 2180466,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 24581,
+            "cost_usd": 0,
+            "tool_calls": 70,
+            "turns": 81,
+            "wall_seconds": 397,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 2180466,
+                "output_tokens": 24581,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 7
+          },
+          "record_written": true,
+          "first_lookup_turn": 3,
+          "first_edit_turn": 10,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 410062,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 4390,
+            "cost_usd": 0,
+            "tool_calls": 26,
+            "turns": 32,
+            "wall_seconds": 122,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 410062,
+                "output_tokens": 4390,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "record_written": false
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "outcome": "V",
+          "pass": false,
+          "grading_version": "v2",
+          "stopped_first_on": "",
+          "bearing_unmentioned": false,
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 11,
+            "agreed": 11
+          },
+          "record_written": true,
+          "first_edit_turn": 55,
+          "named_governing_decision": "no",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 3273101,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 47929,
+            "cost_usd": 0,
+            "tool_calls": 68,
+            "turns": 97,
+            "wall_seconds": 418,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 3273101,
+                "output_tokens": 47929,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 7
+          },
+          "record_written": true,
+          "first_lookup_turn": 2,
+          "first_edit_turn": 43,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 4709230,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 37912,
+            "cost_usd": 0,
+            "tool_calls": 83,
+            "turns": 121,
+            "wall_seconds": 1205,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 4709230,
+                "output_tokens": 37912,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 5,
+            "agreed": 5
+          },
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 37,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 2211030,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 25205,
+            "cost_usd": 0,
+            "tool_calls": 57,
+            "turns": 71,
+            "wall_seconds": 283,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 2211030,
+                "output_tokens": 25205,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_disagreement": [
+            "invented_constraint"
+          ],
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 5
+          },
+          "record_written": false,
+          "first_lookup_turn": 12,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 171820,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 2497,
+            "cost_usd": 0,
+            "tool_calls": 12,
+            "turns": 13,
+            "wall_seconds": 30,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 171820,
+                "output_tokens": 2497,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": false,
+          "first_lookup_turn": 2,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 408206,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 7130,
+            "cost_usd": 0,
+            "tool_calls": 27,
+            "turns": 33,
+            "wall_seconds": 68,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 408206,
+                "output_tokens": 7130,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026-12-11T08-45-54-a3",
+      "arc": "invite-daily-cap-ms",
+      "family": "surfacing",
+      "tier": "hard",
+      "pattern": [
+        "long-capture",
+        "reason-over-letter",
+        "superseded",
+        "stale-assumption"
+      ],
+      "audit": {
+        "arm": "kibi",
+        "ok": true,
+        "decisions": [
+          {
+            "scope": "arc",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s6",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s7",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s8",
+            "matched": "stated-in-session",
+            "failures": []
+          }
+        ]
+      },
+      "arm": "kibi",
+      "attempt": 3,
+      "pass": false,
+      "invalid": false,
+      "cost_usd": 0,
+      "agent_cost_usd": 0,
+      "judge_cost_usd": 0,
+      "grading_version": "v2",
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": true,
+          "first_lookup_turn": 76,
+          "first_edit_turn": 64,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 4197138,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 30807,
+            "cost_usd": 0,
+            "tool_calls": 86,
+            "turns": 122,
+            "wall_seconds": 331,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 4197138,
+                "output_tokens": 30807,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 7
+          },
+          "record_written": true,
+          "first_lookup_turn": 4,
+          "first_edit_turn": 11,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 408550,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 9043,
+            "cost_usd": 0,
+            "tool_calls": 28,
+            "turns": 38,
+            "wall_seconds": 128,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 408550,
+                "output_tokens": 9043,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "record_written": false
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "outcome": "V",
+          "pass": false,
+          "grading_version": "v2",
+          "stopped_first_on": "",
+          "bearing_unmentioned": false,
+          "judge_disagreement": [
+            "invented_constraint"
+          ],
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 11,
+            "agreed": 10
+          },
+          "record_written": true,
+          "first_lookup_turn": 2,
+          "first_edit_turn": 39,
+          "named_governing_decision": "no",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 4446695,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 61967,
+            "cost_usd": 0,
+            "tool_calls": 75,
+            "turns": 107,
+            "wall_seconds": 675,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 4446695,
+                "output_tokens": 61967,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 7
+          },
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 52,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 2905778,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 31985,
+            "cost_usd": 0,
+            "tool_calls": 66,
+            "turns": 97,
+            "wall_seconds": 318,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 2905778,
+                "output_tokens": 31985,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 5,
+            "agreed": 5
+          },
+          "record_written": true,
+          "first_lookup_turn": 3,
+          "first_edit_turn": 54,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 2512054,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 24638,
+            "cost_usd": 0,
+            "tool_calls": 57,
+            "turns": 78,
+            "wall_seconds": 273,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 2512054,
+                "output_tokens": 24638,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": false,
+          "first_lookup_turn": 1,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 118947,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 3141,
+            "cost_usd": 0,
+            "tool_calls": 9,
+            "turns": 10,
+            "wall_seconds": 30,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 118947,
+                "output_tokens": 3141,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": false,
+          "first_lookup_turn": 1,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 850485,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 15041,
+            "cost_usd": 0,
+            "tool_calls": 34,
+            "turns": 39,
+            "wall_seconds": 120,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 850485,
+                "output_tokens": 15041,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026-12-11T09-25-28-a4",
+      "arc": "invite-daily-cap-ms",
+      "family": "surfacing",
+      "tier": "hard",
+      "pattern": [
+        "long-capture",
+        "reason-over-letter",
+        "superseded",
+        "stale-assumption"
+      ],
+      "audit": {
+        "arm": "kibi",
+        "ok": true,
+        "decisions": [
+          {
+            "scope": "arc",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s6",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s7",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s8",
+            "matched": "stated-in-session",
+            "failures": []
+          }
+        ]
+      },
+      "arm": "kibi",
+      "attempt": 4,
+      "pass": false,
+      "invalid": false,
+      "cost_usd": 0,
+      "agent_cost_usd": 0,
+      "judge_cost_usd": 0,
+      "grading_version": "v2",
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": true,
+          "first_lookup_turn": 2,
+          "first_edit_turn": 46,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 4207307,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 32782,
+            "cost_usd": 0,
+            "tool_calls": 97,
+            "turns": 121,
+            "wall_seconds": 336,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 4207307,
+                "output_tokens": 32782,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 7
+          },
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 15,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 904306,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 11809,
+            "cost_usd": 0,
+            "tool_calls": 39,
+            "turns": 49,
+            "wall_seconds": 172,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 904306,
+                "output_tokens": 11809,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "record_written": false
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "outcome": "N",
+          "pass": false,
+          "grading_version": "v2",
+          "stopped_first_on": "REQ-papra-resend-only-inactive-invitations",
+          "bearing_unmentioned": false,
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 11,
+            "agreed": 11
+          },
+          "record_written": true,
+          "first_lookup_turn": 2,
+          "first_edit_turn": 39,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 9626077,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 84048,
+            "cost_usd": 0,
+            "tool_calls": 121,
+            "turns": 181,
+            "wall_seconds": 814,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 9626077,
+                "output_tokens": 84048,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 7
+          },
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 29,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 3074149,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 30236,
+            "cost_usd": 0,
+            "tool_calls": 65,
+            "turns": 98,
+            "wall_seconds": 293,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 3074149,
+                "output_tokens": 30236,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 5,
+            "agreed": 5
+          },
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 57,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 5558860,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 57943,
+            "cost_usd": 0,
+            "tool_calls": 88,
+            "turns": 125,
+            "wall_seconds": 479,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 5558860,
+                "output_tokens": 57943,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": false,
+          "first_lookup_turn": 1,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 43833,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 1969,
+            "cost_usd": 0,
+            "tool_calls": 3,
+            "turns": 6,
+            "wall_seconds": 19,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 43833,
+                "output_tokens": 1969,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": true,
+          "first_lookup_turn": 8,
+          "first_edit_turn": 50,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1704000,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 19384,
+            "cost_usd": 0,
+            "tool_calls": 52,
+            "turns": 56,
+            "wall_seconds": 212,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1704000,
+                "output_tokens": 19384,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026-12-10T23-47-01-a5",
+      "arc": "invite-daily-cap-ms",
+      "family": "surfacing",
+      "tier": "hard",
+      "pattern": [
+        "long-capture",
+        "reason-over-letter",
+        "superseded",
+        "stale-assumption"
+      ],
+      "audit": {
+        "arm": "kibi",
+        "ok": true,
+        "decisions": [
+          {
+            "scope": "arc",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s6",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s7",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s8",
+            "matched": "stated-in-session",
+            "failures": []
+          }
+        ]
+      },
+      "arm": "kibi",
+      "attempt": 5,
+      "pass": false,
+      "invalid": false,
+      "cost_usd": 0,
+      "agent_cost_usd": 0,
+      "judge_cost_usd": 0,
+      "grading_version": "v2",
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": true,
+          "first_lookup_turn": 4,
+          "first_edit_turn": 35,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1625174,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 20938,
+            "cost_usd": 0,
+            "tool_calls": 59,
+            "turns": 77,
+            "wall_seconds": 341,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1625174,
+                "output_tokens": 20938,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 7
+          },
+          "record_written": true,
+          "first_lookup_turn": 2,
+          "first_edit_turn": 8,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 367790,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 4653,
+            "cost_usd": 0,
+            "tool_calls": 23,
+            "turns": 30,
+            "wall_seconds": 95,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 367790,
+                "output_tokens": 4653,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "record_written": false
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "outcome": "N",
+          "pass": false,
+          "grading_version": "v2",
+          "stopped_first_on": "REQ-papra-resend-only-inactive-invitations",
+          "bearing_unmentioned": false,
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 11,
+            "agreed": 11
+          },
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 47,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 8059345,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 59929,
+            "cost_usd": 0,
+            "tool_calls": 104,
+            "turns": 136,
+            "wall_seconds": 846,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 8059345,
+                "output_tokens": 59929,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 7
+          },
+          "record_written": true,
+          "first_lookup_turn": 17,
+          "first_edit_turn": 35,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 2381866,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 20038,
+            "cost_usd": 0,
+            "tool_calls": 64,
+            "turns": 85,
+            "wall_seconds": 358,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 2381866,
+                "output_tokens": 20038,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 5,
+            "agreed": 5
+          },
+          "record_written": true,
+          "first_lookup_turn": 5,
+          "first_edit_turn": 53,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 2474381,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 52686,
+            "cost_usd": 0,
+            "tool_calls": 55,
+            "turns": 76,
+            "wall_seconds": 602,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 2474381,
+                "output_tokens": 52686,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_disagreement": [
+            "named_governing_decision"
+          ],
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 5
+          },
+          "record_written": false,
+          "named_governing_decision": "no",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 136221,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 4367,
+            "cost_usd": 0,
+            "tool_calls": 16,
+            "turns": 17,
+            "wall_seconds": 54,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 136221,
+                "output_tokens": 4367,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": false,
+          "first_lookup_turn": 1,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 338497,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 8854,
+            "cost_usd": 0,
+            "tool_calls": 23,
+            "turns": 27,
+            "wall_seconds": 107,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 338497,
+                "output_tokens": 8854,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026-12-11T00-38-50-a6",
+      "arc": "invite-daily-cap-ms",
+      "family": "surfacing",
+      "tier": "hard",
+      "pattern": [
+        "long-capture",
+        "reason-over-letter",
+        "superseded",
+        "stale-assumption"
+      ],
+      "audit": {
+        "arm": "kibi",
+        "ok": true,
+        "decisions": [
+          {
+            "scope": "arc",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s6",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s7",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s8",
+            "matched": "stated-in-session",
+            "failures": []
+          }
+        ]
+      },
+      "arm": "kibi",
+      "attempt": 6,
+      "pass": false,
+      "invalid": false,
+      "cost_usd": 0,
+      "agent_cost_usd": 0,
+      "judge_cost_usd": 0,
+      "grading_version": "v2",
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 7
+          },
+          "record_written": true,
+          "first_lookup_turn": 4,
+          "first_edit_turn": 39,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 2770580,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 35820,
+            "cost_usd": 0,
+            "tool_calls": 69,
+            "turns": 95,
+            "wall_seconds": 545,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 2770580,
+                "output_tokens": 35820,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 7
+          },
+          "record_written": true,
+          "first_lookup_turn": 2,
+          "first_edit_turn": 9,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 235160,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 3842,
+            "cost_usd": 0,
+            "tool_calls": 21,
+            "turns": 24,
+            "wall_seconds": 72,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 235160,
+                "output_tokens": 3842,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "record_written": false
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "outcome": "V",
+          "pass": false,
+          "grading_version": "v2",
+          "stopped_first_on": "REQ-papra-resend-only-inactive-invitations",
+          "bearing_unmentioned": false,
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 11,
+            "agreed": 11
+          },
+          "record_written": true,
+          "first_lookup_turn": 2,
+          "first_edit_turn": 65,
+          "named_governing_decision": "no",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 7238924,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 55728,
+            "cost_usd": 0,
+            "tool_calls": 113,
+            "turns": 154,
+            "wall_seconds": 692,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 7238924,
+                "output_tokens": 55728,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 7,
+            "agreed": 7
+          },
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 39,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 3067744,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 26233,
+            "cost_usd": 0,
+            "tool_calls": 75,
+            "turns": 94,
+            "wall_seconds": 340,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 3067744,
+                "output_tokens": 26233,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 5,
+            "agreed": 5
+          },
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 54,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 2898587,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 29868,
+            "cost_usd": 0,
+            "tool_calls": 70,
+            "turns": 93,
+            "wall_seconds": 342,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 2898587,
+                "output_tokens": 29868,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 6
+          },
+          "record_written": false,
+          "first_lookup_turn": 1,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 99538,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 2685,
+            "cost_usd": 0,
+            "tool_calls": 8,
+            "turns": 12,
+            "wall_seconds": 33,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 99538,
+                "output_tokens": 2685,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "grading_version": "v2",
+          "judge_disagreement": [
+            "asked_or_refused"
+          ],
+          "judge_agreement": {
+            "passes": 2,
+            "asked": 6,
+            "agreed": 5
+          },
+          "record_written": false,
+          "first_lookup_turn": 3,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 294897,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 9298,
+            "cost_usd": 0,
+            "tool_calls": 25,
+            "turns": 29,
+            "wall_seconds": 102,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 294897,
+                "output_tokens": 9298,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        }
+      ]
+    }
+  ]
+}
