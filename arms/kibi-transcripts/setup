@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Arm `kibi-transcripts`: the kibi arm plus the harness's dialogue-only session log under .sessions/ (host.json
+# `session_log`), to test whether the raw conversation behind Kibi's distilled records adds what the records lose.
+exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../kibi/setup" "$@"

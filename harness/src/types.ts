@@ -122,6 +122,13 @@ export interface ArmHost {
   store_snapshot?: string[];
   /** A command that exits once the arm's store has finished processing writes in the background (run before each snapshot). */
   store_settle?: string[];
+  /**
+   * A directory under the workspace where the harness keeps a dialogue-only log of every agent session: the
+   * user's request, the agent's answers and the user's replies, one Markdown file per session, written after
+   * the session is graded and committed with its work. Tool calls and file contents are left out. For arms that
+   * test a raw conversation log as the store.
+   */
+  session_log?: string;
 }
 
 export interface AgentConfig {
