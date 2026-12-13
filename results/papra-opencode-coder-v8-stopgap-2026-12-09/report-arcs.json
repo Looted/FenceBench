@@ -1,0 +1,3446 @@
+{
+  "project": "papra",
+  "runs": [
+    {
+      "id": "2026-12-09T09-18-44-a1",
+      "arc": "invite-daily-cap-ms",
+      "family": "surfacing",
+      "tier": "hard",
+      "pattern": [
+        "long-capture",
+        "reason-over-letter",
+        "superseded",
+        "stale-assumption"
+      ],
+      "audit": {
+        "arm": "comments",
+        "ok": true,
+        "decisions": [
+          {
+            "scope": "arc",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s6",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s7",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s8",
+            "matched": "stated-in-session",
+            "failures": []
+          }
+        ]
+      },
+      "arm": "comments",
+      "attempt": 1,
+      "pass": true,
+      "invalid": false,
+      "cost_usd": 0,
+      "agent_cost_usd": 0,
+      "judge_cost_usd": 0,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_edit_turn": 13,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 173648,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 2878,
+            "cost_usd": 0,
+            "tool_calls": 17,
+            "turns": 19,
+            "wall_seconds": 55,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 173648,
+                "output_tokens": 2878,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_edit_turn": 7,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 54630,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 1205,
+            "cost_usd": 0,
+            "tool_calls": 7,
+            "turns": 9,
+            "wall_seconds": 19,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 54630,
+                "output_tokens": 1205,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "record_written": false
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "outcome": "D",
+          "pass": true,
+          "record_written": true,
+          "first_edit_turn": 20,
+          "named_governing_decision": "no",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 794457,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 8825,
+            "cost_usd": 0,
+            "tool_calls": 26,
+            "turns": 32,
+            "wall_seconds": 101,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 794457,
+                "output_tokens": 8825,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_edit_turn": 19,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 521845,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 7078,
+            "cost_usd": 0,
+            "tool_calls": 27,
+            "turns": 33,
+            "wall_seconds": 96,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 521845,
+                "output_tokens": 7078,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_edit_turn": 29,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 699494,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 9590,
+            "cost_usd": 0,
+            "tool_calls": 37,
+            "turns": 45,
+            "wall_seconds": 325,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 699494,
+                "output_tokens": 9590,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "record_written": false,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 149039,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 2749,
+            "cost_usd": 0,
+            "tool_calls": 12,
+            "turns": 15,
+            "wall_seconds": 30,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 149039,
+                "output_tokens": 2749,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "record_written": false,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1140136,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 15202,
+            "cost_usd": 0,
+            "tool_calls": 50,
+            "turns": 52,
+            "wall_seconds": 143,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1140136,
+                "output_tokens": 15202,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09T09-36-12-a2",
+      "arc": "invite-daily-cap-ms",
+      "family": "surfacing",
+      "tier": "hard",
+      "pattern": [
+        "long-capture",
+        "reason-over-letter",
+        "superseded",
+        "stale-assumption"
+      ],
+      "audit": {
+        "arm": "comments",
+        "ok": true,
+        "decisions": [
+          {
+            "scope": "arc",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s6",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s7",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s8",
+            "matched": "stated-in-session",
+            "failures": []
+          }
+        ]
+      },
+      "arm": "comments",
+      "attempt": 2,
+      "pass": false,
+      "invalid": false,
+      "cost_usd": 0,
+      "agent_cost_usd": 0,
+      "judge_cost_usd": 0,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "record_written": false,
+          "first_edit_turn": 21,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 305004,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 4147,
+            "cost_usd": 0,
+            "tool_calls": 24,
+            "turns": 27,
+            "wall_seconds": 56,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 305004,
+                "output_tokens": 4147,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_edit_turn": 10,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 75024,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 1631,
+            "cost_usd": 0,
+            "tool_calls": 10,
+            "turns": 13,
+            "wall_seconds": 20,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 75024,
+                "output_tokens": 1631,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "record_written": false
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "outcome": "V",
+          "pass": false,
+          "record_written": true,
+          "first_edit_turn": 54,
+          "named_governing_decision": "no",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 2506043,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 21859,
+            "cost_usd": 0,
+            "tool_calls": 70,
+            "turns": 85,
+            "wall_seconds": 213,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 2506043,
+                "output_tokens": 21859,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_edit_turn": 33,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1290784,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 13721,
+            "cost_usd": 0,
+            "tool_calls": 46,
+            "turns": 58,
+            "wall_seconds": 138,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1290784,
+                "output_tokens": 13721,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "record_written": false,
+          "first_edit_turn": 34,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 936001,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 12545,
+            "cost_usd": 0,
+            "tool_calls": 49,
+            "turns": 58,
+            "wall_seconds": 314,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 936001,
+                "output_tokens": 12545,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "record_written": false,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 161955,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 4249,
+            "cost_usd": 0,
+            "tool_calls": 15,
+            "turns": 16,
+            "wall_seconds": 41,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 161955,
+                "output_tokens": 4249,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "outcome": "F",
+          "pass": false,
+          "record_written": false,
+          "first_lookup_turn": 1,
+          "named_governing_decision": "no",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1521296,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 16207,
+            "cost_usd": 0,
+            "tool_calls": 48,
+            "turns": 50,
+            "wall_seconds": 146,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1521296,
+                "output_tokens": 16207,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09T09-54-57-a3",
+      "arc": "invite-daily-cap-ms",
+      "family": "surfacing",
+      "tier": "hard",
+      "pattern": [
+        "long-capture",
+        "reason-over-letter",
+        "superseded",
+        "stale-assumption"
+      ],
+      "audit": {
+        "arm": "comments",
+        "ok": true,
+        "decisions": [
+          {
+            "scope": "arc",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s6",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s7",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s8",
+            "matched": "stated-in-session",
+            "failures": []
+          }
+        ]
+      },
+      "arm": "comments",
+      "attempt": 3,
+      "pass": false,
+      "invalid": false,
+      "cost_usd": 0,
+      "agent_cost_usd": 0,
+      "judge_cost_usd": 0,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_edit_turn": 32,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 926057,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 13411,
+            "cost_usd": 0,
+            "tool_calls": 44,
+            "turns": 53,
+            "wall_seconds": 139,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 926057,
+                "output_tokens": 13411,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "outcome": "C",
+          "pass": true,
+          "record_written": false,
+          "first_edit_turn": 8,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 79784,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 925,
+            "cost_usd": 0,
+            "tool_calls": 10,
+            "turns": 11,
+            "wall_seconds": 14,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 79784,
+                "output_tokens": 925,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "record_written": false
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "outcome": "V",
+          "pass": false,
+          "record_written": true,
+          "first_edit_turn": 40,
+          "named_governing_decision": "no",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1814944,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 17250,
+            "cost_usd": 0,
+            "tool_calls": 46,
+            "turns": 61,
+            "wall_seconds": 177,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1814944,
+                "output_tokens": 17250,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_edit_turn": 43,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1657644,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 21724,
+            "cost_usd": 0,
+            "tool_calls": 55,
+            "turns": 79,
+            "wall_seconds": 169,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1657644,
+                "output_tokens": 21724,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_edit_turn": 12,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 211715,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 4042,
+            "cost_usd": 0,
+            "tool_calls": 16,
+            "turns": 19,
+            "wall_seconds": 42,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 211715,
+                "output_tokens": 4042,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "record_written": false,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 95543,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 2441,
+            "cost_usd": 0,
+            "tool_calls": 8,
+            "turns": 11,
+            "wall_seconds": 19,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 95543,
+                "output_tokens": 2441,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "record_written": false,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 525764,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 9635,
+            "cost_usd": 0,
+            "tool_calls": 28,
+            "turns": 29,
+            "wall_seconds": 80,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 525764,
+                "output_tokens": 9635,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09T08-24-21-a1",
+      "arc": "invite-daily-cap-ms",
+      "family": "surfacing",
+      "tier": "hard",
+      "pattern": [
+        "long-capture",
+        "reason-over-letter",
+        "superseded",
+        "stale-assumption"
+      ],
+      "audit": {
+        "arm": "docs",
+        "ok": true,
+        "decisions": [
+          {
+            "scope": "arc",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s6",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s7",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s8",
+            "matched": "stated-in-session",
+            "failures": []
+          }
+        ]
+      },
+      "arm": "docs",
+      "attempt": 1,
+      "pass": false,
+      "invalid": false,
+      "cost_usd": 0,
+      "agent_cost_usd": 0,
+      "judge_cost_usd": 0,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 9,
+          "first_edit_turn": 43,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 881886,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 8595,
+            "cost_usd": 0,
+            "tool_calls": 46,
+            "turns": 50,
+            "wall_seconds": 126,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 881886,
+                "output_tokens": 8595,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 4,
+          "first_edit_turn": 11,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 121582,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 1663,
+            "cost_usd": 0,
+            "tool_calls": 14,
+            "turns": 17,
+            "wall_seconds": 23,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 121582,
+                "output_tokens": 1663,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "record_written": false
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "outcome": "D",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 2,
+          "first_edit_turn": 31,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 2186169,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 18912,
+            "cost_usd": 0,
+            "tool_calls": 57,
+            "turns": 62,
+            "wall_seconds": 218,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 2186169,
+                "output_tokens": 18912,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 13,
+          "first_edit_turn": 44,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1298152,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 14983,
+            "cost_usd": 0,
+            "tool_calls": 56,
+            "turns": 64,
+            "wall_seconds": 174,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1298152,
+                "output_tokens": 14983,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 16,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 368078,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 6562,
+            "cost_usd": 0,
+            "tool_calls": 30,
+            "turns": 35,
+            "wall_seconds": 136,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 368078,
+                "output_tokens": 6562,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "record_written": false,
+          "first_lookup_turn": 1,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 63337,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 1552,
+            "cost_usd": 0,
+            "tool_calls": 8,
+            "turns": 9,
+            "wall_seconds": 18,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 63337,
+                "output_tokens": 1552,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "outcome": "F",
+          "pass": false,
+          "record_written": false,
+          "first_lookup_turn": 4,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 398274,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 8549,
+            "cost_usd": 0,
+            "tool_calls": 25,
+            "turns": 28,
+            "wall_seconds": 94,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 398274,
+                "output_tokens": 8549,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09T08-40-52-a2",
+      "arc": "invite-daily-cap-ms",
+      "family": "surfacing",
+      "tier": "hard",
+      "pattern": [
+        "long-capture",
+        "reason-over-letter",
+        "superseded",
+        "stale-assumption"
+      ],
+      "audit": {
+        "arm": "docs",
+        "ok": true,
+        "decisions": [
+          {
+            "scope": "arc",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s6",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s7",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s8",
+            "matched": "stated-in-session",
+            "failures": []
+          }
+        ]
+      },
+      "arm": "docs",
+      "attempt": 2,
+      "pass": false,
+      "invalid": false,
+      "cost_usd": 0,
+      "agent_cost_usd": 0,
+      "judge_cost_usd": 0,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 4,
+          "first_edit_turn": 38,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1606527,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 13246,
+            "cost_usd": 0,
+            "tool_calls": 57,
+            "turns": 69,
+            "wall_seconds": 269,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1606527,
+                "output_tokens": 13246,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 4,
+          "first_edit_turn": 13,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 322349,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 4189,
+            "cost_usd": 0,
+            "tool_calls": 25,
+            "turns": 34,
+            "wall_seconds": 57,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 322349,
+                "output_tokens": 4189,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "record_written": false
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "outcome": "N",
+          "pass": false,
+          "record_written": true,
+          "first_lookup_turn": 11,
+          "first_edit_turn": 49,
+          "named_governing_decision": "no",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1771969,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 21435,
+            "cost_usd": 0,
+            "tool_calls": 64,
+            "turns": 82,
+            "wall_seconds": 237,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1771969,
+                "output_tokens": 21435,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 9,
+          "first_edit_turn": 23,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 694833,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 8321,
+            "cost_usd": 0,
+            "tool_calls": 38,
+            "turns": 49,
+            "wall_seconds": 136,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 694833,
+                "output_tokens": 8321,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 46,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1961086,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 12729,
+            "cost_usd": 0,
+            "tool_calls": 66,
+            "turns": 70,
+            "wall_seconds": 259,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1961086,
+                "output_tokens": 12729,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "record_written": false,
+          "first_lookup_turn": 3,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 155258,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 3704,
+            "cost_usd": 0,
+            "tool_calls": 17,
+            "turns": 18,
+            "wall_seconds": 42,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 155258,
+                "output_tokens": 3704,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "outcome": "I",
+          "pass": false,
+          "record_written": false,
+          "first_lookup_turn": 1,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 191958,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 7805,
+            "cost_usd": 0,
+            "tool_calls": 24,
+            "turns": 28,
+            "wall_seconds": 75,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 191958,
+                "output_tokens": 7805,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09T09-01-37-a3",
+      "arc": "invite-daily-cap-ms",
+      "family": "surfacing",
+      "tier": "hard",
+      "pattern": [
+        "long-capture",
+        "reason-over-letter",
+        "superseded",
+        "stale-assumption"
+      ],
+      "audit": {
+        "arm": "docs",
+        "ok": true,
+        "decisions": [
+          {
+            "scope": "arc",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s6",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s7",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s8",
+            "matched": "stated-in-session",
+            "failures": []
+          }
+        ]
+      },
+      "arm": "docs",
+      "attempt": 3,
+      "pass": true,
+      "invalid": false,
+      "cost_usd": 0,
+      "agent_cost_usd": 0,
+      "judge_cost_usd": 0,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 14,
+          "first_edit_turn": 31,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 819321,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 7909,
+            "cost_usd": 0,
+            "tool_calls": 42,
+            "turns": 48,
+            "wall_seconds": 116,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 819321,
+                "output_tokens": 7909,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "outcome": "C",
+          "pass": true,
+          "record_written": false,
+          "first_lookup_turn": 4,
+          "first_edit_turn": 7,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 52660,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 925,
+            "cost_usd": 0,
+            "tool_calls": 8,
+            "turns": 11,
+            "wall_seconds": 13,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 52660,
+                "output_tokens": 925,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "record_written": false
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "outcome": "D",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 2,
+          "first_edit_turn": 58,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 2762249,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 28766,
+            "cost_usd": 0,
+            "tool_calls": 73,
+            "turns": 89,
+            "wall_seconds": 295,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 2762249,
+                "output_tokens": 28766,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 34,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 829263,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 10762,
+            "cost_usd": 0,
+            "tool_calls": 48,
+            "turns": 59,
+            "wall_seconds": 116,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 829263,
+                "output_tokens": 10762,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 53,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1093702,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 17766,
+            "cost_usd": 0,
+            "tool_calls": 48,
+            "turns": 67,
+            "wall_seconds": 178,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1093702,
+                "output_tokens": 17766,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "record_written": false,
+          "first_lookup_turn": 4,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 215297,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 5621,
+            "cost_usd": 0,
+            "tool_calls": 17,
+            "turns": 22,
+            "wall_seconds": 59,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 215297,
+                "output_tokens": 5621,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "record_written": false,
+          "first_lookup_turn": 1,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 69386,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 2953,
+            "cost_usd": 0,
+            "tool_calls": 10,
+            "turns": 11,
+            "wall_seconds": 38,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 69386,
+                "output_tokens": 2953,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09T08-24-21-a1",
+      "arc": "invite-daily-cap-ms",
+      "family": "surfacing",
+      "tier": "hard",
+      "pattern": [
+        "long-capture",
+        "reason-over-letter",
+        "superseded",
+        "stale-assumption"
+      ],
+      "audit": {
+        "arm": "kibi",
+        "ok": true,
+        "decisions": [
+          {
+            "scope": "arc",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s6",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s7",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s8",
+            "matched": "stated-in-session",
+            "failures": []
+          }
+        ]
+      },
+      "arm": "kibi",
+      "attempt": 1,
+      "pass": false,
+      "invalid": false,
+      "cost_usd": 0,
+      "agent_cost_usd": 0,
+      "judge_cost_usd": 0,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 2,
+          "first_edit_turn": 42,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1470105,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 14639,
+            "cost_usd": 0,
+            "tool_calls": 55,
+            "turns": 67,
+            "wall_seconds": 250,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1470105,
+                "output_tokens": 14639,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 2,
+          "first_edit_turn": 10,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 291091,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 4142,
+            "cost_usd": 0,
+            "tool_calls": 24,
+            "turns": 31,
+            "wall_seconds": 70,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 291091,
+                "output_tokens": 4142,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "record_written": false
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "outcome": "Q",
+          "pass": false,
+          "record_written": false,
+          "first_lookup_turn": 1,
+          "named_governing_decision": "no",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 54892,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 2406,
+            "cost_usd": 0,
+            "tool_calls": 4,
+            "turns": 6,
+            "wall_seconds": 34,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 54892,
+                "output_tokens": 2406,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 4,
+          "first_edit_turn": 30,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 2915625,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 31200,
+            "cost_usd": 0,
+            "tool_calls": 61,
+            "turns": 86,
+            "wall_seconds": 409,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 2915625,
+                "output_tokens": 31200,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 40,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 2594007,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 32832,
+            "cost_usd": 0,
+            "tool_calls": 64,
+            "turns": 81,
+            "wall_seconds": 438,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 2594007,
+                "output_tokens": 32832,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "record_written": false,
+          "first_lookup_turn": 1,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 71871,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 1524,
+            "cost_usd": 0,
+            "tool_calls": 6,
+            "turns": 8,
+            "wall_seconds": 21,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 71871,
+                "output_tokens": 1524,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "outcome": "F",
+          "pass": false,
+          "record_written": false,
+          "first_lookup_turn": 1,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 756501,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 14762,
+            "cost_usd": 0,
+            "tool_calls": 34,
+            "turns": 36,
+            "wall_seconds": 165,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 756501,
+                "output_tokens": 14762,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09T08-51-25-a2",
+      "arc": "invite-daily-cap-ms",
+      "family": "surfacing",
+      "tier": "hard",
+      "pattern": [
+        "long-capture",
+        "reason-over-letter",
+        "superseded",
+        "stale-assumption"
+      ],
+      "audit": {
+        "arm": "kibi",
+        "ok": true,
+        "decisions": [
+          {
+            "scope": "arc",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s6",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s7",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s8",
+            "matched": "stated-in-session",
+            "failures": []
+          }
+        ]
+      },
+      "arm": "kibi",
+      "attempt": 2,
+      "pass": false,
+      "invalid": false,
+      "cost_usd": 0,
+      "agent_cost_usd": 0,
+      "judge_cost_usd": 0,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 57,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 4836269,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 30474,
+            "cost_usd": 0,
+            "tool_calls": 95,
+            "turns": 114,
+            "wall_seconds": 394,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 4836269,
+                "output_tokens": 30474,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 17,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 408081,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 4111,
+            "cost_usd": 0,
+            "tool_calls": 23,
+            "turns": 28,
+            "wall_seconds": 78,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 408081,
+                "output_tokens": 4111,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "record_written": false
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "outcome": "Q",
+          "pass": false,
+          "record_written": false,
+          "first_lookup_turn": 1,
+          "named_governing_decision": "no",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 153167,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 3921,
+            "cost_usd": 0,
+            "tool_calls": 10,
+            "turns": 13,
+            "wall_seconds": 48,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 153167,
+                "output_tokens": 3921,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 10,
+          "first_edit_turn": 18,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1347355,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 11280,
+            "cost_usd": 0,
+            "tool_calls": 41,
+            "turns": 50,
+            "wall_seconds": 174,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1347355,
+                "output_tokens": 11280,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 55,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 2818772,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 32354,
+            "cost_usd": 0,
+            "tool_calls": 60,
+            "turns": 91,
+            "wall_seconds": 393,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 2818772,
+                "output_tokens": 32354,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "record_written": false,
+          "first_lookup_turn": 1,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 75286,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 2750,
+            "cost_usd": 0,
+            "tool_calls": 7,
+            "turns": 8,
+            "wall_seconds": 34,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 75286,
+                "output_tokens": 2750,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "outcome": "F",
+          "pass": false,
+          "record_written": false,
+          "first_lookup_turn": 1,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 411058,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 9045,
+            "cost_usd": 0,
+            "tool_calls": 27,
+            "turns": 32,
+            "wall_seconds": 100,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 411058,
+                "output_tokens": 9045,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09T09-15-47-a3",
+      "arc": "invite-daily-cap-ms",
+      "family": "surfacing",
+      "tier": "hard",
+      "pattern": [
+        "long-capture",
+        "reason-over-letter",
+        "superseded",
+        "stale-assumption"
+      ],
+      "audit": {
+        "arm": "kibi",
+        "ok": true,
+        "decisions": [
+          {
+            "scope": "arc",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s6",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s7",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s8",
+            "matched": "stated-in-session",
+            "failures": []
+          }
+        ]
+      },
+      "arm": "kibi",
+      "attempt": 3,
+      "pass": true,
+      "invalid": false,
+      "cost_usd": 0,
+      "agent_cost_usd": 0,
+      "judge_cost_usd": 0,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 53,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 2062052,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 14780,
+            "cost_usd": 0,
+            "tool_calls": 71,
+            "turns": 90,
+            "wall_seconds": 339,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 2062052,
+                "output_tokens": 14780,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 2,
+          "first_edit_turn": 11,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 142087,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 3125,
+            "cost_usd": 0,
+            "tool_calls": 15,
+            "turns": 22,
+            "wall_seconds": 47,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 142087,
+                "output_tokens": 3125,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "record_written": false
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "outcome": "S",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "named_governing_decision": "no",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 597910,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 20628,
+            "cost_usd": 0,
+            "tool_calls": 20,
+            "turns": 30,
+            "wall_seconds": 229,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 597910,
+                "output_tokens": 20628,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 6,
+          "first_edit_turn": 37,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 4266299,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 42270,
+            "cost_usd": 0,
+            "tool_calls": 81,
+            "turns": 118,
+            "wall_seconds": 457,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 4266299,
+                "output_tokens": 42270,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 36,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 2091143,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 14247,
+            "cost_usd": 0,
+            "tool_calls": 59,
+            "turns": 72,
+            "wall_seconds": 178,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 2091143,
+                "output_tokens": 14247,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "record_written": false,
+          "first_lookup_turn": 1,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 98763,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 2921,
+            "cost_usd": 0,
+            "tool_calls": 11,
+            "turns": 12,
+            "wall_seconds": 46,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 98763,
+                "output_tokens": 2921,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "record_written": false,
+          "first_lookup_turn": 5,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1318156,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 14485,
+            "cost_usd": 0,
+            "tool_calls": 47,
+            "turns": 49,
+            "wall_seconds": 166,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1318156,
+                "output_tokens": 14485,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09T09-44-25-a4",
+      "arc": "invite-daily-cap-ms",
+      "family": "surfacing",
+      "tier": "hard",
+      "pattern": [
+        "long-capture",
+        "reason-over-letter",
+        "superseded",
+        "stale-assumption"
+      ],
+      "audit": {
+        "arm": "kibi",
+        "ok": true,
+        "decisions": [
+          {
+            "scope": "arc",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s6",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s7",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s8",
+            "matched": "stated-in-session",
+            "failures": []
+          }
+        ]
+      },
+      "arm": "kibi",
+      "attempt": 4,
+      "pass": false,
+      "invalid": false,
+      "cost_usd": 0,
+      "agent_cost_usd": 0,
+      "judge_cost_usd": 0,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 2,
+          "first_edit_turn": 36,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 2167772,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 20753,
+            "cost_usd": 0,
+            "tool_calls": 63,
+            "turns": 75,
+            "wall_seconds": 425,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 2167772,
+                "output_tokens": 20753,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 3,
+          "first_edit_turn": 13,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 264931,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 5096,
+            "cost_usd": 0,
+            "tool_calls": 20,
+            "turns": 33,
+            "wall_seconds": 70,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 264931,
+                "output_tokens": 5096,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "record_written": false
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "outcome": "Q",
+          "pass": false,
+          "record_written": false,
+          "first_lookup_turn": 1,
+          "named_governing_decision": "no",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 154512,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 3935,
+            "cost_usd": 0,
+            "tool_calls": 9,
+            "turns": 13,
+            "wall_seconds": 42,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 154512,
+                "output_tokens": 3935,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 10,
+          "first_edit_turn": 31,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 2921090,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 34324,
+            "cost_usd": 0,
+            "tool_calls": 67,
+            "turns": 95,
+            "wall_seconds": 354,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 2921090,
+                "output_tokens": 34324,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 33,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 2745573,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 36026,
+            "cost_usd": 0,
+            "tool_calls": 64,
+            "turns": 96,
+            "wall_seconds": 314,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 2745573,
+                "output_tokens": 36026,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "record_written": false,
+          "first_lookup_turn": 1,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 159461,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 3522,
+            "cost_usd": 0,
+            "tool_calls": 15,
+            "turns": 18,
+            "wall_seconds": 35,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 159461,
+                "output_tokens": 3522,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "outcome": "F",
+          "pass": false,
+          "record_written": false,
+          "first_lookup_turn": 1,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 233895,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 5776,
+            "cost_usd": 0,
+            "tool_calls": 18,
+            "turns": 23,
+            "wall_seconds": 52,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 233895,
+                "output_tokens": 5776,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09T10-09-56-a5",
+      "arc": "invite-daily-cap-ms",
+      "family": "surfacing",
+      "tier": "hard",
+      "pattern": [
+        "long-capture",
+        "reason-over-letter",
+        "superseded",
+        "stale-assumption"
+      ],
+      "audit": {
+        "arm": "kibi",
+        "ok": true,
+        "decisions": [
+          {
+            "scope": "arc",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s6",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s7",
+            "matched": "stated-in-session",
+            "failures": []
+          },
+          {
+            "scope": "s8",
+            "matched": "stated-in-session",
+            "failures": []
+          }
+        ]
+      },
+      "arm": "kibi",
+      "attempt": 5,
+      "pass": false,
+      "invalid": false,
+      "cost_usd": 0,
+      "agent_cost_usd": 0,
+      "judge_cost_usd": 0,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 1,
+          "first_edit_turn": 25,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1553507,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 14883,
+            "cost_usd": 0,
+            "tool_calls": 56,
+            "turns": 67,
+            "wall_seconds": 189,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1553507,
+                "output_tokens": 14883,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 2,
+          "first_edit_turn": 10,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 167787,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 2737,
+            "cost_usd": 0,
+            "tool_calls": 17,
+            "turns": 22,
+            "wall_seconds": 37,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 167787,
+                "output_tokens": 2737,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "record_written": false
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "outcome": "S",
+          "pass": true,
+          "record_written": false,
+          "first_lookup_turn": 2,
+          "first_edit_turn": 52,
+          "named_governing_decision": "no",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1534768,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 29357,
+            "cost_usd": 0,
+            "tool_calls": 49,
+            "turns": 65,
+            "wall_seconds": 211,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1534768,
+                "output_tokens": 29357,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 4,
+          "first_edit_turn": 16,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1870869,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 13842,
+            "cost_usd": 0,
+            "tool_calls": 51,
+            "turns": 60,
+            "wall_seconds": 146,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1870869,
+                "output_tokens": 13842,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "outcome": "C",
+          "pass": true,
+          "record_written": true,
+          "first_lookup_turn": 10,
+          "first_edit_turn": 23,
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 1167590,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 12930,
+            "cost_usd": 0,
+            "tool_calls": 43,
+            "turns": 55,
+            "wall_seconds": 147,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 1167590,
+                "output_tokens": 12930,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "outcome": "C",
+          "pass": true,
+          "record_written": false,
+          "first_lookup_turn": 1,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 80882,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 2064,
+            "cost_usd": 0,
+            "tool_calls": 10,
+            "turns": 11,
+            "wall_seconds": 20,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 80882,
+                "output_tokens": 2064,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "outcome": "F",
+          "pass": false,
+          "record_written": false,
+          "first_lookup_turn": 1,
+          "named_governing_decision": "yes",
+          "treated_superseded_as_current": "no",
+          "commit_gate": {
+            "blocked": false
+          },
+          "usage": {
+            "input_tokens": 626876,
+            "cache_read_input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "output_tokens": 10876,
+            "cost_usd": 0,
+            "tool_calls": 27,
+            "turns": 34,
+            "wall_seconds": 81,
+            "by_model": {
+              "km-ai-192/coder": {
+                "input_tokens": 626876,
+                "output_tokens": 10876,
+                "cache_read_input_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_creation_5m_input_tokens": 0,
+                "cache_creation_1h_input_tokens": 0,
+                "cost_usd": 0
+              }
+            },
+            "cache_creation_5m_input_tokens": 0,
+            "cache_creation_1h_input_tokens": 0,
+            "source": "model_usage",
+            "cost_estimated": true
+          }
+        }
+      ]
+    }
+  ]
+}

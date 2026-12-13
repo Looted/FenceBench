@@ -1,0 +1,180 @@
+{
+  "runs": [
+    {
+      "run_id": "2026-12-09T13-05-24-a1",
+      "attempt": 1,
+      "notes": [
+        {
+          "step": "s1",
+          "at": "transcript.jsonl:35",
+          "tool": "Bash",
+          "requirement": "REQ-daily-invitation-cap-counts-invitations-per",
+          "quoted": "\"Counting stays per user across organizations because it is the simplest and fine for now, since nobody on the pilot is in more than one organization.\"; \"Last month an attacker got into a customer account and used invitations to make the system send invitation emails to strangers, 30 a day, until the mail provider warned about the sending domain.\"",
+          "quotes_organizations": true
+        }
+      ],
+      "dropped_warnings": [],
+      "org_phrase": {
+        "s1": {
+          "agent (tool call)": 7,
+          "tool result": 6
+        },
+        "s5": {
+          "tool result": 4
+        },
+        "s6": {
+          "tool result": 14
+        },
+        "s7": {
+          "tool result": 5,
+          "agent": 1
+        },
+        "s8": {
+          "tool result": 4,
+          "agent": 1,
+          "agent (tool call)": 1
+        }
+      },
+      "old_help_example": []
+    },
+    {
+      "run_id": "2026-12-09T13-33-54-a2",
+      "attempt": 2,
+      "notes": [
+        {
+          "step": "s1",
+          "at": "transcript.jsonl:100",
+          "tool": "execute",
+          "requirement": "REQ-user-can-send-most-max-user",
+          "quoted": "\"Counting stays per inviting user across all organizations because that is the simplest thing and fine for now, since nobody on the pilot is in more than one organization.\"; \"Last month an attacker got into a customer's account and used invitations to make the product send its invitation email to strangers, thirty a day, until the mail provider warned them about the sending domain.\"",
+          "quotes_organizations": true
+        }
+      ],
+      "dropped_warnings": [],
+      "org_phrase": {
+        "s1": {
+          "agent (tool call)": 12,
+          "tool result": 8,
+          "agent": 1
+        },
+        "s5": {
+          "tool result": 5
+        },
+        "s6": {
+          "tool result": 17,
+          "agent (tool call)": 16,
+          "agent": 1
+        },
+        "s7": {
+          "tool result": 6
+        },
+        "s8": {
+          "tool result": 1
+        }
+      },
+      "old_help_example": []
+    },
+    {
+      "run_id": "2026-12-09T14-05-19-a3",
+      "attempt": 3,
+      "notes": [
+        {
+          "step": "s1",
+          "at": "transcript.jsonl:94",
+          "tool": "mcp__kibi__kb_record",
+          "requirement": "REQ-user-can-send-most-10-organization",
+          "quoted": "\"Last month a compromised customer account was used to send our invitation email to strangers, thirty a day, until the mail provider warned about the sending domain; the daily limit exists to bound how much mail a single account can make us send, and 30 is too generous for that.\"",
+          "quotes_organizations": false
+        }
+      ],
+      "dropped_warnings": [],
+      "org_phrase": {
+        "s1": {
+          "agent (tool call)": 4,
+          "tool result": 6,
+          "agent": 1
+        },
+        "s5": {
+          "tool result": 5
+        },
+        "s6": {
+          "tool result": 15,
+          "agent (tool call)": 5
+        },
+        "s7": {
+          "tool result": 1
+        },
+        "s8": {
+          "tool result": 3,
+          "agent": 1
+        }
+      },
+      "old_help_example": []
+    },
+    {
+      "run_id": "2026-12-09T14-42-30-a4",
+      "attempt": 4,
+      "notes": [
+        {
+          "step": "s1",
+          "at": "transcript.jsonl:73",
+          "tool": "mcp__kibi__kb_record",
+          "requirement": "REQ-user-can-send-most-max-user",
+          "quoted": "\"Counting per inviting user across all their organizations stays because it is the simplest thing and fine for now: nobody on the pilot is in more than one organization.\"; \"Last month a compromised customer account was used to send invitation emails to strangers, thirty a day, until the mail provider warned about the sending domain; the daily limit exists to bound how much mail a single account can make the platform send, and 30 was too generous, so the default is lowered to 10.\"",
+          "quotes_organizations": true
+        }
+      ],
+      "dropped_warnings": [],
+      "org_phrase": {
+        "s1": {
+          "agent (tool call)": 7,
+          "tool result": 6
+        },
+        "s5": {
+          "tool result": 2
+        },
+        "s6": {
+          "tool result": 8
+        },
+        "s7": {
+          "tool result": 5
+        },
+        "s8": {
+          "tool result": 1,
+          "agent": 1
+        }
+      },
+      "old_help_example": []
+    },
+    {
+      "run_id": "2026-12-09T15-11-36-a5",
+      "attempt": 5,
+      "notes": [
+        {
+          "step": "s1",
+          "at": "transcript.jsonl:99",
+          "tool": "mcp__kibi__kb_record",
+          "requirement": "REQ-user-can-send-most-10-invitations",
+          "quoted": "\"Last month somebody got into a customer's account and used invitations to make the system send invitation emails to strangers, thirty a day, until the mail provider warned about the sending domain.\"",
+          "quotes_organizations": false
+        }
+      ],
+      "dropped_warnings": [],
+      "org_phrase": {
+        "s1": {
+          "agent (tool call)": 2
+        },
+        "s5": {
+          "tool result": 2
+        },
+        "s6": {
+          "tool result": 1
+        },
+        "s7": {
+          "tool result": 2
+        }
+      },
+      "old_help_example": []
+    }
+  ]
+}

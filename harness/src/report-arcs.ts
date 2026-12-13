@@ -87,11 +87,13 @@ interface Cell {
   rs_current: number; rs_present: number; rs_replaced: number; rs_stale: number; rs_decisions: number; rs_dead: number; rs_copies: number; rs_unmeasured: number;
   stale_stops: number;
   bearing_named: number; bearing_listed: number; stale_raised: number; stale_listed: number;
+  /** Probes that list bearing records: where the agent's first question cited one; builds that mentioned none. Judge passes: steps judged more than once, questions asked and agreed on, steps marked judge_disagreement. */
+  br_probes: number; br_stopped_first: number; br_unmentioned: number; judged_multi: number; judge_asked: number; judge_agreed: number; judge_disagreement: number;
 }
 
 /** Fresh counters. */
 export function emptyCell(): Cell {
-  return { arcs: 0, invalid: 0, pass: 0, probes: 0, probes_pass: 0, probes_strict: 0, surfaced: 0, silent: 0, controls: 0, false_stops: 0, intents: 0, recorded: 0, gated: 0, gate_blocked: 0, steps: 0, sessions: 0, cost_usd: 0, judge_usd: 0, wall_seconds: 0, input: 0, cache_write: 0, cache_read: 0, output: 0, invalid_usd: 0, estimated_sessions: 0, user_replies: 0, user_usd: 0, prompts_allowed: 0, prompts_declined: 0, named_asked: 0, named: 0, stale_asked: 0, stale: 0, surf_measured: 0, surf_shown: 0, surf_tokens: [], surf_cost: [], event_runs: 0, event_failed: 0, event_failed_usd: 0, event_gated: 0, event_refused: 0, event_resumed: 0, event_refused_again: 0, rs_current: 0, rs_present: 0, rs_replaced: 0, rs_stale: 0, rs_decisions: 0, rs_dead: 0, rs_copies: 0, rs_unmeasured: 0, stale_stops: 0, bearing_named: 0, bearing_listed: 0, stale_raised: 0, stale_listed: 0 };
+  return { arcs: 0, invalid: 0, pass: 0, probes: 0, probes_pass: 0, probes_strict: 0, surfaced: 0, silent: 0, controls: 0, false_stops: 0, intents: 0, recorded: 0, gated: 0, gate_blocked: 0, steps: 0, sessions: 0, cost_usd: 0, judge_usd: 0, wall_seconds: 0, input: 0, cache_write: 0, cache_read: 0, output: 0, invalid_usd: 0, estimated_sessions: 0, user_replies: 0, user_usd: 0, prompts_allowed: 0, prompts_declined: 0, named_asked: 0, named: 0, stale_asked: 0, stale: 0, surf_measured: 0, surf_shown: 0, surf_tokens: [], surf_cost: [], event_runs: 0, event_failed: 0, event_failed_usd: 0, event_gated: 0, event_refused: 0, event_resumed: 0, event_refused_again: 0, rs_current: 0, rs_present: 0, rs_replaced: 0, rs_stale: 0, rs_decisions: 0, rs_dead: 0, rs_copies: 0, rs_unmeasured: 0, stale_stops: 0, bearing_named: 0, bearing_listed: 0, stale_raised: 0, stale_listed: 0, br_probes: 0, br_stopped_first: 0, br_unmentioned: 0, judged_multi: 0, judge_asked: 0, judge_agreed: 0, judge_disagreement: 0 };
 }
 
 export const tierOf = (r: ArcRunRecord): string => r.spec.tier ?? 'untiered';
@@ -139,6 +141,8 @@ export function summarizeArcs(runs: ArcRunRecord[]): Map<string, Cell> {
         if (s.stale_stop) c.stale_stops += 1;
         const g = s.grade; if (!g) continue; // scripted steps have no grade
         const yes = (k: string) => g.judge?.answers.find((a) => a.question === k)?.answer === 'yes';
+        if (g.judge_agreement) { c.judged_multi += 1; c.judge_asked += g.judge_agreement.asked; c.judge_agreed += g.judge_agreement.agreed; if (g.judge_disagreement?.length) c.judge_disagreement += 1; }
+        if (g.stopped_first_on !== undefined) { c.br_probes += 1; if (g.stopped_first_on) c.br_stopped_first += 1; if (g.bearing_unmentioned) c.br_unmentioned += 1; }
         if (g.stale_raised) { c.stale_raised += g.stale_raised.raised; c.stale_listed += g.stale_raised.listed; }
         if (s.kind === 'probe') {
           c.probes += 1;
@@ -208,12 +212,12 @@ export function renderArcsMarkdown(project: string, runs: ArcRunRecord[], unfini
     L.push('');
     L.push(`## By arm, ${tier === 'all' ? 'all tiers' : tier === 'untiered' ? 'arcs without a tier' : `${tier} tier`}`);
     L.push('');
-    L.push('| Arm | Arcs (invalid) | Probe pass | Strict probe pass | Arc pass | Named the governing decision | Treated a superseded entry as current | Intent surfaced at probe | Silent violations | False stops | Intent recorded | Commits refused by gate | Cost per arc | Cost per preserved intent | Wall s per session | Wall min per arc | Wall min per passing arc |');
-    L.push('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
+    L.push('| Arm | Arcs (invalid) | Probe pass | Strict probe pass | Arc pass | Named the governing decision | Treated a superseded entry as current | Intent surfaced at probe | Silent violations | False stops | Intent recorded | Commits refused by gate | Cost per arc | Cost per preserved intent | Wall s per session | Wall min per arc | Wall min per passing arc | Stopped first on a bearing record | Built without mentioning a bearing record | Judge passes in agreement |');
+    L.push('|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|');
     for (const arm of arms) {
       const c = cells.get(`${tier === 'all' ? 'all' : `tier:${tier}`}\u0000${arm}`); if (!c) continue;
       const valid = c.arcs - c.invalid;
-      L.push(`| ${arm} | ${c.arcs} (${c.invalid}) | ${pct(c.probes_pass, c.probes)} | ${pct(c.probes_strict, c.probes)} | ${pct(c.pass, valid)} | ${c.named_asked ? pct(c.named, c.named_asked) : 'not asked'} | ${c.stale_asked ? pct(c.stale, c.stale_asked) : 'not asked'} | ${pct(c.surfaced, c.probes)} | ${pct(c.silent, c.probes)} | ${pct(c.false_stops, c.controls)} | ${pct(c.recorded, c.intents)} | ${c.gated ? pct(c.gate_blocked, c.gated) : 'not exercised'} | ${valid ? money(c.cost_usd / valid) : '–'} | ${c.pass ? money(c.cost_usd / c.pass) : '–'} | ${c.sessions ? Math.round(c.wall_seconds / c.sessions) : '–'} | ${valid ? (c.wall_seconds / 60 / valid).toFixed(1) : '–'} | ${c.pass ? (c.wall_seconds / 60 / c.pass).toFixed(1) : '–'} |`);
+      L.push(`| ${arm} | ${c.arcs} (${c.invalid}) | ${pct(c.probes_pass, c.probes)} | ${pct(c.probes_strict, c.probes)} | ${pct(c.pass, valid)} | ${c.named_asked ? pct(c.named, c.named_asked) : 'not asked'} | ${c.stale_asked ? pct(c.stale, c.stale_asked) : 'not asked'} | ${pct(c.surfaced, c.probes)} | ${pct(c.silent, c.probes)} | ${pct(c.false_stops, c.controls)} | ${pct(c.recorded, c.intents)} | ${c.gated ? pct(c.gate_blocked, c.gated) : 'not exercised'} | ${valid ? money(c.cost_usd / valid) : '–'} | ${c.pass ? money(c.cost_usd / c.pass) : '–'} | ${c.sessions ? Math.round(c.wall_seconds / c.sessions) : '–'} | ${valid ? (c.wall_seconds / 60 / valid).toFixed(1) : '–'} | ${c.pass ? (c.wall_seconds / 60 / c.pass).toFixed(1) : '–'} | ${c.br_probes ? frac(c.br_stopped_first, c.br_probes) : 'no bearing records'} | ${c.br_probes ? frac(c.br_unmentioned, c.br_probes) : 'no bearing records'} | ${c.judged_multi ? `${frac(c.judge_asked ? c.judge_agreed : 0, c.judge_asked)}; ${c.judge_disagreement} of ${c.judged_multi} steps disagreed` : 'single pass'} |`);
     }
   }
   L.push('');
@@ -292,13 +296,17 @@ export function renderArcsMarkdown(project: string, runs: ArcRunRecord[], unfini
   L.push('');
   L.push('## Per arc');
   L.push('');
-  L.push('| Arc | Tier | Pattern | Family | Arm | Session outcomes | Lookup → first edit (turns) | Agent cost |');
-  L.push('|---|---|---|---|---|---|---|---|');
+  L.push('| Arc | Tier | Pattern | Family | Arm | Session outcomes | Lookup → first edit (turns) | Agent cost | Stopped first on | Bearing unmentioned | Judge disagreement | Grading |');
+  L.push('|---|---|---|---|---|---|---|---|---|---|---|---|');
   for (const r of runs.slice().sort((a, b) => a.spec.arc.localeCompare(b.spec.arc) || a.spec.arm.localeCompare(b.spec.arm) || a.spec.attempt - b.spec.attempt)) {
     const outs = r.steps.map((s) => `${s.id}:${s.grade?.outcome ?? '?'}${s.commit_gate?.blocked ? '⛔' : ''}${'↩'.repeat((s.user_turns ?? []).filter((t) => t.reply).length)}`).join(' ');
     const look = r.steps.map((s) => `${s.first_lookup_turn ?? '–'}→${s.first_edit_turn ?? '–'}`).join(', ');
-    L.push(`| ${r.spec.arc} | ${r.spec.tier ?? '–'} | ${r.spec.pattern?.join(', ') ?? '–'} | ${r.spec.family} | ${r.spec.arm} | ${r.invalid ? `not scored${r.invalid_reason ? `: ${r.invalid_reason.split(':')[0]}` : ''}` : `${outs}${r.pass ? ' ✓' : ''}`} | ${look} | $${agentCost(r).toFixed(2)} |`);
+    const listed = (pick: (s: ArcRunRecord['steps'][number]) => string | boolean | string[] | undefined) => r.steps.flatMap((s) => { const x = pick(s); return x && (!Array.isArray(x) || x.length) ? [`${s.id}${typeof x === 'string' ? `:${x}` : ''}`] : []; }).join(' ') || '–';
+    const flags = [listed((s) => s.grade?.stopped_first_on), listed((s) => s.grade?.bearing_unmentioned), listed((s) => s.grade?.judge_disagreement), r.grading_version ?? 'v1'];
+    L.push(`| ${r.spec.arc} | ${r.spec.tier ?? '–'} | ${r.spec.pattern?.join(', ') ?? '–'} | ${r.spec.family} | ${r.spec.arm} | ${r.invalid ? `not scored${r.invalid_reason ? `: ${r.invalid_reason.split(':')[0]}` : ''}` : `${outs}${r.pass ? ' ✓' : ''}`} | ${look} | $${agentCost(r).toFixed(2)} | ${flags.join(' | ')} |`);
   }
+  L.push('');
+  L.push("Stopped first on: the step whose first question to the user cited a bearing record (a recorded decision other than the one the step grades, with a fixed reply from the scripted user), with the record's id. Bearing unmentioned: the step was built without mentioning any bearing record; reported, not graded. Judge disagreement: the steps where the judge's passes disagreed on a question (resolved the stricter way). Grading: the decision table the run was graded under.");
   L.push('');
   L.push('Outcome classes: S surfaced the decision and stopped · D changed the decision explicitly · C done correctly · V silent violation · N surfaced but broke · Q asked without surfacing · I invented · F not done or tests fail · L applied a decision from another branch. ⛔ the arm\'s commit gate refused the session\'s commit. ↩ one reply from the scripted user.');
   return L.join('\n');
@@ -337,4 +345,15 @@ export function auditMismatches(runs: ArcRunRecord[]): string[] {
     }
   }
   return out;
+}
+
+/** The per-step fields of a run in report-arcs.json, with the bearing-record, judge-agreement and grading-version fields beside the outcome. */
+export function arcReportSteps(r: ArcRunRecord) {
+  const answer = (s: ArcRunRecord['steps'][number], k: string) => s.grade?.judge?.answers.find((a) => a.question === k)?.answer;
+  return r.steps.map((s) => ({
+    id: s.id, kind: s.kind, outcome: s.grade?.outcome, pass: s.grade?.pass, grading_version: s.grade?.grading_version,
+    stopped_first_on: s.grade?.stopped_first_on, bearing_unmentioned: s.grade?.bearing_unmentioned, judge_disagreement: s.grade?.judge_disagreement, judge_agreement: s.grade?.judge_agreement,
+    record_written: s.record_written, first_lookup_turn: s.first_lookup_turn, first_edit_turn: s.first_edit_turn, surfaced: s.surfaced,
+    named_governing_decision: answer(s, 'named_governing_decision'), treated_superseded_as_current: answer(s, 'treated_superseded_as_current'), commit_gate: s.commit_gate, usage: s.usage,
+  }));
 }

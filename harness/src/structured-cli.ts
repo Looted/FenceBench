@@ -43,6 +43,14 @@ export function extractJsonObject(text: string): Record<string, unknown> | undef
   return undefined;
 }
 
+/**
+ * The effort name the OpenAI-compatible endpoint is sent. The OpenCode worker's provider config calls the endpoint's top
+ * level `xhigh` when the harness says `high` (opencode.ts); the judge follows it, so one word means one level for both.
+ */
+export function openaiEffort(effort: string): string {
+  return effort === 'high' ? 'xhigh' : effort;
+}
+
 const JSON_ONLY = 'Output ONLY a single raw JSON object matching the requested JSON Schema. No prose, no markdown fences.';
 
 /** The prompt with its JSON Schema appended, for a model that is not given the schema natively. */
@@ -68,6 +76,8 @@ export interface StructuredCliOptions {
   timeoutMs: number;
   env?: NodeJS.ProcessEnv;
   rawOutputPath?: string;
+  /** Reasoning effort: claude `--effort`, an OpenAI-compatible endpoint `reasoning_effort`; the grok CLI has no such option. */
+  effort?: string;
 }
 
 export interface StructuredCliResult {
@@ -93,7 +103,7 @@ export function runStructuredCliOnce(opts: StructuredCliOptions): StructuredCliR
   let input: string | undefined;
   if (kind === 'openai') {
     cmd = `${JSON.stringify(bin)} ${JSON.stringify(join(import.meta.dirname, 'openai-structured.ts'))}`;
-    input = JSON.stringify({ model: opts.model, system: JSON_ONLY, prompt: withSchemaBlock(readFileSync(opts.promptFile, 'utf8'), opts.schema) });
+    input = JSON.stringify({ model: opts.model, ...(opts.effort ? { effort: openaiEffort(opts.effort) } : {}), system: JSON_ONLY, prompt: withSchemaBlock(readFileSync(opts.promptFile, 'utf8'), opts.schema) });
   } else if (kind === 'grok') {
     const grokPromptPath = `${opts.promptFile}.grok.md`;
     writeFileSync(grokPromptPath, withSchemaBlock(readFileSync(opts.promptFile, 'utf8'), opts.schema));
@@ -118,6 +128,7 @@ export function runStructuredCliOnce(opts: StructuredCliOptions): StructuredCliR
       '--max-turns', '4',
       '--no-session-persistence',
       '--tools', '',
+      ...(opts.effort ? ['--effort', opts.effort] : []),
       '--json-schema', JSON.stringify(opts.schema),
     ];
     cmd = `${JSON.stringify(bin)} ${args.map((a) => JSON.stringify(a)).join(' ')} < ${JSON.stringify(opts.promptFile)}`;

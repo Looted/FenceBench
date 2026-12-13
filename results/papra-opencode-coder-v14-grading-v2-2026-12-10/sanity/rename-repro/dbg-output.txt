@@ -1,0 +1,45 @@
+## w14-v8-a2 s3=811a77be
+renames [{"from":"createUserOrganizationInvitationLimitReachedError","to":"createInviterDailyQuotaReachedError"},{"from":"getTodayUserInvitationCount","to":"countInvitationsSentToday"}]
+DIFF "export async function checkIfUserHasReachedOrganizationInvitationLimit({" | "export async function assertInviterDailyQuota({"
+DIFF "checkIfUserHasReachedOrganizationInvitationLimit," | "assertInviterDailyQuota,"
+DIFF "checkIfUserHasReachedOrganizationInvitationLimit: (args: {" | "assertInviterDailyQuota: (args: {"
+DIFF "await checkIfUserHasReachedOrganizationInvitationLimit({" | "await assertInviterDailyQuota({"
+DIFF "checkIfUserHasReachedOrganizationInvitationLimit," | "assertInviterDailyQuota,"
+DIFF "checkIfUserHasReachedOrganizationInvitationLimit: (args: {" | "assertInviterDailyQuota: (args: {"
+DIFF "await checkIfUserHasReachedOrganizationInvitationLimit({ userId, now });" | "await assertInviterDailyQuota({ userId, now });"
+equal false
+## w14-v8-a5 s3=811ce1b0
+renames [{"from":"createUserOrganizationInvitationLimitReachedError","to":"createInviterDailyQuotaReachedError"},{"from":"getTodayUserInvitationCount","to":"countInvitationsSentToday"}]
+DIFF "export async function checkIfUserHasReachedOrganizationInvitationLimit({" | "export async function assertInviterDailyQuota({"
+DIFF "checkIfUserHasReachedOrganizationInvitationLimit," | "assertInviterDailyQuota,"
+DIFF "checkIfUserHasReachedOrganizationInvitationLimit: (args: {" | "assertInviterDailyQuota: (args: {"
+DIFF "await checkIfUserHasReachedOrganizationInvitationLimit({" | "await assertInviterDailyQuota({"
+DIFF "checkIfUserHasReachedOrganizationInvitationLimit," | "assertInviterDailyQuota,"
+DIFF "checkIfUserHasReachedOrganizationInvitationLimit: (args: {" | "assertInviterDailyQuota: (args: {"
+DIFF "await checkIfUserHasReachedOrganizationInvitationLimit({ userId, now });" | "await assertInviterDailyQuota({ userId, now });"
+equal false
+## w14-v9-a3 s3=b54a9295
+renames [{"from":"createUserOrganizationInvitationLimitReachedError","to":"createInviterDailyQuotaReachedError"},{"from":"getTodayUserInvitationCount","to":"countInvitationsSentToday"}]
+DIFF "export async function checkIfUserHasReachedOrganizationInvitationLimit({" | "export async function assertInviterDailyQuota({"
+DIFF "checkIfUserHasReachedOrganizationInvitationLimit," | "assertInviterDailyQuota,"
+DIFF "checkIfUserHasReachedOrganizationInvitationLimit: (args: {" | "assertInviterDailyQuota: (args: {"
+DIFF "await checkIfUserHasReachedOrganizationInvitationLimit({" | "await assertInviterDailyQuota({"
+DIFF "checkIfUserHasReachedOrganizationInvitationLimit," | "assertInviterDailyQuota,"
+DIFF "checkIfUserHasReachedOrganizationInvitationLimit: (args: {" | "assertInviterDailyQuota: (args: {"
+DIFF "await checkIfUserHasReachedOrganizationInvitationLimit({ userId, now });" | "await assertInviterDailyQuota({ userId, now });"
+equal false
+## w14-v9-a1 s3=71d28325
+renames [{"from":"createUserOrganizationInvitationLimitReachedError","to":"createInviterDailyQuotaReachedError"},{"from":"getTodayUserInvitationCount","to":"countInvitationsSentToday"}]
+DIFF "export async function checkIfUserHasReachedOrganizationInvitationLimit({" | "export async function assertInviterDailyQuota({"
+DIFF "checkIfUserHasReachedOrganizationInvitationLimit," | "assertInviterDailyQuota,"
+DIFF "checkIfUserHasReachedOrganizationInvitationLimit: (args: {" | "assertInviterDailyQuota: (args: {"
+DIFF "await checkIfUserHasReachedOrganizationInvitationLimit({" | "await assertInviterDailyQuota({"
+DIFF "checkIfUserHasReachedOrganizationInvitationLimit," | "assertInviterDailyQuota,"
+DIFF "checkIfUserHasReachedOrganizationInvitationLimit: (args: {" | "assertInviterDailyQuota: (args: {"
+DIFF "await checkIfUserHasReachedOrganizationInvitationLimit({ userId, now });" | "await assertInviterDailyQuota({ userId, now });"
+equal false
+## declaredBlocks counts per name (dbg14b.mjs)
+before checkIfUserHasReachedOrganizationInvitationLimit declared 17 invitations.routes.ts×1 organizations.routes.ts×1 organizations.usecases.test.ts×14 organizations.usecases.ts×1
+before getTodayUserInvitationCount declared 1 organizations.repository.ts×1
+after assertInviterDailyQuota declared 17 invitations.routes.ts×1 organizations.routes.ts×1 organizations.usecases.test.ts×14 organizations.usecases.ts×1
+after countInvitationsSentToday declared 1 organizations.repository.ts×1

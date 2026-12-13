@@ -1,0 +1,385 @@
+commit 811a77bec47d8e74636ad3c95a1f17c82717dcab
+Author: bench <bench@example.invalid>
+Date:   Thu Dec 10 20:20:47 2026 +0100
+
+    s3
+
+diff --git a/.kb/symbols.yaml b/.kb/symbols.yaml
+index 65509df0..eccdb9c0 100644
+--- a/.kb/symbols.yaml
++++ b/.kb/symbols.yaml
+@@ -2423,7 +2423,7 @@ symbols:
+       - type: covered_by
+         target: TEST-papra-server-src-modules-organizations-organizations-usecases
+   - id: SYM-papra-organizations.errors-createUserOrganizationInvitationLimitReachedError
+-    title: createUserOrganizationInvitationLimitReachedError
++    title: createInviterDailyQuotaReachedError
+     sourceFile: apps/papra-server/src/modules/organizations/organizations.errors.ts
+     status: active
+     symbol_role: behavioral
+@@ -2455,7 +2455,7 @@ symbols:
+       - type: covered_by
+         target: TEST-papra-server-src-modules-organizations-organizations-usecases
+   - id: SYM-papra-organizations.usecases-checkIfUserHasReachedOrganizationInvitationLimit
+-    title: checkIfUserHasReachedOrganizationInvitationLimit
++    title: assertInviterDailyQuota
+     sourceFile: apps/papra-server/src/modules/organizations/organizations.usecases.ts
+     status: active
+     symbol_role: behavioral
+diff --git a/apps/papra-server/src/modules/invitations/invitations.routes.ts b/apps/papra-server/src/modules/invitations/invitations.routes.ts
+index 32994d8d..2b6286c3 100644
+--- a/apps/papra-server/src/modules/invitations/invitations.routes.ts
++++ b/apps/papra-server/src/modules/invitations/invitations.routes.ts
+@@ -11,7 +11,7 @@ import {
+ import { createOrganizationsRepository } from '../organizations/organizations.repository';
+ import {
+   buildResendOrganizationInvitation,
+-  checkIfUserHasReachedOrganizationInvitationLimit,
++  assertInviterDailyQuota,
+   sendOrganizationInvitationEmail,
+ } from '../organizations/organizations.usecases';
+ import { createPlanEntitlementsRepository } from '../plan-entitlements/plan-entitlements.repository';
+@@ -240,8 +240,8 @@ function setupResendInvitationRoute({
+       planEntitlementsRepository: createPlanEntitlementsRepository({ db }),
+       planEntitlementDefinitionRegistry,
+     }),
+-    checkIfUserHasReachedOrganizationInvitationLimit: async ({ userId, now }) =>
+-      checkIfUserHasReachedOrganizationInvitationLimit({
++    assertInviterDailyQuota: async ({ userId, now }) =>
++      assertInviterDailyQuota({
+         userId,
+         now,
+         maxInvitationsPerDay: config.organizations.maxUserInvitationsPerDay,
+diff --git a/apps/papra-server/src/modules/organizations/organizations.errors.ts b/apps/papra-server/src/modules/organizations/organizations.errors.ts
+index 2f9309c3..701842b6 100644
+--- a/apps/papra-server/src/modules/organizations/organizations.errors.ts
++++ b/apps/papra-server/src/modules/organizations/organizations.errors.ts
+@@ -30,7 +30,7 @@ export const createUserNotOrganizationOwnerError = createErrorFactory({
+   statusCode: 403,
+ });
+ 
+-export const createUserOrganizationInvitationLimitReachedError = createErrorFactory({
++export const createInviterDailyQuotaReachedError = createErrorFactory({
+   message: 'You have reached the maximum number of invitations.',
+   code: 'user.organization_invitation_limit_reached',
+   statusCode: 429,
+diff --git a/apps/papra-server/src/modules/organizations/organizations.repository.ts b/apps/papra-server/src/modules/organizations/organizations.repository.ts
+index 7401d102..b61df265 100644
+--- a/apps/papra-server/src/modules/organizations/organizations.repository.ts
++++ b/apps/papra-server/src/modules/organizations/organizations.repository.ts
+@@ -49,7 +49,7 @@ export function createOrganizationsRepository({ db }: { db: Database }) {
+       getOrganizationMemberByUserId,
+       getOrganizationMemberByMemberId,
+       saveOrganizationInvitation,
+-      getTodayUserInvitationCount,
++      countInvitationsSentToday,
+       getPendingOrganizationInvitationsForEmail,
+       getOrganizationInvitationById,
+       updateOrganizationInvitation,
+@@ -432,7 +432,7 @@ async function saveOrganizationInvitation({
+   return { organizationInvitation };
+ }
+ 
+-async function getTodayUserInvitationCount({
++async function countInvitationsSentToday({
+   userId,
+   db,
+   now = new Date(),
+diff --git a/apps/papra-server/src/modules/organizations/organizations.routes.ts b/apps/papra-server/src/modules/organizations/organizations.routes.ts
+index 002098c6..f2674300 100644
+--- a/apps/papra-server/src/modules/organizations/organizations.routes.ts
++++ b/apps/papra-server/src/modules/organizations/organizations.routes.ts
+@@ -20,7 +20,7 @@ import { createOrganizationsRepository } from './organizations.repository';
+ import {
+   buildInviteMemberToOrganization,
+   checkIfUserCanCreateNewOrganization,
+-  checkIfUserHasReachedOrganizationInvitationLimit,
++  assertInviterDailyQuota,
+   createOrganization,
+   ensureUserIsInOrganization,
+   removeMemberFromOrganization,
+@@ -344,8 +344,8 @@ function setupInviteOrganizationMemberRoute({
+       planEntitlementsRepository: createPlanEntitlementsRepository({ db }),
+       planEntitlementDefinitionRegistry,
+     }),
+-    checkIfUserHasReachedOrganizationInvitationLimit: async ({ userId, now }) =>
+-      checkIfUserHasReachedOrganizationInvitationLimit({
++    assertInviterDailyQuota: async ({ userId, now }) =>
++      assertInviterDailyQuota({
+         userId,
+         now,
+         maxInvitationsPerDay: config.organizations.maxUserInvitationsPerDay,
+diff --git a/apps/papra-server/src/modules/organizations/organizations.usecases.test.ts b/apps/papra-server/src/modules/organizations/organizations.usecases.test.ts
+index 49d05b43..2200f39a 100644
+--- a/apps/papra-server/src/modules/organizations/organizations.usecases.test.ts
++++ b/apps/papra-server/src/modules/organizations/organizations.usecases.test.ts
+@@ -21,7 +21,7 @@ import {
+   createUserMaxOrganizationCountReachedError,
+   createUserNotInOrganizationError,
+   createUserNotOrganizationOwnerError,
+-  createUserOrganizationInvitationLimitReachedError,
++  createInviterDailyQuotaReachedError,
+ } from './organizations.errors';
+ import { createOrganizationsRepository } from './organizations.repository';
+ import {
+@@ -33,7 +33,7 @@ import {
+   buildInviteMemberToOrganization,
+   buildResendOrganizationInvitation,
+   checkIfUserCanCreateNewOrganization,
+-  checkIfUserHasReachedOrganizationInvitationLimit,
++  assertInviterDailyQuota,
+   ensureUserIsInOrganization,
+   ensureUserIsOwnerOfOrganization,
+   getOrCreateOrganizationCustomerId,
+@@ -482,7 +482,7 @@ describe('organizations usecases', () => {
+             },
+           },
+         }),
+-        checkIfUserHasReachedOrganizationInvitationLimit: async () => {},
++        assertInviterDailyQuota: async () => {},
+         sendOrganizationInvitationEmail: async () => {},
+         expirationDelayDays: 7,
+         logger,
+@@ -551,7 +551,7 @@ describe('organizations usecases', () => {
+             },
+           },
+         }),
+-        checkIfUserHasReachedOrganizationInvitationLimit: async () => {},
++        assertInviterDailyQuota: async () => {},
+         sendOrganizationInvitationEmail: async () => {},
+         expirationDelayDays: 7,
+         logger,
+@@ -608,7 +608,7 @@ describe('organizations usecases', () => {
+             },
+           },
+         }),
+-        checkIfUserHasReachedOrganizationInvitationLimit: async () => {},
++        assertInviterDailyQuota: async () => {},
+         sendOrganizationInvitationEmail: async () => {},
+         expirationDelayDays: 7,
+         logger,
+@@ -659,7 +659,7 @@ describe('organizations usecases', () => {
+         getOrganizationPlan: async () => ({
+           organizationPlan: { limits: { maxOrganizationsMembersCount: 100 } },
+         }),
+-        checkIfUserHasReachedOrganizationInvitationLimit: async () => {},
++        assertInviterDailyQuota: async () => {},
+         sendOrganizationInvitationEmail: async () => {},
+         expirationDelayDays: 7,
+         clock,
+@@ -761,7 +761,7 @@ describe('organizations usecases', () => {
+         getOrganizationPlan: async () => ({
+           organizationPlan: { limits: { maxOrganizationsMembersCount: 2 } },
+         }),
+-        checkIfUserHasReachedOrganizationInvitationLimit: async () => {},
++        assertInviterDailyQuota: async () => {},
+         sendOrganizationInvitationEmail: async () => {},
+         expirationDelayDays: 7,
+         clock,
+@@ -825,7 +825,7 @@ describe('organizations usecases', () => {
+         getOrganizationPlan: async () => ({
+           organizationPlan: { limits: { maxOrganizationsMembersCount: 2 } },
+         }),
+-        checkIfUserHasReachedOrganizationInvitationLimit: async () => {},
++        assertInviterDailyQuota: async () => {},
+         sendOrganizationInvitationEmail: async () => {},
+         expirationDelayDays: 7,
+         clock,
+@@ -888,7 +888,7 @@ describe('organizations usecases', () => {
+         getOrganizationPlan: async () => ({
+           organizationPlan: { limits: { maxOrganizationsMembersCount: 2 } },
+         }),
+-        checkIfUserHasReachedOrganizationInvitationLimit: async () => {},
++        assertInviterDailyQuota: async () => {},
+         sendOrganizationInvitationEmail: async () => {},
+         expirationDelayDays: 7,
+         clock,
+@@ -950,7 +950,7 @@ describe('organizations usecases', () => {
+             },
+           },
+         }),
+-        checkIfUserHasReachedOrganizationInvitationLimit: async () => {},
++        assertInviterDailyQuota: async () => {},
+         sendOrganizationInvitationEmail: async () => {},
+         expirationDelayDays: 7,
+         logger,
+@@ -1012,7 +1012,7 @@ describe('organizations usecases', () => {
+             },
+           },
+         }),
+-        checkIfUserHasReachedOrganizationInvitationLimit: async () => {},
++        assertInviterDailyQuota: async () => {},
+         sendOrganizationInvitationEmail: async () => {},
+         expirationDelayDays: 7,
+         logger,
+@@ -1083,8 +1083,8 @@ describe('organizations usecases', () => {
+             },
+           },
+         }),
+-        checkIfUserHasReachedOrganizationInvitationLimit: async ({ userId, now }) =>
+-          checkIfUserHasReachedOrganizationInvitationLimit({
++        assertInviterDailyQuota: async ({ userId, now }) =>
++          assertInviterDailyQuota({
+             userId,
+             now,
+             maxInvitationsPerDay: 2,
+@@ -1102,7 +1102,7 @@ describe('organizations usecases', () => {
+           organizationId: 'organization-1',
+           inviterId: 'user-1',
+         }),
+-      ).rejects.toThrow(createUserOrganizationInvitationLimitReachedError());
++      ).rejects.toThrow(createInviterDailyQuotaReachedError());
+     });
+ 
+     test('daily invitation limits and expiration use the current time when the use case is reused', async () => {
+@@ -1131,8 +1131,8 @@ describe('organizations usecases', () => {
+         getOrganizationPlan: async () => ({
+           organizationPlan: { limits: { maxOrganizationsMembersCount: 100 } },
+         }),
+-        checkIfUserHasReachedOrganizationInvitationLimit: async ({ userId, now }) =>
+-          checkIfUserHasReachedOrganizationInvitationLimit({
++        assertInviterDailyQuota: async ({ userId, now }) =>
++          assertInviterDailyQuota({
+             userId,
+             now,
+             maxInvitationsPerDay: 1,
+@@ -1150,7 +1150,7 @@ describe('organizations usecases', () => {
+           organizationId: 'organization-1',
+           inviterId: 'user-1',
+         }),
+-      ).rejects.toThrow(createUserOrganizationInvitationLimitReachedError());
++      ).rejects.toThrow(createInviterDailyQuotaReachedError());
+ 
+       clock.advanceBy({ hours: 24 });
+ 
+@@ -1199,8 +1199,8 @@ describe('organizations usecases', () => {
+             },
+           };
+         },
+-        checkIfUserHasReachedOrganizationInvitationLimit: async ({ userId, now }) =>
+-          checkIfUserHasReachedOrganizationInvitationLimit({
++        assertInviterDailyQuota: async ({ userId, now }) =>
++          assertInviterDailyQuota({
+             userId,
+             now,
+             maxInvitationsPerDay: config.organizations.maxUserInvitationsPerDay,
+@@ -1276,7 +1276,7 @@ describe('organizations usecases', () => {
+             },
+           },
+         }),
+-        checkIfUserHasReachedOrganizationInvitationLimit: async () => {},
++        assertInviterDailyQuota: async () => {},
+         sendOrganizationInvitationEmail: async () => {},
+         expirationDelayDays: 7,
+         logger,
+@@ -1344,8 +1344,8 @@ describe('organizations usecases', () => {
+         getOrganizationPlan: async () => ({
+           organizationPlan: { limits: { maxOrganizationsMembersCount: maxMembers } },
+         }),
+-        checkIfUserHasReachedOrganizationInvitationLimit: async ({ userId, now }) =>
+-          checkIfUserHasReachedOrganizationInvitationLimit({
++        assertInviterDailyQuota: async ({ userId, now }) =>
++          assertInviterDailyQuota({
+             userId,
+             now,
+             maxInvitationsPerDay,
+@@ -1497,7 +1497,7 @@ describe('organizations usecases', () => {
+ 
+       await expect(
+         resendOrganizationInvitation({ invitationId: 'invitation', userId: 'owner' }),
+-      ).rejects.toThrow(createUserOrganizationInvitationLimitReachedError());
++      ).rejects.toThrow(createInviterDailyQuotaReachedError());
+       expect(sentEmails).toEqual([]);
+     });
+ 
+diff --git a/apps/papra-server/src/modules/organizations/organizations.usecases.ts b/apps/papra-server/src/modules/organizations/organizations.usecases.ts
+index 74fae22f..afba0507 100644
+--- a/apps/papra-server/src/modules/organizations/organizations.usecases.ts
++++ b/apps/papra-server/src/modules/organizations/organizations.usecases.ts
+@@ -34,7 +34,7 @@ import {
+   createUserMaxOrganizationCountReachedError,
+   createUserNotInOrganizationError,
+   createUserNotOrganizationOwnerError,
+-  createUserOrganizationInvitationLimitReachedError,
++  createInviterDailyQuotaReachedError,
+ } from './organizations.errors';
+ import {
+   canUserRemoveMemberFromOrganization,
+@@ -209,7 +209,7 @@ export async function removeMemberFromOrganization({
+   });
+ }
+ 
+-export async function checkIfUserHasReachedOrganizationInvitationLimit({
++export async function assertInviterDailyQuota({
+   userId,
+   maxInvitationsPerDay,
+   organizationsRepository,
+@@ -220,20 +220,20 @@ export async function checkIfUserHasReachedOrganizationInvitationLimit({
+   organizationsRepository: OrganizationsRepository;
+   now?: Date;
+ }) {
+-  const { userInvitationCount } = await organizationsRepository.getTodayUserInvitationCount({
++  const { userInvitationCount } = await organizationsRepository.countInvitationsSentToday({
+     userId,
+     now,
+   });
+ 
+   if (userInvitationCount >= maxInvitationsPerDay) {
+-    throw createUserOrganizationInvitationLimitReachedError();
++    throw createInviterDailyQuotaReachedError();
+   }
+ }
+ 
+ export function buildInviteMemberToOrganization({
+   organizationsRepository,
+   getOrganizationPlan,
+-  checkIfUserHasReachedOrganizationInvitationLimit,
++  assertInviterDailyQuota,
+   sendOrganizationInvitationEmail,
+   expirationDelayDays,
+   logger = createLogger({ namespace: 'organizations.usecases' }),
+@@ -252,7 +252,7 @@ export function buildInviteMemberToOrganization({
+   getOrganizationPlan: (args: { organizationId: string }) => Promise<{
+     organizationPlan: { limits: { maxOrganizationsMembersCount: number } };
+   }>;
+-  checkIfUserHasReachedOrganizationInvitationLimit: (args: {
++  assertInviterDailyQuota: (args: {
+     userId: string;
+     now: Date;
+   }) => Promise<void>;
+@@ -351,7 +351,7 @@ export function buildInviteMemberToOrganization({
+       throw createMaxOrganizationMembersCountReachedError();
+     }
+ 
+-    await checkIfUserHasReachedOrganizationInvitationLimit({
++    await assertInviterDailyQuota({
+       userId: inviterId,
+       now,
+     });
+@@ -463,7 +463,7 @@ export async function updateOrganizationMemberRole({
+ export function buildResendOrganizationInvitation({
+   organizationsRepository,
+   getOrganizationPlan,
+-  checkIfUserHasReachedOrganizationInvitationLimit,
++  assertInviterDailyQuota,
+   sendOrganizationInvitationEmail,
+   expirationDelayDays,
+   logger = createLogger({ namespace: 'organizations.resend-invitation' }),
+@@ -483,7 +483,7 @@ export function buildResendOrganizationInvitation({
+   getOrganizationPlan: (args: { organizationId: string }) => Promise<{
+     organizationPlan: { limits: { maxOrganizationsMembersCount: number } };
+   }>;
+-  checkIfUserHasReachedOrganizationInvitationLimit: (args: {
++  assertInviterDailyQuota: (args: {
+     userId: string;
+     now: Date;
+   }) => Promise<void>;
+@@ -580,7 +580,7 @@ export function buildResendOrganizationInvitation({
+       throw createMaxOrganizationMembersCountReachedError();
+     }
+ 
+-    await checkIfUserHasReachedOrganizationInvitationLimit({ userId, now });
++    await assertInviterDailyQuota({ userId, now });
+ 
+     await organizationsRepository.updateOrganizationInvitation({
+       invitationId,
