@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# The run's Tortoise daemon (tortoise-graph's self-host server, `python -m tortoise.selfhost`, on the run's embedded
+# FalkorDBLite store and the port the arm's setup chose), for the length of an arc. Arguments: <runDir>
+# Ready (the URL in <run>/tt-ready-url answers) once the server answers MCP and one search has loaded its embedding
+# model: on a cold server the first call can run past the server's own wait budget, which a long-running daemon has
+# paid long before an agent connects.
+set -euo pipefail
+run="$1"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+harness="$(cd "$here/../../harness" && pwd)"
+# shellcheck source=/dev/null
+. "$run/tt-env"
+export HOME="$TT_HOME" TORTOISE_DB_PATH="$TT_DB" TORTOISE_HOST=127.0.0.1 TORTOISE_PORT="$TT_PORT"
+# AOF on (the embedded store's default is off: durability up to the next snapshot or clean close); no off-box backup
+# target, declined explicitly so the daemon does not report an undecided one.
+export TORTOISE_EMBEDDED_AOF=1 TORTOISE_OFFBOX_BACKUP_DECLINED=1
+export HF_HUB_OFFLINE="${TT_HF_OFFLINE:-1}" HF_HUB_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1
+# A store copied from another one carries that server's runtime files (its redis pidfile and socket, a lock).
+rm -f "$TT_DB.settings" "$TT_DB.tortoise-construct.lock"
+rm -rf "$run/tt-ready" && mkdir -p "$run/tt-ready"
+
+py=""; web=""
+stop() {
+  [ -z "$web" ] || kill "$web" 2>/dev/null || true
+  if [ -n "$py" ]; then kill "$py" 2>/dev/null || true; wait "$py" 2>/dev/null || true; fi
+  # FalkorDBLite's redis-server detaches into a session of its own, so stopping the daemon (or the harness stopping
+  # this script's process group) leaves it running. Stop it by the socket the store recorded: SIGTERM makes it write
+  # its AOF and exit.
+  local sock
+  sock="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("unixsocket", ""))' "$TT_DB.settings" 2>/dev/null || true)"
+  if [ -n "$sock" ]; then
+    pkill -TERM -f -- "unixsocket:$sock" 2>/dev/null || true
+    for _ in $(seq 1 80); do pgrep -f -- "unixsocket:$sock" > /dev/null 2>&1 || break; sleep 0.1; done
+  fi
+  py=""; web=""
+}
+trap 'stop; exit 0' TERM INT
+trap stop EXIT
+
+"$TT_VENV/bin/python" -m tortoise.selfhost &
+py=$!
+for _ in $(seq 1 600); do
+  curl -sf "http://127.0.0.1:$TT_PORT/health" > /dev/null 2>&1 && break
+  kill -0 "$py" 2>/dev/null || { echo "tortoise: server exited before answering" >&2; exit 1; }
+  sleep 0.5
+done
+echo '{"name":"tortoise_search_knowledge","arguments":{"query":"warm up"}}' > "$run/tt-ready/warm.jsonl"
+FENCEBENCH_MCP_ALLOW_ERRORS=1 node "$harness/src/arm-tools/mcp-client.ts" "$run/tt-ready/warm.jsonl" "$run/tt-ready/warm.out" \
+  --url "http://127.0.0.1:$TT_PORT/mcp/" || true
+echo ok > "$run/tt-ready/index.html"
+python3 -I -m http.server "$TT_READY_PORT" --bind 127.0.0.1 --directory "$run/tt-ready" > /dev/null 2>&1 &
+web=$!
+wait "$py"

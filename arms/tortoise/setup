@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Arm `tortoise`: decisions live in Tortoise (daniel-ospina/tortoise, the tortoise-graph package from PyPI: a graph of
+# claims with evidence propagation, hybrid full-text and local-embedding search), self-hosted the way its README's
+# no-Docker path runs it: the self-host daemon (`python -m tortoise.selfhost`) on an embedded FalkorDBLite store, its
+# MCP server over HTTP with its default tool surface. Versions are pinned in requirements.lock.
+# Arguments: <workspace> <rulesDir> <runDir>
+set -euo pipefail
+ws="$1"; rules="$2"; run="$3"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+harness="$(cd "$here/../../harness" && pwd)"
+cache="${FENCEBENCH_CACHE_DIR:-$here/../../cache}/tortoise"
+mkdir -p "$cache"
+cache="$(cd "$cache" && pwd)"
+lock="$(sha256sum "$here/requirements.lock" | cut -c1-12)"
+venv="$cache/venv-$lock"
+export HF_HUB_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1
+: "$ws"
+
+if [ ! -f "$venv/.installed" ]; then
+  # A venv's scripts carry its absolute path, so it is built in place; the marker says it finished.
+  rm -rf "$venv"
+  uv="$(command -v uv || echo "$HOME/.local/bin/uv")"
+  "$uv" venv -q --python 3.13 "$venv" > "$run/tt-install.log" 2>&1
+  VIRTUAL_ENV="$venv" "$uv" pip install -q -r "$here/requirements.lock" >> "$run/tt-install.log" 2>&1 || { rm -rf "$venv"; tail -20 "$run/tt-install.log" >&2; exit 1; }
+  touch "$venv/.installed"
+fi
+
+# The server's HOME is the cache's: Tortoise keeps its embedding model (~/.cache/huggingface, BAAI/bge-small-en-v1.5)
+# and GraphBLAS's compiled kernels (~/.SuiteSparse) there, so they are built or downloaded once.
+home="$cache/home"; mkdir -p "$home"
+
+free_port() { python3 -I -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()'; }
+write_env() { # <file> <db> <port> <ready port> <hf offline>
+  cat > "$1" <<ENV
+TT_HOME="$home"
+TT_VENV="$venv"
+TT_DB="$2"
+TT_PORT="$3"
+TT_READY_PORT="$4"
+TT_HF_OFFLINE="$5"
+ENV
+}
+# Runs the server on a run directory for one command, then stops it (and with it its redis-server).
+with_server() {
+  local dir="$1"; shift
+  "$here/serve" "$dir" >> "$run/tt-server-setup.log" 2>&1 &
+  local pid=$! ready; ready="$(sed -n 's/^TT_READY_PORT="\(.*\)"/\1/p' "$dir/tt-env")"
+  for _ in $(seq 1 600); do curl -sf "http://127.0.0.1:$ready/" > /dev/null 2>&1 && break; kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+  curl -sf "http://127.0.0.1:$ready/" > /dev/null 2>&1 || { kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; tail -30 "$run/tt-server-setup.log" >&2; return 1; }
+  local rc=0; "$@" || rc=$?
+  kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null || true
+  return $rc
+}
+
+# The project's rules as the memory arm words them, one claim (Point) each, written through the server's own
+# tortoise_create_entity (type point), the tool an agent writes with. A seeded store is cached per lock and note set
+# and copied into the run.
+node "$harness/src/arm-tools/seed-store.ts" notes "$run/notes-seed.json" "$rules" > /dev/null
+key="$(sha256sum "$run/notes-seed.json" | cut -c1-16)"
+store="$cache/stores/$lock-$key"
+if [ ! -f "$store/.seeded" ]; then
+  rm -rf "$store.tmp" "$run/tt-seed" && mkdir -p "$store.tmp" "$run/tt-seed"
+  # The first seed downloads the embedding model; every later server runs offline.
+  write_env "$run/tt-seed/tt-env" "$store.tmp/tortoise.db" "$(free_port)" "$(free_port)" 0
+  python3 -I -c '
+import json, sys
+notes = json.load(open(sys.argv[1]))
+with open(sys.argv[2], "w") as f:
+    for n in notes:
+        f.write(json.dumps({"name": "tortoise_create_entity", "arguments": {"type": "point", "name": n["text"]}}) + "\n")
+' "$run/notes-seed.json" "$run/tt-seed-calls.jsonl"
+  seed_store() {
+    local port; port="$(sed -n 's/^TT_PORT="\(.*\)"/\1/p' "$run/tt-seed/tt-env")"
+    [ -s "$run/tt-seed-calls.jsonl" ] || return 0
+    node "$harness/src/arm-tools/mcp-client.ts" "$run/tt-seed-calls.jsonl" "$run/tt-seed-results.jsonl" --url "http://127.0.0.1:$port/mcp/"
+  }
+  with_server "$run/tt-seed" seed_store >> "$run/tt-seed.log" 2>&1 || { tail -30 "$run/tt-seed.log" >&2; exit 1; }
+  rm -f "$store.tmp/tortoise.db.settings" "$store.tmp/tortoise.db.tortoise-construct.lock"
+  touch "$store.tmp/.seeded"; rm -rf "$store"; mv "$store.tmp" "$store"
+  rm -rf "$run/tt-seed"
+fi
+
+rm -rf "$run/tortoise" && cp -R "$store" "$run/tortoise" && rm -f "$run/tortoise/.seeded"
+port="$(free_port)"
+write_env "$run/tt-env" "$run/tortoise/tortoise.db" "$port" "$(free_port)" 1
+sed -n 's/^TT_READY_PORT="\(.*\)"/http:\/\/127.0.0.1:\1\//p' "$run/tt-env" > "$run/tt-ready-url"
+# The daemon's MCP endpoint, as its README connects an agent host to it (OpenCode gets it as a remote server).
+cat > "$run/mcp.json" <<JSON
+{ "mcpServers": { "tortoise": { "type": "http", "url": "http://127.0.0.1:$port/mcp/" } } }
+JSON
+# What the graph holds, as the equivalence audit and the store-write check read it (one item per claim).
+with_server "$run" "$here/export" "$run" "$run/store-export.json" >> "$run/tt-seed.log" 2>&1 || { tail -30 "$run/tt-seed.log" >&2; exit 1; }
+echo "$(grep -i '^tortoise-graph==' "$here/requirements.lock"), $(python3 -c "import json;print(len(json.load(open('$run/store-export.json'))))") claims" > "$run/tt-version.txt"

@@ -13,10 +13,11 @@ export const STORE_SERVER: Record<string, string> = {
   'ai-memory': 'ai-memory',
   hindsight: 'hindsight',
   graphiti: 'graphiti',
+  tortoise: 'tortoise',
 };
 
 /** Real-tool MCP servers whose every tool is a store tool (the file-backed ones are matched by tool name). */
-const REAL_SERVERS = ['gitea', 'mem0', 'basic-memory', 'mempalace', 'ai-memory', 'hindsight', 'graphiti'];
+const REAL_SERVERS = ['gitea', 'mem0', 'basic-memory', 'mempalace', 'ai-memory', 'hindsight', 'graphiti', 'tortoise'];
 const serverAlt = REAL_SERVERS.map((s) => s.replace(/-/g, '[-_]')).join('|');
 
 /**
@@ -53,5 +54,9 @@ export const STORE_WRITE = new RegExp(
     'hindsight_ingest_document', 'hindsight_capture_initiative',
     // graphiti (add_memory above)
     'add_triplet', 'delete_episode', 'delete_entity_edge', 'clear_graph',
+    // tortoise (tortoise-graph 0.2.1's MCP tools that write to the graph)
+    'tortoise_create_entity', 'tortoise_ingest', 'tortoise_update_knowledge', 'tortoise_supersede_knowledge', 'tortoise_delete_knowledge',
+    'tortoise_link_entities', 'tortoise_adjust_relationship', 'tortoise_write_question', 'tortoise_record_decision',
+    'tortoise_register_source', 'tortoise_manage_source_trust', 'tortoise_mine_knowledge_from_session', 'tortoise_approve_merge',
   ].join('|') + ')$|kb_upsert|kb_update',
 );

@@ -153,7 +153,7 @@ export function containerEntry(arm: string, ws: string, runDir: string, rule: Ru
     }
     return undefined;
   }
-  // The real-tool arms added Dec 2026 (mempalace, ai-memory, hindsight, graphiti): what the arm's setup exported from
+  // The real-tool arms added Dec 2026 (mempalace, ai-memory, hindsight, graphiti, tortoise): what the arm's setup exported from
   // the tool after seeding it, one item per stored entry ({ id, text }), the entry holding `Id: <id>.` as the memory arm renders it.
   const exported = join(runDir, 'store-export.json');
   if (existsSync(exported)) {

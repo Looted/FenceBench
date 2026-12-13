@@ -24,7 +24,7 @@ if (kind === 'tracker') {
   writeFileSync(store, lines.join('\n') + (lines.length ? '\n' : ''));
 } else if (kind === 'notes') {
   // The memory arm's note text per rule, with the rule's id and component, for stores seeded through their own tools
-  // (mempalace, ai-memory, hindsight, graphiti).
+  // (mempalace, ai-memory, hindsight, graphiti, tortoise).
   writeFileSync(store, JSON.stringify(rules.map((r, i) => ({ rule_id: r.id, area: (r.components?.[0] ?? 'general').replace(/[^a-z0-9]+/gi, '-').toLowerCase(), ...memoryNote(r, i) })), null, 2));
 } else if (kind === 'basic-memory' || kind === 'claude-memory') {
   const files = kind === 'basic-memory' ? rules.map(basicMemoryNote) : claudeMemoryFiles(rules);

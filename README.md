@@ -112,6 +112,7 @@ Every arm gets the same words from the user and one convention sentence in `CLAU
 | | `ai-memory` | ai-memory: a git-backed Markdown wiki server with its agent plugin and MCP server |
 | | `hindsight` | Hindsight, self-hosted, with its coding-agent integration (LLM fact extraction, injected recall) |
 | | `graphiti` | Graphiti: a temporal knowledge graph on FalkorDB over its MCP server |
+| | `tortoise` | Tortoise: a graph of claims with belief scores, self-hosted, over its MCP server |
 | | `claude-memory` | The agent host's built-in auto memory, on for this arm only |
 | | `memory-embed` | The memory stand-in with a small embedding model; an internal comparison, not a product |
 | Knowledge base | `kibi` and variants | The [Kibi](https://github.com/Looted/kibi) knowledge base with its plugin (hooks, skills, MCP) |

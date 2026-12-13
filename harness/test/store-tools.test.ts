@@ -22,3 +22,16 @@ test('Code Mode calls to a store map to its MCP tool in either property form', a
     assert.equal(canonicalOpencodeToolName('execute', { code }), 'mcp__graphiti__add_memory');
   }
 });
+
+test('tortoise: its MCP tools are the store, and only its graph-changing tools are writes', () => {
+  assert.ok(hasStoreTools('tortoise', ['Read', 'mcp__tortoise__tortoise_search_knowledge']));
+  assert.ok(!hasStoreTools('tortoise', ['Read', 'mcp__graphiti__search_nodes']));
+  for (const t of ['mcp__tortoise__tortoise_create_entity', 'mcp__tortoise__tortoise_supersede_knowledge', 'mcp__tortoise__tortoise_record_decision', 'mcp__tortoise__tortoise_ingest']) {
+    assert.ok(STORE_TOOL.test(t), t);
+    assert.ok(STORE_WRITE.test(t), t);
+  }
+  for (const t of ['mcp__tortoise__tortoise_search_knowledge', 'mcp__tortoise__tortoise_list_knowledge', 'mcp__tortoise__tortoise_search', 'mcp__tortoise__tortoise_graph_overview']) {
+    assert.ok(STORE_TOOL.test(t), t);
+    assert.ok(!STORE_WRITE.test(t), t);
+  }
+});
