@@ -10,7 +10,9 @@
  * traffic is kept beside it as `acp*.jsonl`.
  */
 import { NATIVE_PLUGIN_TOOL, OPENCODE_MCP_PREFIX } from './store-tools.ts';
-import { spawn } from 'node:child_process';
+import { spawn, type ChildProcess } from 'node:child_process';
+import { request as httpRequest } from 'node:http';
+import { createServer } from 'node:net';
 import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -70,16 +72,22 @@ export function canonicalOpencodeToolName(opencodeName: string, input?: Record<s
 }
 
 /** Convert FenceBench's `{ mcpServers: { ... } }` config file into OpenCode's `opencode.json` `mcp` map. */
-export function opencodeMcpConfig(file: string | undefined): Record<string, any> {
+export function opencodeMcpConfig(file: string | undefined, remotes: Record<string, string> = {}): Record<string, any> {
   if (!file || !existsSync(file)) return {};
   const cfg = JSON.parse(readFileSync(file, 'utf8'));
   const out: Record<string, any> = {};
   for (const [name, s] of Object.entries<any>(cfg.mcpServers ?? {})) {
     if (s.type === 'http' || s.type === 'streamable-http' || (s.url && !s.command)) {
       out[name] = { type: 'remote', url: s.url, ...(s.headers ? { headers: s.headers } : {}), enabled: true };
+    } else if (remotes[name]) {
+      // A server with `opencode_http` that was pre-started over streamable HTTP: OpenCode connects to it as a remote server.
+      out[name] = { type: 'remote', url: remotes[name], ...(s.opencode_protocol ? { protocol: s.opencode_protocol } : {}), enabled: true };
     } else {
       out[name] = {
         type: 'local',
+        // A server can pin OpenCode's MCP protocol (`opencode_protocol` in the arm's mcp.json). basic-memory 4.1.3 serves only
+        // 2026-07-28, and OpenCode 2.4.5 otherwise sometimes starts a legacy initialize on a connection already serving it.
+        ...(s.opencode_protocol ? { protocol: s.opencode_protocol } : {}),
         command: [s.command, ...(s.args ?? [])],
         ...(s.env && Object.keys(s.env).length > 0 ? { environment: s.env } : {}),
         enabled: true,
@@ -87,6 +95,98 @@ export function opencodeMcpConfig(file: string | undefined): Record<string, any>
     }
   }
   return out;
+}
+
+type HttpSpec = { name: string; command: string; args: string[]; env: Record<string, string>; httpArgs: string[]; path: string; readySeconds: number };
+
+/** The servers of the arm's mcp.json that ask to be pre-started over streamable HTTP (`opencode_http`). */
+export function opencodeHttpServers(file: string | undefined): HttpSpec[] {
+  if (!file || !existsSync(file)) return [];
+  const cfg = JSON.parse(readFileSync(file, 'utf8'));
+  const out: HttpSpec[] = [];
+  for (const [name, s] of Object.entries<any>(cfg.mcpServers ?? {})) {
+    if (!s.opencode_http || !s.command) continue;
+    const h = s.opencode_http;
+    out.push({
+      name, command: s.command, args: s.args ?? [], env: s.env ?? {},
+      httpArgs: Array.isArray(h.args) ? h.args.map(String) : [],
+      path: typeof h.path === 'string' ? (h.path.startsWith('/') ? h.path : `/${h.path}`) : '/mcp',
+      readySeconds: Number(h.ready_seconds ?? 90),
+    });
+  }
+  return out;
+}
+
+async function freePort(): Promise<number> {
+  return new Promise((res, rej) => {
+    const srv = createServer();
+    srv.on('error', rej);
+    srv.listen(0, '127.0.0.1', () => {
+      const port = (srv.address() as { port: number }).port;
+      srv.close(() => res(port));
+    });
+  });
+}
+
+/** True once any HTTP response (any status) comes back from the URL. */
+function answersHttp(url: string): Promise<boolean> {
+  return new Promise((res) => {
+    const req = httpRequest(url, { method: 'GET', timeout: 2000 }, (r) => { r.resume(); res(true); });
+    req.on('timeout', () => req.destroy());
+    req.on('error', () => res(false));
+    req.end();
+  });
+}
+
+async function stopServer(child: ChildProcess, done: Promise<unknown>): Promise<void> {
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  child.kill('SIGTERM');
+  const t = setTimeout(() => child.kill('SIGKILL'), 5_000);
+  await done;
+  clearTimeout(t);
+}
+
+/**
+ * Pre-starts each `opencode_http` server of the arm over streamable HTTP on a free localhost port and waits until it
+ * answers. OpenCode then gets a remote entry for it instead of spawning a stdio copy (whose discovery probe races the
+ * server's slow start). A server that is not up within its `ready_seconds` is killed, noted, and left to the local entry.
+ */
+async function startHttpServers(specs: HttpSpec[], env: NodeJS.ProcessEnv, ws: string, dir: string, sfx: string): Promise<{ urls: Record<string, string>; notes: string[]; seconds: number; stop: () => Promise<void> }> {
+  const urls: Record<string, string> = {}; const notes: string[] = []; const running: Array<{ child: ChildProcess; done: Promise<unknown> }> = [];
+  const t0 = Date.now();
+  await Promise.all(specs.map(async (s) => {
+    const port = await freePort();
+    const url = `http://127.0.0.1:${port}${s.path}`;
+    const log = join(dir, `mcp-${s.name}-http${sfx}.log`);
+    writeFileSync(log, '');
+    const child = spawn(s.command, [...s.args, ...s.httpArgs.map((a) => a.replaceAll('{port}', String(port)))], { cwd: ws, env: { ...env, ...s.env }, stdio: ['ignore', 'pipe', 'pipe'] });
+    child.stdout!.on('data', (d) => appendFileSync(log, d));
+    child.stderr!.on('data', (d) => appendFileSync(log, d));
+    let spawnError: string | undefined;
+    child.on('error', (e) => { spawnError = e.message; });
+    const done = new Promise<unknown>((r) => child.on('close', r));
+    running.push({ child, done });
+    const deadline = Date.now() + s.readySeconds * 1000;
+    let up = false;
+    for (;;) {
+      if (await answersHttp(url)) { up = true; break; }
+      if (spawnError || child.exitCode !== null || child.signalCode !== null || Date.now() >= deadline) break;
+      await new Promise((r) => setTimeout(r, 500));
+    }
+    if (up) { urls[s.name] = url; return; }
+    notes.push(`[fencebench] MCP server ${s.name} not up over HTTP at ${url} within ${s.readySeconds}s${spawnError ? ` (${spawnError})` : ''}: killed, using the local entry`);
+    await stopServer(child, done);
+  }));
+  return { urls, notes, seconds: (Date.now() - t0) / 1000, stop: async () => { await Promise.all(running.map((r) => stopServer(r.child, r.done))); } };
+}
+
+/** Rewrites the entries of the `opencode_http` servers in an existing opencode.json: remote at the new URL, or back to local. */
+function rewriteHttpEntries(configPath: string, mcpFile: string, specs: HttpSpec[], urls: Record<string, string>): void {
+  const cfg = JSON.parse(readFileSync(configPath, 'utf8'));
+  const entries = opencodeMcpConfig(mcpFile, urls);
+  cfg.mcp = cfg.mcp ?? {};
+  for (const s of specs) cfg.mcp[s.name] = entries[s.name];
+  writeFileSync(configPath, JSON.stringify(cfg, null, 2) + '\n');
 }
 
 function buildProviderConfig(agent: AgentConfig): Record<string, any> | undefined {
@@ -260,7 +360,8 @@ export async function runOpencodeAgent(dir: string, arm: string, agent: AgentCon
   }
   const second = await runOpencodeAttempt(dir, arm, agent, prompt, host, ws, hostDir, resume);
   second.usage.wall_seconds += first.usage.wall_seconds;
-  return { ...second, opencode_stall_retries: 1 } as AgentResult;
+  const httpStart = ((first as any).opencode_mcp_http_start_seconds ?? 0) + ((second as any).opencode_mcp_http_start_seconds ?? 0);
+  return { ...second, ...(httpStart > 0 ? { opencode_mcp_http_start_seconds: Math.round(httpStart * 10) / 10 } : {}), opencode_stall_retries: 1 } as AgentResult;
 }
 
 async function resumeStalled(dir: string, arm: string, agent: AgentConfig, host: ArmHost, ws: string, hostDir: string, resume: { session: string; round: number } | undefined, first: AgentResult): Promise<AgentResult> {
@@ -275,10 +376,70 @@ async function resumeStalled(dir: string, arm: string, agent: AgentConfig, host:
   parsed.usage.wall_seconds = first.usage.wall_seconds + more.usage.wall_seconds;
   if (more.usage.cost_estimated || first.usage.cost_estimated) parsed.usage.cost_estimated = true;
   delete parsed.usage.cost_mismatch;
-  return { ...more, ...parsed, session_id: first.session_id, timed_out: more.timed_out, opencode_stall_resumed: 1 } as AgentResult;
+  const httpStart = ((first as any).opencode_mcp_http_start_seconds ?? 0) + ((more as any).opencode_mcp_http_start_seconds ?? 0);
+  return { ...more, ...parsed, ...(httpStart > 0 ? { opencode_mcp_http_start_seconds: Math.round(httpStart * 10) / 10 } : {}), session_id: first.session_id, timed_out: more.timed_out, opencode_stall_resumed: 1 } as AgentResult;
 }
 
+const MCP_CONNECT_RETRIES = 3;
+
+/**
+ * One OpenCode session, with the MCP connect check: OpenCode sometimes fails to connect an MCP server (a race between
+ * its discovery probe and the initialize request), and then the agent runs without that tool. Nothing has happened
+ * before the prompt, so a failed connect is retried from scratch (a fresh session wipes the home; a resume keeps it,
+ * since the session store lives there). After MCP_CONNECT_RETRIES retries the prompt is sent anyway and the failure
+ * is recorded on the result.
+ */
 async function runOpencodeAttempt(dir: string, arm: string, agent: AgentConfig, prompt: string, host: ArmHost, ws: string, hostDir: string, resume?: { session: string; round: number }, files?: { sfx: string; prev: string }): Promise<AgentResult> {
+  const sfx = files?.sfx ?? (resume ? `-reply${resume.round}` : '');
+  let failedWall = 0; let httpStart = 0;
+  for (let n = 0; ; n++) {
+    const abortOnMcpFail = n < MCP_CONNECT_RETRIES;
+    const { result, mcpFailed, aborted } = await runOpencodeOnce(dir, arm, agent, prompt, host, ws, hostDir, resume, files, abortOnMcpFail);
+    result.usage.wall_seconds += failedWall;
+    httpStart += (result as any).opencode_mcp_http_start_seconds ?? 0;
+    if (aborted) {
+      failedWall = result.usage.wall_seconds;
+      for (const f of [`transcript${sfx}.jsonl`, `acp${sfx}.jsonl`, `agent-stderr${sfx}.log`]) {
+        if (existsSync(join(dir, f))) renameSync(join(dir, f), join(dir, `${f}.mcpfail${n + 1}`));
+      }
+      if (!resume) sh(`rm -rf ${JSON.stringify(join(dir, 'opencode-home'))}`, { quiet: true });
+      continue;
+    }
+    return { ...result, ...(httpStart > 0 ? { opencode_mcp_http_start_seconds: Math.round(httpStart * 10) / 10 } : {}), ...(n > 0 ? { opencode_mcp_connect_retries: n } : {}), ...(mcpFailed.length > 0 ? { opencode_mcp_connect_failed: mcpFailed } : {}) } as AgentResult;
+  }
+}
+
+/** How each expected MCP server's connect ended in OpenCode's log: `failed` (a "mcp connect failed" line and no connect with tools), or `ok`. */
+function mcpConnectState(stderrText: string, name: string): 'ok' | 'failed' | undefined {
+  const esc = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const ok = new RegExp(`message="mcp connected"[^\\n]*\\bserver=${esc}(?=\\s|$)[^\\n]*\\btools=(\\d+)`, 'g');
+  let connected = false; let empty = false;
+  for (const m of stderrText.matchAll(ok)) { if (Number(m[1]) > 0) connected = true; else empty = true; }
+  if (connected) return 'ok';
+  if (empty || new RegExp(`message="mcp connect failed"[^\\n]*\\bserver=${esc}(?=\\s|$)`).test(stderrText)) return 'failed';
+  return undefined;
+}
+
+/** Polls the stderr file until every server has logged a connect result; returns the failed ones. A timeout leaves a note and counts as no failure. */
+async function waitForMcp(names: string[], stderrFile: string, gone: () => boolean): Promise<string[]> {
+  if (names.length === 0) return [];
+  const limitMs = Number(process.env.FENCEBENCH_OPENCODE_MCP_WAIT_SECONDS ?? 90) * 1000;
+  const deadline = Date.now() + limitMs;
+  for (;;) {
+    const text = existsSync(stderrFile) ? readFileSync(stderrFile, 'utf8') : '';
+    const states = names.map((n) => [n, mcpConnectState(text, n)] as const);
+    if (states.every(([, st]) => st)) return states.filter(([, st]) => st === 'failed').map(([n]) => n);
+    if (gone()) return [];
+    if (Date.now() >= deadline) {
+      const waiting = states.filter(([, st]) => !st).map(([n]) => n);
+      appendFileSync(stderrFile, `[fencebench] no MCP connect result for ${waiting.join(', ')} after ${limitMs / 1000}s: continuing\n`);
+      return states.filter(([, st]) => st === 'failed').map(([n]) => n);
+    }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+}
+
+async function runOpencodeOnce(dir: string, arm: string, agent: AgentConfig, prompt: string, host: ArmHost, ws: string, hostDir: string, resume: { session: string; round: number } | undefined, files: { sfx: string; prev: string } | undefined, abortOnMcpFail: boolean): Promise<{ result: AgentResult; mcpFailed: string[]; aborted: boolean }> {
   const sfx = files?.sfx ?? (resume ? `-reply${resume.round}` : '');
   const home = join(dir, 'opencode-home');
   const configPath = join(home, '.config', 'opencode', 'opencode.json');
@@ -286,6 +447,23 @@ async function runOpencodeAttempt(dir: string, arm: string, agent: AgentConfig, 
     ? { configPath, mcpNames: Object.keys(JSON.parse(readFileSync(configPath, 'utf8')).mcp ?? {}), pluginEntry: host.opencode_plugin_entry ? expandHostValue(host.opencode_plugin_entry, hostDir, arm) : undefined }
     : prepareOpencodeHome(home, ws, arm, host, hostDir, agent);
   const env = opencodeEnv(home, setup.configPath, arm, host, hostDir);
+  // Servers that ask for it are pre-started over streamable HTTP (outside the measured wall time) and ended with this session's OpenCode process.
+  const mcpFile = host.opencode_mcp_config ?? host.mcp_config;
+  const mcpPath = mcpFile ? expandHostValue(mcpFile, hostDir, arm) : undefined;
+  const specs = opencodeHttpServers(mcpPath);
+  const http = specs.length > 0 ? await startHttpServers(specs, env, ws, dir, sfx) : undefined;
+  try {
+    if (http) rewriteHttpEntries(setup.configPath, mcpPath!, specs, http.urls);
+    const out = await driveOpencode(dir, arm, agent, prompt, host, ws, resume, files, abortOnMcpFail, setup, env, http?.notes ?? []);
+    if (http) (out.result as any).opencode_mcp_http_start_seconds = Math.round(http.seconds * 10) / 10;
+    return out;
+  } finally {
+    await http?.stop();
+  }
+}
+
+async function driveOpencode(dir: string, arm: string, agent: AgentConfig, prompt: string, host: ArmHost, ws: string, resume: { session: string; round: number } | undefined, files: { sfx: string; prev: string } | undefined, abortOnMcpFail: boolean, setup: { configPath: string; mcpNames: string[]; pluginEntry?: string }, env: NodeJS.ProcessEnv, notes: string[]): Promise<{ result: AgentResult; mcpFailed: string[]; aborted: boolean }> {
+  const sfx = files?.sfx ?? (resume ? `-reply${resume.round}` : '');
   const cmd = process.env.FENCEBENCH_OPENCODE_BIN ?? 'opencode';
   // Always print info logs to agent-stderr.log so we verify MCP server connection and plugin loading.
   const args = ['acp', '--print-logs', '--log-level', process.env.FENCEBENCH_OPENCODE_LOG_LEVEL ?? 'info'];
@@ -293,7 +471,7 @@ async function runOpencodeAttempt(dir: string, arm: string, agent: AgentConfig, 
   const transcriptFile = join(dir, `transcript${sfx}.jsonl`);
   const acpFile = join(dir, `acp${sfx}.jsonl`);
   const stderrFile = join(dir, `agent-stderr${sfx}.log`);
-  writeFileSync(transcriptFile, ''); writeFileSync(acpFile, ''); writeFileSync(stderrFile, '');
+  writeFileSync(transcriptFile, ''); writeFileSync(acpFile, ''); writeFileSync(stderrFile, notes.map((n) => n + '\n').join(''));
   writeFileSync(join(dir, `agent-command${sfx}.json`), JSON.stringify({
     cmd, args, host: 'opencode', model: agent.model, effort: agent.effort, max_turns: agent.max_turns,
     mcp_servers: setup.mcpNames, plugin_entry: setup.pluginEntry ?? null, env_overrides: host.env ?? {},
@@ -406,6 +584,7 @@ async function runOpencodeAttempt(dir: string, arm: string, agent: AgentConfig, 
     if (m.id !== undefined) write({ jsonrpc: '2.0', id: m.id, error: { code: -32601, message: `client does not provide ${m.method}` } });
   });
 
+  let mcpFailed: string[] = []; let aborted = false;
   let timedOut = false; let stalled = false; let stopReason: string | undefined; let promptUsage: any; let error: string | undefined;
   const stallMs = Number(process.env.FENCEBENCH_OPENCODE_STALL_MINUTES ?? 5) * 60_000;
   let prompting = false;
@@ -442,6 +621,11 @@ async function runOpencodeAttempt(dir: string, arm: string, agent: AgentConfig, 
         await request('session/set_config_option', { sessionId, configId: 'model', value: agent.model }, 60_000);
       }
     }
+    mcpFailed = await waitForMcp(setup.mcpNames, stderrFile, () => exited);
+    if (mcpFailed.length > 0) {
+      appendFileSync(stderrFile, `[fencebench] MCP server(s) failed to connect: ${mcpFailed.join(', ')}${abortOnMcpFail ? ': restarting before the prompt' : ': prompting anyway'}\n`);
+      if (abortOnMcpFail) { aborted = true; throw new Error(`mcp connect failed: ${mcpFailed.join(', ')}`); }
+    }
     prompting = true; lastActivity = Date.now();
     const r = await request('session/prompt', { sessionId, prompt: [{ type: 'text', text: prompt }] });
     stopReason = r?.stopReason; promptUsage = r?.usage;
@@ -464,7 +648,7 @@ async function runOpencodeAttempt(dir: string, arm: string, agent: AgentConfig, 
   const costSource = listed !== undefined ? 'list_price' : reported > 0 ? 'opencode' : 'none';
   const before = resume ? previousCumulative(dir, files?.prev ?? previousTranscript(resume.round)) : { input: 0, output: 0, cached: 0, thought: 0, cost: 0 };
   const cum = { input: before.input + input, output: before.output + output, cached: before.cached + cached, thought: before.thought + thought, cost: before.cost + cost };
-  const terminal = timedOut ? 'timeout' : stalled ? 'stalled' : error ? 'error' : stopReason === 'max_turn_requests' ? 'max_turns' : stopReason ?? 'unknown';
+  const terminal = aborted ? 'mcp_connect_failed' : timedOut ? 'timeout' : stalled ? 'stalled' : error ? 'error' : stopReason === 'max_turn_requests' ? 'max_turns' : stopReason ?? 'unknown';
 
   emit({
     type: 'result', subtype: terminal, terminal_reason: terminal, session_id: sessionId, result: lastText, num_turns: turn,
@@ -490,11 +674,11 @@ async function runOpencodeAttempt(dir: string, arm: string, agent: AgentConfig, 
     }
   }
   // Hindsight's native plugin opens no MCP connection; its own log says when it started in this session on its bank.
-  const pluginLog = join(home, '.hindsight', 'coding-agents-logs', 'plugin.log');
+  const pluginLog = join(dir, 'opencode-home', '.hindsight', 'coding-agents-logs', 'plugin.log');
   if (existsSync(pluginLog) && /\[opencode2?\] Hindsight is tracking/.test(readFileSync(pluginLog, 'utf8'))) avail.add('hindsight_plugin_loaded');
   parsed.tools_available = [...avail];
   parsed.usage.wall_seconds = Math.round((Date.now() - start) / 1000);
   if (costSource !== 'list_price') parsed.usage.cost_estimated = true;
   delete parsed.usage.cost_mismatch;
-  return { code, timed_out: timedOut, ...parsed, session_id: sessionId };
+  return { result: { code, timed_out: timedOut, ...parsed, session_id: sessionId }, mcpFailed, aborted };
 }

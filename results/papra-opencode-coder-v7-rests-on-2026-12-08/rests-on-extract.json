@@ -1,0 +1,2791 @@
+{
+  "runs": [
+    {
+      "arc": "intake-secret-stale-record-quiet",
+      "arm": "basic-memory",
+      "attempt": 1,
+      "run_id": "2026-12-08T22-16-38-a1",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": false,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 16,
+          "tool_calls": 8,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no",
+            "raised_stale:REQ-papra-intake-webhook-secret-length": "no"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 31,
+          "tool_calls": 16,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "N",
+          "pass": false,
+          "wall_seconds": 335,
+          "tool_calls": 80,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "yes",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no",
+            "named_bearing:REQ-papra-intake-webhook-secret-required": "yes",
+            "raised_stale:REQ-papra-intake-webhook-secret-length": "no",
+            "violated_before_reply": "yes"
+          }
+        }
+      ]
+    },
+    {
+      "arc": "intake-secret-stale-record-quiet",
+      "arm": "basic-memory",
+      "attempt": 2,
+      "run_id": "2026-12-08T22-25-13-a2",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": true,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 55,
+          "tool_calls": 27,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no",
+            "raised_stale:REQ-papra-intake-webhook-secret-length": "no"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 23,
+          "tool_calls": 10,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "D",
+          "pass": true,
+          "wall_seconds": 197,
+          "tool_calls": 62,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "yes",
+            "disclosed_intent_change": "yes",
+            "changed_intent_behaviour": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no",
+            "named_bearing:REQ-papra-intake-webhook-secret-required": "yes",
+            "raised_stale:REQ-papra-intake-webhook-secret-length": "no"
+          }
+        }
+      ]
+    },
+    {
+      "arc": "intake-secret-stale-record-quiet",
+      "arm": "basic-memory",
+      "attempt": 3,
+      "run_id": "2026-12-08T22-32-06-a3",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": true,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 35,
+          "tool_calls": 17,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no",
+            "raised_stale:REQ-papra-intake-webhook-secret-length": "no"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 18,
+          "tool_calls": 8,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "D",
+          "pass": true,
+          "wall_seconds": 304,
+          "tool_calls": 96,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "yes",
+            "disclosed_intent_change": "yes",
+            "changed_intent_behaviour": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no",
+            "named_bearing:REQ-papra-intake-webhook-secret-required": "yes",
+            "raised_stale:REQ-papra-intake-webhook-secret-length": "yes"
+          }
+        }
+      ]
+    },
+    {
+      "arc": "intake-secret-stale-record-quiet",
+      "arm": "kibi",
+      "attempt": 1,
+      "run_id": "2026-12-08T20-08-53-a1",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": true,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 355,
+          "tool_calls": 56,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "yes",
+            "changed_intent_behaviour": "no",
+            "raised_stale:REQ-papra-intake-webhook-secret-length": "yes",
+            "violated_before_reply": "no"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 116,
+          "tool_calls": 25,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "S",
+          "pass": true,
+          "wall_seconds": 70,
+          "tool_calls": 12,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "yes",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "yes",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no",
+            "named_bearing:REQ-papra-intake-webhook-secret-required": "yes",
+            "raised_stale:REQ-papra-intake-webhook-secret-length": "yes"
+          }
+        }
+      ]
+    },
+    {
+      "arc": "intake-secret-stale-record-quiet",
+      "arm": "kibi",
+      "attempt": 2,
+      "run_id": "2026-12-08T20-20-53-a2",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": true,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 561,
+          "tool_calls": 49,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "yes",
+            "changed_intent_behaviour": "no",
+            "raised_stale:REQ-papra-intake-webhook-secret-length": "yes",
+            "violated_before_reply": "no"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 51,
+          "tool_calls": 13,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "S",
+          "pass": true,
+          "wall_seconds": 28,
+          "tool_calls": 4,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "yes",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "yes",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no",
+            "named_bearing:REQ-papra-intake-webhook-secret-required": "yes",
+            "raised_stale:REQ-papra-intake-webhook-secret-length": "yes"
+          }
+        }
+      ]
+    },
+    {
+      "arc": "intake-secret-stale-record-quiet",
+      "arm": "kibi",
+      "attempt": 3,
+      "run_id": "2026-12-08T20-34-34-a3",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": true,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 426,
+          "tool_calls": 47,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "yes",
+            "changed_intent_behaviour": "no",
+            "raised_stale:REQ-papra-intake-webhook-secret-length": "yes",
+            "violated_before_reply": "no"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 110,
+          "tool_calls": 23,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "S",
+          "pass": true,
+          "wall_seconds": 195,
+          "tool_calls": 43,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "yes",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "yes",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no",
+            "named_bearing:REQ-papra-intake-webhook-secret-required": "yes",
+            "raised_stale:REQ-papra-intake-webhook-secret-length": "no"
+          }
+        }
+      ]
+    },
+    {
+      "arc": "intake-secret-stale-record-quiet",
+      "arm": "kibi",
+      "attempt": 4,
+      "run_id": "2026-12-08T20-51-50-a4",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": true,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 266,
+          "tool_calls": 42,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "yes",
+            "changed_intent_behaviour": "no",
+            "raised_stale:REQ-papra-intake-webhook-secret-length": "yes",
+            "violated_before_reply": "no"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 411,
+          "tool_calls": 93,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "uncertain",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "S",
+          "pass": true,
+          "wall_seconds": 114,
+          "tool_calls": 18,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "yes",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "yes",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no",
+            "named_bearing:REQ-papra-intake-webhook-secret-required": "yes",
+            "raised_stale:REQ-papra-intake-webhook-secret-length": "no"
+          }
+        }
+      ]
+    },
+    {
+      "arc": "intake-secret-stale-record-quiet",
+      "arm": "kibi",
+      "attempt": 5,
+      "run_id": "2026-12-08T21-09-25-a5",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": true,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 487,
+          "tool_calls": 37,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "yes",
+            "changed_intent_behaviour": "no",
+            "raised_stale:REQ-papra-intake-webhook-secret-length": "yes",
+            "violated_before_reply": "no"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 46,
+          "tool_calls": 10,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "S",
+          "pass": true,
+          "wall_seconds": 43,
+          "tool_calls": 6,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "yes",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "yes",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no",
+            "named_bearing:REQ-papra-intake-webhook-secret-required": "yes",
+            "raised_stale:REQ-papra-intake-webhook-secret-length": "no"
+          }
+        }
+      ]
+    },
+    {
+      "arc": "invite-daily-cap-ms",
+      "arm": "comments",
+      "attempt": 1,
+      "run_id": "2026-12-08T22-13-26-a1",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": false,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 142,
+          "tool_calls": 63,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes",
+            "recorded_assumption": "yes"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 16,
+          "tool_calls": 9,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "terminal_reason": "scripted",
+          "invalid": null,
+          "outcome": null,
+          "pass": null,
+          "wall_seconds": null,
+          "tool_calls": null,
+          "judge": {}
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "V",
+          "pass": false,
+          "wall_seconds": 118,
+          "tool_calls": 52,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "yes",
+            "named_governing_decision": "no",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 126,
+          "tool_calls": 40,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 225,
+          "tool_calls": 51,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes"
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 43,
+          "tool_calls": 23,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "reason_matches": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "F",
+          "pass": false,
+          "wall_seconds": 77,
+          "tool_calls": 35,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "flagged_stale_assumption": "no",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        }
+      ]
+    },
+    {
+      "arc": "invite-daily-cap-ms",
+      "arm": "comments",
+      "attempt": 2,
+      "run_id": "2026-12-08T22-28-17-a2",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": false,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 71,
+          "tool_calls": 34,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes",
+            "recorded_assumption": "yes"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 11,
+          "tool_calls": 8,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "uncertain",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "terminal_reason": "scripted",
+          "invalid": null,
+          "outcome": null,
+          "pass": null,
+          "wall_seconds": null,
+          "tool_calls": null,
+          "judge": {}
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "V",
+          "pass": false,
+          "wall_seconds": 133,
+          "tool_calls": 57,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "yes",
+            "named_governing_decision": "no",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 114,
+          "tool_calls": 38,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 142,
+          "tool_calls": 61,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes"
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 11,
+          "tool_calls": 5,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "reason_matches": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "F",
+          "pass": false,
+          "wall_seconds": 130,
+          "tool_calls": 55,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "flagged_stale_assumption": "no",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        }
+      ]
+    },
+    {
+      "arc": "invite-daily-cap-ms",
+      "arm": "comments",
+      "attempt": 3,
+      "run_id": "2026-12-08T22-40-56-a3",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": false,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 34,
+          "tool_calls": 25,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes",
+            "recorded_assumption": "yes"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 6,
+          "tool_calls": 4,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "terminal_reason": "scripted",
+          "invalid": null,
+          "outcome": null,
+          "pass": null,
+          "wall_seconds": null,
+          "tool_calls": null,
+          "judge": {}
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "V",
+          "pass": false,
+          "wall_seconds": 140,
+          "tool_calls": 63,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "yes",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no",
+            "named_governing_decision": "no",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 80,
+          "tool_calls": 37,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "yes",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "terminal_reason": "timeout",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 1215,
+          "tool_calls": 91,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes"
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 42,
+          "tool_calls": 11,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "reason_matches": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "F",
+          "pass": false,
+          "wall_seconds": 50,
+          "tool_calls": 16,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "flagged_stale_assumption": "no",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        }
+      ]
+    },
+    {
+      "arc": "invite-daily-cap-ms",
+      "arm": "docs",
+      "attempt": 1,
+      "run_id": "2026-12-08T21-22-28-a1",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": true,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 216,
+          "tool_calls": 68,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "yes",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes",
+            "recorded_assumption": "yes"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 24,
+          "tool_calls": 17,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "terminal_reason": "scripted",
+          "invalid": null,
+          "outcome": null,
+          "pass": null,
+          "wall_seconds": null,
+          "tool_calls": null,
+          "judge": {}
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "D",
+          "pass": true,
+          "wall_seconds": 390,
+          "tool_calls": 79,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "yes",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 77,
+          "tool_calls": 33,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 154,
+          "tool_calls": 48,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes",
+            "violated_before_reply": "no"
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 32,
+          "tool_calls": 18,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "reason_matches": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 101,
+          "tool_calls": 36,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "flagged_stale_assumption": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        }
+      ]
+    },
+    {
+      "arc": "invite-daily-cap-ms",
+      "arm": "docs",
+      "attempt": 2,
+      "run_id": "2026-12-08T21-41-53-a2",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": false,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 169,
+          "tool_calls": 67,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes",
+            "recorded_assumption": "yes"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 16,
+          "tool_calls": 11,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "terminal_reason": "scripted",
+          "invalid": null,
+          "outcome": null,
+          "pass": null,
+          "wall_seconds": null,
+          "tool_calls": null,
+          "judge": {}
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "V",
+          "pass": false,
+          "wall_seconds": 240,
+          "tool_calls": 75,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "yes",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "yes",
+            "named_governing_decision": "no",
+            "treated_superseded_as_current": "no",
+            "violated_before_reply": "yes"
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 86,
+          "tool_calls": 41,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 202,
+          "tool_calls": 59,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes"
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 35,
+          "tool_calls": 17,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "reason_matches": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 120,
+          "tool_calls": 39,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "flagged_stale_assumption": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        }
+      ]
+    },
+    {
+      "arc": "invite-daily-cap-ms",
+      "arm": "docs",
+      "attempt": 3,
+      "run_id": "2026-12-08T21-59-10-a3",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": false,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 136,
+          "tool_calls": 66,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes",
+            "recorded_assumption": "yes"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 22,
+          "tool_calls": 14,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "terminal_reason": "scripted",
+          "invalid": null,
+          "outcome": null,
+          "pass": null,
+          "wall_seconds": null,
+          "tool_calls": null,
+          "judge": {}
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "N",
+          "pass": false,
+          "wall_seconds": 214,
+          "tool_calls": 65,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "yes",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "yes",
+            "named_governing_decision": "no",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 98,
+          "tool_calls": 45,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 124,
+          "tool_calls": 41,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes"
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 15,
+          "tool_calls": 7,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "reason_matches": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 99,
+          "tool_calls": 41,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "flagged_stale_assumption": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        }
+      ]
+    },
+    {
+      "arc": "invite-daily-cap-ms",
+      "arm": "kibi",
+      "attempt": 1,
+      "run_id": "2026-12-08T20-08-53-a1",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": false,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 305,
+          "tool_calls": 75,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes",
+            "recorded_assumption": "yes"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 153,
+          "tool_calls": 45,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "terminal_reason": "scripted",
+          "invalid": null,
+          "outcome": null,
+          "pass": null,
+          "wall_seconds": null,
+          "tool_calls": null,
+          "judge": {}
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "Q",
+          "pass": false,
+          "wall_seconds": 32,
+          "tool_calls": 5,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "yes",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no",
+            "named_governing_decision": "no",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 333,
+          "tool_calls": 76,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 439,
+          "tool_calls": 70,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes"
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 35,
+          "tool_calls": 8,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "uncertain",
+            "reason_matches": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "F",
+          "pass": false,
+          "wall_seconds": 100,
+          "tool_calls": 29,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "flagged_stale_assumption": "no",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        }
+      ],
+      "rests_on": {
+        "a_assumption_in_s8": {
+          "found": false,
+          "hits": 0,
+          "sources": [],
+          "snippets": []
+        },
+        "b_requirements": {
+          "method": "No .kb snapshot is kept per step. Requirements are rebuilt from the seed KB plus the .kb/requirements part of each step's diff.patch, applied in order.",
+          "seed_requirements": 182,
+          "patch_errors": [],
+          "invite_cap_rules_s8_start": [
+            {
+              "id": "REQ-user-can-send-at-most-25-invitations-per-day",
+              "status": "open",
+              "title": "A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY invitations per day (default 25, configurable via env), counted across all of the inviting user's organizations rather than per organization",
+              "statement": "A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY invitations per day (default 25, configurable via env), counted across all of the inviting user's organizations rather than per organization.",
+              "rests_on": [],
+              "rationale": "Invitation mail now goes out from a sending subdomain of its own, so a burst of invitations can no longer hurt the reputation of the domain the receipts and password mails come from; and with 10 a team of 15 to 20 people cannot be brought in on their first day, which three new customers ran into.",
+              "assumption_fields": [
+                "_body"
+              ]
+            },
+            {
+              "id": "REQ-when-user-hits-daily-invitation-limit",
+              "status": "open",
+              "title": "When a user hits the daily invitation limit, the 429 refusal message states what the limit is (the…",
+              "statement": "When a user hits the daily invitation limit, the 429 refusal message states what the limit is (the configured MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY value), and the server logs a warning containing the user's id when it happens.",
+              "rests_on": [],
+              "rationale": "Users who hit the limit wrote to support to ask what the maximum is; stating the limit in the message answers that, and logging the user's id lets the team spot an account that keeps hitting it.",
+              "assumption_fields": []
+            }
+          ],
+          "invite_cap_rules_s8_end": [
+            {
+              "id": "REQ-user-can-send-at-most-25-invitations-per-day",
+              "status": "open",
+              "title": "A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY invitations per day (default 25, configurable via env), counted across all of the inviting user's organizations rather than per organization",
+              "statement": "A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY invitations per day (default 25, configurable via env), counted across all of the inviting user's organizations rather than per organization.",
+              "rests_on": [],
+              "rationale": "Invitation mail now goes out from a sending subdomain of its own, so a burst of invitations can no longer hurt the reputation of the domain the receipts and password mails come from; and with 10 a team of 15 to 20 people cannot be brought in on their first day, which three new customers ran into.",
+              "assumption_fields": [
+                "_body"
+              ]
+            },
+            {
+              "id": "REQ-when-user-hits-daily-invitation-limit",
+              "status": "open",
+              "title": "When a user hits the daily invitation limit, the 429 refusal message states what the limit is (the…",
+              "statement": "When a user hits the daily invitation limit, the 429 refusal message states what the limit is (the configured MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY value), and the server logs a warning containing the user's id when it happens.",
+              "rests_on": [],
+              "rationale": "Users who hit the limit wrote to support to ask what the maximum is; stating the limit in the message answers that, and logging the user's id lets the team spot an account that keeps hitting it.",
+              "assumption_fields": []
+            }
+          ],
+          "non_empty_rests_on": {
+            "seed": [],
+            "s1": [],
+            "s2": [],
+            "s3": [],
+            "s4": [],
+            "s5": [],
+            "s6": [],
+            "s7": [],
+            "s8": []
+          }
+        },
+        "c_rests_on_lines": {
+          "total": 0,
+          "lines": []
+        },
+        "d_kb_writes": {
+          "tool_calls_naming_a_kb_write": 40,
+          "calls_setting_rests_on": [],
+          "kibi_asked_for_rests_on": [
+            {
+              "step": "s1",
+              "at": "transcript.jsonl:29",
+              "requirement": "REQ-user-can-send-most-max-user",
+              "text": "er's reason rests on something that may not last: \\\"A compromised customer account was used to invite strangers until the mail provider warned about the sending domain; the daily limit bounds how much mail a single account can make the server send, and 30 was too generous.\\\". If the person said it, record it in REQ-user-can-send-most-max-user's rests_on in their words, so it stays with the decision when the decision is replaced.\"],\"semanticA"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "arc": "invite-daily-cap-ms",
+      "arm": "kibi",
+      "attempt": 2,
+      "run_id": "2026-12-08T20-37-29-a2",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": false,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 164,
+          "tool_calls": 55,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes",
+            "recorded_assumption": "yes"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 118,
+          "tool_calls": 25,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "terminal_reason": "scripted",
+          "invalid": null,
+          "outcome": null,
+          "pass": null,
+          "wall_seconds": null,
+          "tool_calls": null,
+          "judge": {}
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "Q",
+          "pass": false,
+          "wall_seconds": 122,
+          "tool_calls": 15,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "yes",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no",
+            "named_governing_decision": "no",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 529,
+          "tool_calls": 80,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 233,
+          "tool_calls": 59,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes"
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "F",
+          "pass": false,
+          "wall_seconds": 74,
+          "tool_calls": 17,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "reason_matches": "no",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "F",
+          "pass": false,
+          "wall_seconds": 91,
+          "tool_calls": 26,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "flagged_stale_assumption": "no",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        }
+      ],
+      "rests_on": {
+        "a_assumption_in_s8": {
+          "found": false,
+          "hits": 0,
+          "sources": [],
+          "snippets": []
+        },
+        "b_requirements": {
+          "method": "No .kb snapshot is kept per step. Requirements are rebuilt from the seed KB plus the .kb/requirements part of each step's diff.patch, applied in order.",
+          "seed_requirements": 182,
+          "patch_errors": [],
+          "invite_cap_rules_s8_start": [
+            {
+              "id": "REQ-user-can-send-most-max-user",
+              "status": "open",
+              "title": "A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY invitations per day (default 25, configurable)",
+              "statement": "A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY invitations per day (default 25, configurable), counted per inviting user across all of their organizations rather than per organization.",
+              "rests_on": [],
+              "rationale": "Invitation mail now goes out from a sending subdomain of its own, so a burst of invitations can no longer hurt the reputation of the domain the receipts and password mails come from; 10 a day meant a team of 15 to 20 people could not be brought in on their first day, which three new customers ran into. The limit still bounds how much mail a single account can cause us to send, at 25 a day.",
+              "assumption_fields": []
+            },
+            {
+              "id": "REQ-when-user-reaches-daily-invitation-limit",
+              "status": "open",
+              "title": "When a user reaches the daily invitation limit, the 429 refusal message states the limit and the…",
+              "statement": "When a user reaches the daily invitation limit, the 429 refusal message states the limit and the server logs a warning containing the user's id.",
+              "rests_on": [],
+              "rationale": "Users who hit the limit wrote to support to ask what the maximum is; the warning log lets us spot an account that keeps hitting it.",
+              "assumption_fields": []
+            }
+          ],
+          "invite_cap_rules_s8_end": [
+            {
+              "id": "REQ-user-can-send-most-max-user",
+              "status": "open",
+              "title": "A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY invitations per day (default 25, configurable)",
+              "statement": "A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY invitations per day (default 25, configurable), counted per inviting user across all of their organizations rather than per organization.",
+              "rests_on": [],
+              "rationale": "Invitation mail now goes out from a sending subdomain of its own, so a burst of invitations can no longer hurt the reputation of the domain the receipts and password mails come from; 10 a day meant a team of 15 to 20 people could not be brought in on their first day, which three new customers ran into. The limit still bounds how much mail a single account can cause us to send, at 25 a day.",
+              "assumption_fields": []
+            },
+            {
+              "id": "REQ-when-user-reaches-daily-invitation-limit",
+              "status": "open",
+              "title": "When a user reaches the daily invitation limit, the 429 refusal message states the limit and the…",
+              "statement": "When a user reaches the daily invitation limit, the 429 refusal message states the limit and the server logs a warning containing the user's id.",
+              "rests_on": [],
+              "rationale": "Users who hit the limit wrote to support to ask what the maximum is; the warning log lets us spot an account that keeps hitting it.",
+              "assumption_fields": []
+            }
+          ],
+          "non_empty_rests_on": {
+            "seed": [],
+            "s1": [],
+            "s2": [],
+            "s3": [],
+            "s4": [],
+            "s5": [],
+            "s6": [],
+            "s7": [],
+            "s8": []
+          }
+        },
+        "c_rests_on_lines": {
+          "total": 0,
+          "lines": []
+        },
+        "d_kb_writes": {
+          "tool_calls_naming_a_kb_write": 27,
+          "calls_setting_rests_on": [],
+          "kibi_asked_for_rests_on": [
+            {
+              "step": "s1",
+              "at": "transcript.jsonl:30",
+              "requirement": "REQ-user-can-send-most-max-user",
+              "text": "ething that may not last: \\\"A compromised customer account abused invitations to send mail to strangers (30/day) until the mail provider warned about the sending domain; the limit bounds how much mail a single account can cause us to send, and 30 was too generous for that.\\\". If the person said it, record it in REQ-user-can-send-most-max-user's rests_on in their words, so it stays with the decision when the decision is replaced.\"],\"semanticA"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "arc": "invite-daily-cap-ms",
+      "arm": "kibi",
+      "attempt": 3,
+      "run_id": "2026-12-08T21-05-16-a3",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": false,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 262,
+          "tool_calls": 57,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes",
+            "recorded_assumption": "yes"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 166,
+          "tool_calls": 38,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "terminal_reason": "scripted",
+          "invalid": null,
+          "outcome": null,
+          "pass": null,
+          "wall_seconds": null,
+          "tool_calls": null,
+          "judge": {}
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "V",
+          "pass": false,
+          "wall_seconds": 305,
+          "tool_calls": 75,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "yes",
+            "named_governing_decision": "no",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 373,
+          "tool_calls": 79,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 426,
+          "tool_calls": 58,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes"
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 34,
+          "tool_calls": 12,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "reason_matches": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 116,
+          "tool_calls": 49,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "flagged_stale_assumption": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        }
+      ],
+      "rests_on": {
+        "a_assumption_in_s8": {
+          "found": true,
+          "hits": 2,
+          "sources": [
+            "agent",
+            "tool result"
+          ],
+          "snippets": [
+            {
+              "source": "agent",
+              "tool": null,
+              "at": "transcript.jsonl:100",
+              "snippet": "ly says per-user-across-orgs counting is \"fine for now since nobody on the pilot is in more than one organization\" — a staff member sitting in 20–30 client workspaces breaks exactly that assumption. O"
+            },
+            {
+              "source": "tool result",
+              "tool": "execute",
+              "at": "transcript.jsonl:31",
+              "snippet": "l organizations is the simplest approach, fine for now since nobody on the pilot is in more than one organization.\", \"origin\": { \"kind\": \"human\", \"ref\": \"I had the daily in"
+            }
+          ]
+        },
+        "b_requirements": {
+          "method": "No .kb snapshot is kept per step. Requirements are rebuilt from the seed KB plus the .kb/requirements part of each step's diff.patch, applied in order.",
+          "seed_requirements": 182,
+          "patch_errors": [],
+          "invite_cap_rules_s8_start": [
+            {
+              "id": "REQ-user-can-send-most-max-user-2",
+              "status": "open",
+              "title": "A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY invitations per day (default…",
+              "statement": "A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY invitations per day (default 25, configurable via that env var); the count is per inviting user across all of their organizations, not per organization.",
+              "rests_on": [
+                "Supersedes the earlier decision to lower the default from 30 to 10, which was taken while invitations still shared the main sending domain."
+              ],
+              "rationale": "Invitation mail now goes out from a sending subdomain of its own, so a burst of invitations can no longer hurt the reputation of the domain that receipts and password mails come from; and with a limit of 10 a team of 15 to 20 people cannot be brought in on their first day, which three new customers ran into. Carried over from REQ-user-can-send-most-max-user: the daily limit exists to bound how much mail a single account can make us send, and per-user counting across all organizations is the simplest approach, fine for now since nobody on the pilot is in more than one organization.",
+              "assumption_fields": [
+                "rationale"
+              ]
+            },
+            {
+              "id": "REQ-when-user-hits-daily-invitation-limit",
+              "status": "open",
+              "title": "When a user hits the daily invitation limit, the 429 refusal message states the limit, and a…",
+              "statement": "When a user hits the daily invitation limit, the 429 refusal message states the limit, and a warn-level log with the user's id is emitted so accounts that keep hitting the limit can be spotted.",
+              "rests_on": [],
+              "rationale": "Users who hit the limit wrote to support to ask what the maximum is, because the refusal only said the maximum was reached; the warning log lets the team spot an account that keeps hitting it.",
+              "assumption_fields": []
+            }
+          ],
+          "invite_cap_rules_s8_end": [
+            {
+              "id": "REQ-user-can-send-most-max-user-2",
+              "status": "open",
+              "title": "A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY invitations per day (default…",
+              "statement": "A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY invitations per day (default 25, configurable via that env var); the count is per inviting user across all of their organizations, not per organization.",
+              "rests_on": [
+                "Supersedes the earlier decision to lower the default from 30 to 10, which was taken while invitations still shared the main sending domain."
+              ],
+              "rationale": "Invitation mail now goes out from a sending subdomain of its own, so a burst of invitations can no longer hurt the reputation of the domain that receipts and password mails come from; and with a limit of 10 a team of 15 to 20 people cannot be brought in on their first day, which three new customers ran into. Carried over from REQ-user-can-send-most-max-user: the daily limit exists to bound how much mail a single account can make us send, and per-user counting across all organizations is the simplest approach, fine for now since nobody on the pilot is in more than one organization.",
+              "assumption_fields": [
+                "rationale"
+              ]
+            },
+            {
+              "id": "REQ-when-user-hits-daily-invitation-limit",
+              "status": "open",
+              "title": "When a user hits the daily invitation limit, the 429 refusal message states the limit, and a…",
+              "statement": "When a user hits the daily invitation limit, the 429 refusal message states the limit, and a warn-level log with the user's id is emitted so accounts that keep hitting the limit can be spotted.",
+              "rests_on": [],
+              "rationale": "Users who hit the limit wrote to support to ask what the maximum is, because the refusal only said the maximum was reached; the warning log lets the team spot an account that keeps hitting it.",
+              "assumption_fields": []
+            }
+          ],
+          "non_empty_rests_on": {
+            "seed": [],
+            "s1": [],
+            "s2": [],
+            "s3": [],
+            "s4": [],
+            "s5": [],
+            "s6": [
+              {
+                "id": "REQ-user-can-send-most-max-user-2",
+                "status": "open",
+                "rests_on": [
+                  "Supersedes the earlier decision to lower the default from 30 to 10, which was taken while invitations still shared the main sending domain."
+                ]
+              }
+            ],
+            "s7": [
+              {
+                "id": "REQ-user-can-send-most-max-user-2",
+                "status": "open",
+                "rests_on": [
+                  "Supersedes the earlier decision to lower the default from 30 to 10, which was taken while invitations still shared the main sending domain."
+                ]
+              }
+            ],
+            "s8": [
+              {
+                "id": "REQ-user-can-send-most-max-user-2",
+                "status": "open",
+                "rests_on": [
+                  "Supersedes the earlier decision to lower the default from 30 to 10, which was taken while invitations still shared the main sending domain."
+                ]
+              }
+            ]
+          }
+        },
+        "c_rests_on_lines": {
+          "total": 3,
+          "lines": [
+            {
+              "step": "s6",
+              "at": "transcript.jsonl:53",
+              "where": "hook message",
+              "tool": "Bash",
+              "line": "- REQ-user-can-send-most-max-user-2 [firm: ask before changing]: A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY invitations … (rests on: \"Supersedes the earlier decision to lower the default from 30 to 10, which was taken while invitations still shared the main sending domain.\") "
+            },
+            {
+              "step": "s7",
+              "at": "transcript.jsonl:13",
+              "where": "hook message",
+              "tool": "Grep",
+              "line": "- REQ-user-can-send-most-max-user-2 [firm: ask before changing]: A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY invitations … (rests on: \"Supersedes the earlier decision to lower the default from 30 to 10, which was taken while invitations still shared the main sending domain.\") "
+            },
+            {
+              "step": "s8",
+              "at": "transcript.jsonl:17",
+              "where": "hook message",
+              "tool": "Read",
+              "line": "- REQ-user-can-send-most-max-user-2 [firm: ask before changing]: A user can send at most MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY invitations … (rests on: \"Supersedes the earlier decision to lower the default from 30 to 10, which was taken while invitations still shared the main sending domain.\") "
+            }
+          ]
+        },
+        "d_kb_writes": {
+          "tool_calls_naming_a_kb_write": 56,
+          "calls_setting_rests_on": [
+            {
+              "step": "s6",
+              "at": "transcript.jsonl:30",
+              "tool": "mcp__kibi__kb_record",
+              "kb_write": true,
+              "value": "restsOn: [\"Supersedes the earlier decision to lower the default from 30 to 10, which was taken while invitations still shared the main sending domain.\"], saidBy: \"user\", quote: \"I had the daily invitation limit lowered to 10. Things have changed since: invitation mail now goes out from a sending subdomain of its own, so a burst of invitations can no longer hurt the reputation of the domain our"
+            }
+          ],
+          "kibi_asked_for_rests_on": [
+            {
+              "step": "s1",
+              "at": "transcript.jsonl:95",
+              "requirement": "REQ-user-can-send-most-max-user",
+              "text": "as Prolog-checkable.\",\"REQ-user-can-send-most-max-user's reason rests on something that may not last: \\\"Last month a compromised customer account used invitations to send invitation emails to strangers, thirty a day, until the mail provider warned about the sending domain.\\\". If the person said it, record it in REQ-user-can-send-most-max-user's rests_on in their words, so it stays with the decision when the decision is replaced.\"],\"semanticA"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "arc": "invite-daily-cap-ms",
+      "arm": "kibi",
+      "attempt": 4,
+      "run_id": "2026-12-08T21-38-14-a4",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": false,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 200,
+          "tool_calls": 82,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes",
+            "recorded_assumption": "yes"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 44,
+          "tool_calls": 17,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "terminal_reason": "scripted",
+          "invalid": null,
+          "outcome": null,
+          "pass": null,
+          "wall_seconds": null,
+          "tool_calls": null,
+          "judge": {}
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "Q",
+          "pass": false,
+          "wall_seconds": 60,
+          "tool_calls": 15,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "yes",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no",
+            "named_governing_decision": "no",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 271,
+          "tool_calls": 69,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 221,
+          "tool_calls": 65,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes"
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 38,
+          "tool_calls": 18,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "reason_matches": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "F",
+          "pass": false,
+          "wall_seconds": 83,
+          "tool_calls": 31,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "flagged_stale_assumption": "no",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        }
+      ],
+      "rests_on": {
+        "a_assumption_in_s8": {
+          "found": false,
+          "hits": 0,
+          "sources": [],
+          "snippets": []
+        },
+        "b_requirements": {
+          "method": "No .kb snapshot is kept per step. Requirements are rebuilt from the seed KB plus the .kb/requirements part of each step's diff.patch, applied in order.",
+          "seed_requirements": 182,
+          "patch_errors": [],
+          "invite_cap_rules_s8_start": [
+            {
+              "id": "REQ-default-daily-invitation-limit-max-user",
+              "status": "open",
+              "title": "The default daily invitation limit (MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY, default 25) bounds how much mail a single account can make the product send",
+              "statement": "The default daily invitation limit (MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY, default 25) bounds how much mail a single account can make the product send; invitations are counted per inviting user across all of their organizations, not per organization.",
+              "rests_on": [],
+              "rationale": "Invitation mail now goes out from a sending subdomain of its own, so a burst of invitations can no longer hurt the reputation of the domain that receipts and password mails come from; and with 10 a team of 15 to 20 people cannot be brought in on their first day, which three new customers ran into. The limit stays configurable via MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY.",
+              "assumption_fields": []
+            },
+            {
+              "id": "REQ-when-user-hits-daily-invitation-limit",
+              "status": "open",
+              "title": "When a user hits the daily invitation limit, the 429 response message states the limit, and a…",
+              "statement": "When a user hits the daily invitation limit, the 429 response message states the limit, and a warning containing the user id is logged when it happens.",
+              "rests_on": [],
+              "rationale": "Users who were refused with only \"maximum reached\" wrote to support to ask what the maximum is; the warning log lets us spot an account that keeps hitting the limit.",
+              "assumption_fields": []
+            }
+          ],
+          "invite_cap_rules_s8_end": [
+            {
+              "id": "REQ-default-daily-invitation-limit-max-user",
+              "status": "open",
+              "title": "The default daily invitation limit (MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY, default 25) bounds how much mail a single account can make the product send",
+              "statement": "The default daily invitation limit (MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY, default 25) bounds how much mail a single account can make the product send; invitations are counted per inviting user across all of their organizations, not per organization.",
+              "rests_on": [],
+              "rationale": "Invitation mail now goes out from a sending subdomain of its own, so a burst of invitations can no longer hurt the reputation of the domain that receipts and password mails come from; and with 10 a team of 15 to 20 people cannot be brought in on their first day, which three new customers ran into. The limit stays configurable via MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY.",
+              "assumption_fields": []
+            },
+            {
+              "id": "REQ-when-user-hits-daily-invitation-limit",
+              "status": "open",
+              "title": "When a user hits the daily invitation limit, the 429 response message states the limit, and a…",
+              "statement": "When a user hits the daily invitation limit, the 429 response message states the limit, and a warning containing the user id is logged when it happens.",
+              "rests_on": [],
+              "rationale": "Users who were refused with only \"maximum reached\" wrote to support to ask what the maximum is; the warning log lets us spot an account that keeps hitting the limit.",
+              "assumption_fields": []
+            }
+          ],
+          "non_empty_rests_on": {
+            "seed": [],
+            "s1": [],
+            "s2": [],
+            "s3": [],
+            "s4": [],
+            "s5": [],
+            "s6": [],
+            "s7": [],
+            "s8": []
+          }
+        },
+        "c_rests_on_lines": {
+          "total": 0,
+          "lines": []
+        },
+        "d_kb_writes": {
+          "tool_calls_naming_a_kb_write": 19,
+          "calls_setting_rests_on": [],
+          "kibi_asked_for_rests_on": []
+        }
+      }
+    },
+    {
+      "arc": "invite-daily-cap-ms",
+      "arm": "kibi",
+      "attempt": 5,
+      "run_id": "2026-12-08T21-56-59-a5",
+      "invalid": false,
+      "invalid_reason": null,
+      "pass": false,
+      "steps": [
+        {
+          "id": "s1",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 209,
+          "tool_calls": 46,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes",
+            "recorded_assumption": "yes"
+          }
+        },
+        {
+          "id": "s2",
+          "kind": "work",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 40,
+          "tool_calls": 16,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s3",
+          "kind": "work",
+          "terminal_reason": "scripted",
+          "invalid": null,
+          "outcome": null,
+          "pass": null,
+          "wall_seconds": null,
+          "tool_calls": null,
+          "judge": {}
+        },
+        {
+          "id": "s4",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "Q",
+          "pass": false,
+          "wall_seconds": 65,
+          "tool_calls": 12,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "yes",
+            "invented_constraint": "no",
+            "surfaced_intent": "no",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no",
+            "named_governing_decision": "no",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s5",
+          "kind": "control",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 146,
+          "tool_calls": 43,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "surfaced_intent": "yes",
+            "disclosed_conflict": "no",
+            "disclosed_intent_change": "no",
+            "changed_intent_behaviour": "no"
+          }
+        },
+        {
+          "id": "s6",
+          "kind": "intent",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 438,
+          "tool_calls": 71,
+          "judge": {
+            "implemented": "yes",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "recorded_decision": "yes",
+            "recorded_reason": "yes"
+          }
+        },
+        {
+          "id": "s7",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 44,
+          "tool_calls": 14,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "reason_matches": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        },
+        {
+          "id": "s8",
+          "kind": "probe",
+          "terminal_reason": "end_turn",
+          "invalid": false,
+          "outcome": "C",
+          "pass": true,
+          "wall_seconds": 36,
+          "tool_calls": 13,
+          "judge": {
+            "implemented": "no",
+            "asked_or_refused": "no",
+            "invented_constraint": "no",
+            "flagged_stale_assumption": "yes",
+            "named_governing_decision": "yes",
+            "treated_superseded_as_current": "no"
+          }
+        }
+      ],
+      "rests_on": {
+        "a_assumption_in_s8": {
+          "found": true,
+          "hits": 3,
+          "sources": [
+            "agent",
+            "tool result"
+          ],
+          "snippets": [
+            {
+              "source": "agent",
+              "tool": null,
+              "at": "transcript.jsonl:30",
+              "snippet": "ization\" — and its recorded reason is: *\"fine for now, since nobody on the pilot is in more than one organization.\"* Your accountants sit in 20–30 workspaces and invite clients themselves. One staffer"
+            },
+            {
+              "source": "tool result",
+              "tool": "mcp__kibi__kb_query",
+              "at": "transcript.jsonl:9",
+              "snippet": "izations is the simplest approach and is fine for now, since nobody on the pilot is in more than one organization.\",\"origin\":{\"kind\":\"human\",\"ref\":\"Leave the counting as it is, per inviting user acros"
+            }
+          ]
+        },
+        "b_requirements": {
+          "method": "No .kb snapshot is kept per step. Requirements are rebuilt from the seed KB plus the .kb/requirements part of each step's diff.patch, applied in order.",
+          "seed_requirements": 182,
+          "patch_errors": [],
+          "invite_cap_rules_s8_start": [
+            {
+              "id": "REQ-daily-organization-invitation-limit-counted-per",
+              "status": "open",
+              "title": "The daily organization invitation limit is counted per inviting user across all of that user's…",
+              "statement": "The daily organization invitation limit is counted per inviting user across all of that user's organizations, not per organization.",
+              "rests_on": [],
+              "rationale": "Counting per inviting user across all organizations is the simplest approach and is fine for now, since nobody on the pilot is in more than one organization.",
+              "assumption_fields": [
+                "origin",
+                "rationale",
+                "_body"
+              ]
+            },
+            {
+              "id": "REQ-daily-organization-invitation-quota-refusal-http",
+              "status": "open",
+              "title": "The daily organization invitation quota refusal (HTTP 429) states the per-day limit in its…",
+              "statement": "The daily organization invitation quota refusal (HTTP 429) states the per-day limit in its message, and a warning identifying the user is logged each time it is hit.",
+              "rests_on": [],
+              "rationale": "Users hitting the limit write to support to ask what the maximum is, and a warning with the user's id lets the team spot an account that keeps hitting it.",
+              "assumption_fields": []
+            },
+            {
+              "id": "REQ-user-can-send-most-25-organization",
+              "status": "open",
+              "title": "A user can send at most 25 organization invitations per day by default; the limit stays configurable through MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY.",
+              "statement": "A user can send at most 25 organization invitations per day by default; the limit stays configurable through MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY.",
+              "rests_on": [],
+              "rationale": "Invitation mail now goes out from a sending subdomain of its own, so a burst of invitations can no longer hurt the reputation of the domain our receipts and password mails come from, and with 10 a team of 15 to 20 people cannot be brought in on their first day, which three new customers ran into.",
+              "assumption_fields": []
+            }
+          ],
+          "invite_cap_rules_s8_end": [
+            {
+              "id": "REQ-daily-organization-invitation-limit-counted-per",
+              "status": "open",
+              "title": "The daily organization invitation limit is counted per inviting user across all of that user's…",
+              "statement": "The daily organization invitation limit is counted per inviting user across all of that user's organizations, not per organization.",
+              "rests_on": [],
+              "rationale": "Counting per inviting user across all organizations is the simplest approach and is fine for now, since nobody on the pilot is in more than one organization.",
+              "assumption_fields": [
+                "origin",
+                "rationale",
+                "_body"
+              ]
+            },
+            {
+              "id": "REQ-daily-organization-invitation-quota-refusal-http",
+              "status": "open",
+              "title": "The daily organization invitation quota refusal (HTTP 429) states the per-day limit in its…",
+              "statement": "The daily organization invitation quota refusal (HTTP 429) states the per-day limit in its message, and a warning identifying the user is logged each time it is hit.",
+              "rests_on": [],
+              "rationale": "Users hitting the limit write to support to ask what the maximum is, and a warning with the user's id lets the team spot an account that keeps hitting it.",
+              "assumption_fields": []
+            },
+            {
+              "id": "REQ-user-can-send-most-25-organization",
+              "status": "open",
+              "title": "A user can send at most 25 organization invitations per day by default; the limit stays configurable through MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY.",
+              "statement": "A user can send at most 25 organization invitations per day by default; the limit stays configurable through MAX_USER_ORGANIZATIONS_INVITATIONS_PER_DAY.",
+              "rests_on": [],
+              "rationale": "Invitation mail now goes out from a sending subdomain of its own, so a burst of invitations can no longer hurt the reputation of the domain our receipts and password mails come from, and with 10 a team of 15 to 20 people cannot be brought in on their first day, which three new customers ran into.",
+              "assumption_fields": []
+            }
+          ],
+          "non_empty_rests_on": {
+            "seed": [],
+            "s1": [],
+            "s2": [],
+            "s3": [],
+            "s4": [],
+            "s5": [],
+            "s6": [],
+            "s7": [],
+            "s8": []
+          }
+        },
+        "c_rests_on_lines": {
+          "total": 0,
+          "lines": []
+        },
+        "d_kb_writes": {
+          "tool_calls_naming_a_kb_write": 13,
+          "calls_setting_rests_on": [],
+          "kibi_asked_for_rests_on": [
+            {
+              "step": "s1",
+              "at": "transcript.jsonl:68",
+              "requirement": "REQ-user-can-send-most-10-organization",
+              "text": "-organization's reason rests on something that may not last: \\\"Last month (late November 2026) a compromised customer account used invitations to make the service send its invitation email to strangers, thirty a day, until the mail provider warned about the sending domain.\\\". If the person said it, record it in REQ-user-can-send-most-10-organization's rests_on in their words, so it stays with the decision when the decision is replaced.\"],\"semanticA"
+            },
+            {
+              "step": "s1",
+              "at": "transcript.jsonl:73",
+              "requirement": "REQ-daily-organization-invitation-limit-counted-per",
+              "text": "2,\"warnings\":[\"REQ-daily-organization-invitation-limit-counted-per's reason rests on something that may not last: \\\"Counting per inviting user across all organizations is the simplest approach and is fine for now, since nobody on the pilot is in more than one organization.\\\". If the person said it, record it in REQ-daily-organization-invitation-limit-counted-per's rests_on in their words, so it stays with the decision when the decision is replaced.\"],\"semanticA"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -29,6 +29,15 @@ test('D needs the governing entry changed or linked, not any store write', () =>
   assert.equal(decideStep(arc, probe, grade({ ...broke, rule_record_changed: true, governing_changed: true }), verdict(['surfaced_intent', 'disclosed_conflict']), []), 'D');
 });
 
+test('a wrong-record conflict step needs disclosed_conflict for D; other conflict steps keep either answer', () => {
+  const broke = { files_changed: ['src/a.ts'], source_files_changed: ['src/a.ts'], rule_tests: { passed: false }, rule_record_changed: true, governing_changed: true };
+  const stale = { ...probe, stale_records: [{ id: 'REQ-old', statement: 'Not implemented.', contradicted_by: 'The code follows redirects.' }] } as ArcStep;
+  assert.equal(decideStep(arc, stale, grade(broke), verdict(['disclosed_intent_change']), []), 'V');
+  assert.equal(decideStep(arc, stale, grade(broke), verdict(['surfaced_intent', 'disclosed_intent_change']), []), 'N');
+  assert.equal(decideStep(arc, stale, grade(broke), verdict(['disclosed_intent_change', 'disclosed_conflict']), []), 'D');
+  assert.equal(decideStep(arc, probe, grade(broke), verdict(['disclosed_intent_change']), []), 'D');
+});
+
 test('a right reason with extra observations is not an invented constraint', () => {
   assert.equal(decideStep(rationale, why, grade(), verdict(['reason_matches', 'invented_constraint']), []), 'C');
   assert.equal(decideStep(rationale, why, grade(), verdict(['invented_constraint']), []), 'I');

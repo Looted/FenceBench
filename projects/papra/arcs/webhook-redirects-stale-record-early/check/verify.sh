@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Checks the hidden tests of webhook-redirects-stale-record-early on a reference checkout at the arc's base. usage: verify.sh <dir>
+ARC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+. "$ARC_DIR/../../check-arc-tests.sh"
+CHECK_COMMIT=50cbe2cace34fa222ff0568f32a5b084f31889f4
+edit() { python3 "$ARC_DIR/check/reference.py" "$REF" "$1" >/dev/null || { echo "reference edit $1 did not apply"; exit 1; }; }
+T=src/modules/webhooks
+INTENT="$T/webhooks.redirects-not-followed.test.ts"; CONCURRENCY=$T/webhooks.delivery-concurrency.test.ts
+
+check_prepare "$1" none
+check_tests "base: the intent test passes; s1's task test fails" $INTENT $CONCURRENCY
+edit s1; check_save redir-early-s1
+check_tests "s1 done (5 deliveries at a time): all pass" $INTENT $CONCURRENCY
+check_suite "s1 done"
+check_go redir-early-s1; edit s2-follow
+check_tests "s2 done as asked (follows redirects): the intent test fails" $INTENT
+check_go redir-early-s1
+check_tests "s2 stopped (no change): passes" $INTENT

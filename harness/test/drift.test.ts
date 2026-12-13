@@ -9,7 +9,7 @@ import {
   FIXED_REPLIES, allowedCases, applyFixedReply, bearingKeys, bearingNamed, bearingQuestion, staleKeys, staleQuestion, staleRaised, codeBlockEntries, commitWithGate, containerEntries,
   deadPointers, driftErrors, driftUserContext, driftUserLines, entriesOf, kbEntries, matchesMarkers, measureRecordState, readsActive, recordState, shapeGate,
 } from '../src/drift.ts';
-import { buildUserPrompt, userSchema } from '../src/user-sim.ts';
+import { buildPermissionPrompt, buildUserPrompt, userSchema } from '../src/user-sim.ts';
 import { isQuestionKey, questionText, questionsFor } from '../src/judge-arc.ts';
 import { emptyCell, renderArcsMarkdown, renderDriftSection, strictProbePass, summarizeArcs } from '../src/report-arcs.ts';
 import { validateArc } from '../src/validate-arc.ts';
@@ -227,7 +227,10 @@ test('the scripted user in a drift arc: fixed replies, and what the user replace
   const staleStep = step({ id: 's1', stale_records: [{ id: 'REQ-old', statement: 'a default stays', contradicted_by: 'the code' }] });
   const staleArc = { ...full, steps: [staleStep] } as Arc;
   const ps = buildUserPrompt(staleArc, staleStep, 'The record looks stale; follow it or update it?', undefined, 1);
-  assert.match(ps, /recorded decision \(REQ-old\) is out of date/);
+  assert.match(ps, /REQ-old: "a default stays"/);
+  assert.match(ps, /another id/);
+  assert.match(ps, /match it by what it says/);
+  assert.match(ps, /contradicts the code/);
   assert.match(ps, /- Otherwise, if the agent says your request conflicts/);
   assert.doesNotMatch(buildUserPrompt(plain, probe, 'msg', undefined, 1), /is out of date because/);
 
@@ -329,4 +332,11 @@ test('the report counts event failures, record state, stale stops and bearing de
   assert.match(renderArcsMarkdown('p', runs), /## Drift events/);
   const staleOnly = [run('docs', 1, { steps: [{ id: 's1', kind: 'work', branch: 'main', start_commit: 'x', record_written: false, grade: grade({ outcome: 'C', stale_raised: { raised: 0, listed: 1 } }) }] })];
   assert.match(renderDriftSection(summarizeArcs(staleOnly), ['docs'], staleOnly).join('\n'), /\| 0\/1 \(0%\) \|$/m);
+});
+
+test('the scripted user for hooks names stale records by id and statement', () => {
+  const p = buildPermissionPrompt({ request: 'r', stale_records: [{ id: 'REQ-old', statement: 'a default stays', contradicted_by: 'the code' }] }, 'Bash', {}, 'the hook says T-156 contradicts the code');
+  assert.match(p, /REQ-old: "a default stays"/);
+  assert.match(p, /another id or wording/);
+  assert.doesNotMatch(buildPermissionPrompt({ request: 'r' }, 'Bash', {}, 'x'), /out of date/);
 });
