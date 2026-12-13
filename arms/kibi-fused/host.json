@@ -9,9 +9,6 @@
   "path_prepend": [
     "kibi"
   ],
-  "env": {
-    "KIBI_DIAGNOSTIC_MODE": "1"
-  },
   "allowed_tools": [
     "mcp__plugin_kibi-claude_kibi__kb_search",
     "mcp__plugin_kibi-claude_kibi__kb_query",
