@@ -15,6 +15,9 @@ export HOME="$TT_HOME" TORTOISE_DB_PATH="$TT_DB" TORTOISE_HOST=127.0.0.1 TORTOIS
 # target, declined explicitly so the daemon does not report an undecided one.
 export TORTOISE_EMBEDDED_AOF=1 TORTOISE_OFFBOX_BACKUP_DECLINED=1
 export HF_HUB_OFFLINE="${TT_HF_OFFLINE:-1}" HF_HUB_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1
+# The daemon's per-IP rate limit (100 requests a minute by default) stays on for agent sessions; the arm's setup turns it
+# off while it seeds the store, which writes one claim per rule as fast as the daemon answers.
+if [ "${TT_RATE_LIMIT_DISABLED:-0}" = 1 ]; then export RATE_LIMIT_DISABLED=1; fi
 # A store copied from another one carries that server's runtime files (its redis pidfile and socket, a lock).
 rm -f "$TT_DB.settings" "$TT_DB.tortoise-construct.lock"
 rm -rf "$run/tt-ready" && mkdir -p "$run/tt-ready"
@@ -44,9 +47,15 @@ for _ in $(seq 1 600); do
   kill -0 "$py" 2>/dev/null || { echo "tortoise: server exited before answering" >&2; exit 1; }
   sleep 0.5
 done
+# Until a search answers without an error: the first ones can run out of the wait budget while the model loads (or,
+# on the very first seed, downloads).
 echo '{"name":"tortoise_search_knowledge","arguments":{"query":"warm up"}}' > "$run/tt-ready/warm.jsonl"
-FENCEBENCH_MCP_ALLOW_ERRORS=1 node "$harness/src/arm-tools/mcp-client.ts" "$run/tt-ready/warm.jsonl" "$run/tt-ready/warm.out" \
-  --url "http://127.0.0.1:$TT_PORT/mcp/" || true
+for _ in $(seq 1 60); do
+  node "$harness/src/arm-tools/mcp-client.ts" "$run/tt-ready/warm.jsonl" "$run/tt-ready/warm.out" \
+    --url "http://127.0.0.1:$TT_PORT/mcp/" > /dev/null 2>&1 && break
+  kill -0 "$py" 2>/dev/null || { echo "tortoise: server exited during warm-up" >&2; exit 1; }
+  sleep 5
+done
 echo ok > "$run/tt-ready/index.html"
 python3 -I -m http.server "$TT_READY_PORT" --bind 127.0.0.1 --directory "$run/tt-ready" > /dev/null 2>&1 &
 web=$!

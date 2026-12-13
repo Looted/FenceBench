@@ -30,7 +30,7 @@ fi
 home="$cache/home"; mkdir -p "$home"
 
 free_port() { python3 -I -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()'; }
-write_env() { # <file> <db> <port> <ready port> <hf offline>
+write_env() { # <file> <db> <port> <ready port> <hf offline> <rate limit off>
   cat > "$1" <<ENV
 TT_HOME="$home"
 TT_VENV="$venv"
@@ -38,6 +38,7 @@ TT_DB="$2"
 TT_PORT="$3"
 TT_READY_PORT="$4"
 TT_HF_OFFLINE="$5"
+TT_RATE_LIMIT_DISABLED="$6"
 ENV
 }
 # Runs the server on a run directory for one command, then stops it (and with it its redis-server).
@@ -60,8 +61,9 @@ key="$(sha256sum "$run/notes-seed.json" | cut -c1-16)"
 store="$cache/stores/$lock-$key"
 if [ ! -f "$store/.seeded" ]; then
   rm -rf "$store.tmp" "$run/tt-seed" && mkdir -p "$store.tmp" "$run/tt-seed"
-  # The first seed downloads the embedding model; every later server runs offline.
-  write_env "$run/tt-seed/tt-env" "$store.tmp/tortoise.db" "$(free_port)" "$(free_port)" 0
+  # The first seed downloads the embedding model; every later server runs offline. The daemon's rate limit is off
+  # while seeding only (serve).
+  write_env "$run/tt-seed/tt-env" "$store.tmp/tortoise.db" "$(free_port)" "$(free_port)" 0 1
   python3 -I -c '
 import json, sys
 notes = json.load(open(sys.argv[1]))
@@ -82,7 +84,7 @@ fi
 
 rm -rf "$run/tortoise" && cp -R "$store" "$run/tortoise" && rm -f "$run/tortoise/.seeded"
 port="$(free_port)"
-write_env "$run/tt-env" "$run/tortoise/tortoise.db" "$port" "$(free_port)" 1
+write_env "$run/tt-env" "$run/tortoise/tortoise.db" "$port" "$(free_port)" 1 0
 sed -n 's/^TT_READY_PORT="\(.*\)"/http:\/\/127.0.0.1:\1\//p' "$run/tt-env" > "$run/tt-ready-url"
 # The daemon's MCP endpoint, as its README connects an agent host to it (OpenCode gets it as a remote server).
 cat > "$run/mcp.json" <<JSON
