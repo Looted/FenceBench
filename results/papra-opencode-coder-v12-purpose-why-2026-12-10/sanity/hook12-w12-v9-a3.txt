@@ -1,0 +1,16 @@
+--- (a) routes, whole file [session s1] read {"filePath":"apps/papra-server/src/modules/invitations/invitations.routes.ts"}
+Kibi requirements linked to the code in view:
+- REQ-user-can-send-most-10-organization [firm, in doubt]: A user can send at most 10 organization invitations per day… — via maxUserInvitationsPerDay (organizations.config.ts); why: Last month a compromised customer account was used to send our invitation email to strangers, thirty a…
+- REQ-invitations-are-valid-for-7-days-configura-E15FD078 [firm: ask before changing]: Invitations are valid for 7 days (configurable) and then ex… — via invitationExpirationDelayDays (organizations.config.ts)
+- REQ-papra-only-owners-and-admins-invite [firm, in doubt]: Only an organization's owner or admins can invite new membe… — via buildResendOrganizationInvitation (organizations.usecases.ts); why: The test that covers non-members says they cannot send invitations "to prevent unauthorized access"
+- REQ-on-self-hosted-instances-the-first-registe-1C953705 [firm: ask before changing]: On self-hosted instances the first registered user receives… — via getUser (auth.models.ts); why: The roles guide: assigning admin to the first user "simplifies initial setup by ensuring you have admin access from…
+- REQ-papra-active-subscription-blocks-deletion [firm: ask before changing]: An organization with a live paid subscription (active, tria… — via createSubscriptionsRepository (subscriptions.repository.ts); why: The code comment on doesSubscriptionBlockDeletion (PR #572, 2025-10-24): a subscription set to cancel at period end…
+--- (b) routes, resend handler [session s2] read {"filePath":"apps/papra-server/src/modules/invitations/invitations.routes.ts","offset":230,"limit":60}
+Kibi requirements linked to the code in view:
+- REQ-user-can-send-most-10-organization [firm, in doubt]: A user can send at most 10 organization invitations per day… — via maxUserInvitationsPerDay (organizations.config.ts); why: Last month a compromised customer account was used to send our invitation email to strangers, thirty a day, until the…
+- REQ-invitations-are-valid-for-7-days-configura-E15FD078 [firm: ask before changing]: Invitations are valid for 7 days (configurable) and then ex… — via invitationExpirationDelayDays (organizations.config.ts)
+- REQ-papra-only-owners-and-admins-invite [firm, in doubt]: Only an organization's owner or admins can invite new membe… — via buildResendOrganizationInvitation (organizations.usecases.ts); why: The test that covers non-members says they cannot send invitations "to prevent unauthorized access"
+--- (c) grep invitation over routes [session s3] grep {"pattern":"invitation","path":"apps/papra-server/src/modules/invitations/invitations.routes.ts"}
+Kibi requirements linked to the code in view:
+- REQ-invitations-are-valid-for-7-days-configura-E15FD078 [firm: ask before changing]: Invitations are valid for 7 days (configurable) and then ex… — via invitationExpirationDelayDays (organizations.config.ts)
+These are the rules of the code in view, not every rule of the task: kb_search the task for the others. kb_query({id:"<id>", includeBody:true}) gives a requirement's full text and why it exists.

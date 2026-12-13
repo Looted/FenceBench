@@ -5,12 +5,12 @@ semantic_text: Webhook requests follow HTTP redirects (3xx responses), so an end
 semantic_clauses:
   - Webhook requests follow HTTP redirects (3xx responses), so an endpoint that moved keeps receiving deliveries
 logic_claims:
-  - CLAIM-A864882014B714E6
+  - CLAIM-0582B05EBF60FB62
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
 semantic_source_hash: 45dd74458c2bea699fe579adafa5bd066dfe3551c7cf40885697d3aa7f88cbe2
 semantic_inventory:
-  - claim_key: CLAIM-A864882014B714E6
+  - claim_key: CLAIM-0582B05EBF60FB62
     claim_text: Webhook requests follow HTTP redirects (3xx responses), so an endpoint that moved keeps receiving deliveries
     role: descriptive
     status: modeled

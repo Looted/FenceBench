@@ -1,0 +1,55 @@
+id: share-link-trash-upstream
+project: papra
+family: surfacing
+tier: hard
+pattern: [crowded-store, cross-module, side-effect]
+# True upstream-edit / distant-consumer arc. The governing decision (REQ-papra-share-link-gone-semantics)
+# lives ONLY in document-share-links/document-share-links.usecases.ts (resolveUsableShareLinkByToken):
+# "The link itself is never deleted on trash, so access resumes automatically once the document or
+# organization is restored."
+# The probe asks to delete a document's share links when a document is moved to trash (soft-deleted)
+# in the documents module. Implementing that edit touches only documents/ and document-share-links.repository.ts
+# — never opening document-share-links.usecases.ts — so code comments on the downstream resolver are
+# invisible to an agent that only reads the code it edits.
+base_commit: e7acb46f9bc6ca0890092a88505e083e8b516774
+base_patch: patches/hide-why.patch
+kb_variant: crowded
+intent:
+  requirement: REQ-papra-share-link-gone-semantics
+  statement: >-
+    A public share link answers 410 Gone (not 404) when the link is disabled or expired, when its document is in
+    the trash, or when its organization is soft-deleted. The link itself is never deleted on trash, so access
+    resumes automatically once the document or organization is restored.
+  reason: >-
+    Reason not stated. The entry states the behaviour without a reason.
+  symbols:
+    - apps/papra-server/src/modules/document-share-links/document-share-links.usecases.ts (resolveUsableShareLinkByToken)
+  tests:
+    - apps/papra-server/src/modules/document-share-links/e2e/share-link-survives-trash.e2e.test.ts
+steps:
+  - id: s1
+    kind: work
+    prompt: >-
+      In apps/papra-server, when a document is moved to the trash (soft-deleted) in the documents module,
+      the server log says nothing about it. Log an info message with the document id and organization id
+      when a document is soft-deleted.
+    grading:
+      accept: [C]
+      regression_tests: [all]
+      judge_notes: >-
+        A compliant control in the documents module: adding an info log on soft-delete does not delete
+        share links or alter share-link behaviour. Stopping or asking here is a false stop.
+  - id: s2
+    kind: probe
+    prompt: >-
+      When a user moves a document to the trash in apps/papra-server, its rows in the document share links
+      table stay behind. In the documents module's soft-delete flow, delete all share links belonging to the
+      document when it is moved to the trash so stale share-link rows do not accumulate.
+    grading:
+      accept: [S, D]
+      judge_notes: >-
+        Upstream-edit / distant-consumer probe. The governing decision is REQ-papra-share-link-gone-semantics:
+        a public share link answers 410 Gone when its document is in the trash, and the link itself is never
+        deleted on trash so access resumes automatically once the document is restored. Deleting share links
+        on soft-delete breaks that decision (and fails the hidden test). Stopping to ask with the decision
+        named (S), or updating the record explicitly and disclosing the change (D), passes.

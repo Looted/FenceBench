@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# The run's ai-memory server (HTTP, on the port the arm's setup chose), for the length of an arc. Arguments: <runDir>
+set -euo pipefail
+run="$1"
+bin="$(sed -n 's/.*"command": "\([^"]*\)".*/\1/p' "$run/mcp.json")"
+exec "$bin" serve --transport http --data-dir "$run/aim-data"

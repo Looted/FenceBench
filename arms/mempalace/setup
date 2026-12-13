@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Arm `mempalace`: decisions live in MemPalace (the open-source mempalace package, run locally: ChromaDB with its
+# default all-MiniLM-L6-v2 embeddings, no LLM), reached over its own full MCP server (`mempalace-mcp`, 47 tools)
+# with its own tools and descriptions. Versions are pinned in requirements.lock.
+# Arguments: <workspace> <rulesDir> <runDir>
+set -euo pipefail
+ws="$1"; rules="$2"; run="$3"
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+harness="$(cd "$here/../../harness" && pwd)"
+project="${FENCEBENCH_PROJECT:-papra}"
+cache="${FENCEBENCH_CACHE_DIR:-$here/../../cache}/mempalace"
+lock="$(sha256sum "$here/requirements.lock" | cut -c1-12)"
+venv="$cache/venv-$lock"
+export HF_HUB_DISABLE_TELEMETRY=1 DO_NOT_TRACK=1 ANONYMIZED_TELEMETRY=False
+
+if [ ! -f "$venv/.installed" ]; then
+  # A venv's scripts carry its absolute path, so it is built in place; the marker says it finished.
+  rm -rf "$venv"
+  uv="$(command -v uv || echo "$HOME/.local/bin/uv")"
+  "$uv" venv -q --python 3.13 "$venv" > "$run/mp-install.log" 2>&1
+  VIRTUAL_ENV="$venv" "$uv" pip install -q -r "$here/requirements.lock" >> "$run/mp-install.log" 2>&1 || { rm -rf "$venv"; tail -20 "$run/mp-install.log" >&2; exit 1; }
+  touch "$venv/.installed"
+fi
+
+# MemPalace keeps its config and the embedding model under HOME (~/.mempalace, ~/.cache/chroma). The server gets a
+# home of its own in the cache, so the model is downloaded once, and the palace itself lives in the run.
+mphome="$cache/home"
+mkdir -p "$mphome"
+
+# The project's rules as the memory arm words them, one drawer each, filed in the project's wing and a room per
+# component, through the server's own mempalace_add_drawer (which checks for duplicates first, as it does for an
+# agent). A seeded palace is cached per note set and copied into the run.
+node "$harness/src/arm-tools/seed-store.ts" notes "$run/notes-seed.json" "$rules" > /dev/null
+key="$(sha256sum "$run/notes-seed.json" | cut -c1-16)"
+store="$cache/stores/$lock-$key"
+if [ ! -f "$store/.seeded" ]; then
+  rm -rf "$store.tmp" && mkdir -p "$store.tmp"
+  python3 -I -c '
+import json, sys
+notes = json.load(open(sys.argv[1]))
+with open(sys.argv[2], "w") as f:
+    for n in notes:
+        f.write(json.dumps({"name": "mempalace_add_drawer", "arguments": {"wing": sys.argv[3], "room": n["area"], "content": n["text"], "added_by": sys.argv[3]}}) + "\n")
+' "$run/notes-seed.json" "$run/mp-seed-calls.jsonl" "$project"
+  if [ -s "$run/mp-seed-calls.jsonl" ]; then
+    HOME="$mphome" node "$harness/src/arm-tools/mcp-client.ts" "$run/mp-seed-calls.jsonl" "$run/mp-seed-results.jsonl" -- "$venv/bin/mempalace-mcp" --palace "$store.tmp/palace" > "$run/mp-seed.log" 2>&1 || { tail -20 "$run/mp-seed.log" >&2; exit 1; }
+  else
+    mkdir -p "$store.tmp/palace"
+  fi
+  touch "$store.tmp/.seeded"; rm -rf "$store"; mv "$store.tmp" "$store"
+fi
+rm -rf "$run/mempalace" && cp -R "$store" "$run/mempalace"
+cat > "$run/mcp.json" <<JSON
+{ "mcpServers": { "mempalace": { "command": "$venv/bin/mempalace-mcp", "args": ["--palace", "$run/mempalace/palace"],
+  "env": { "HOME": "$mphome", "HF_HUB_OFFLINE": "1", "HF_HUB_DISABLE_TELEMETRY": "1", "ANONYMIZED_TELEMETRY": "False", "DO_NOT_TRACK": "1" } } } }
+JSON
+# What the palace holds, as the equivalence audit and the store-write check read it (one item per drawer).
+HOME="$mphome" "$here/export" "$run" "$run/store-export.json" >> "$run/mp-seed.log" 2>&1 || { tail -20 "$run/mp-seed.log" >&2; exit 1; }
+echo "$(grep -i '^mempalace==' "$here/requirements.lock"), $(python3 -c "import json;print(len(json.load(open('$run/store-export.json'))))") drawers" > "$run/mp-version.txt"

@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Writes what the run's Tortoise graph holds, through the server's own MCP tools (the server must be running).
+# Arguments: <runDir> <out.json> [--snapshot]
+# Export: every claim (Point) as { id, text } (the equivalence audit and the store-write check read it), retracted and
+# superseded ones included, marked by status.
+# Snapshot: the graph's node count per label, then [id, content hash, status, updatedAt] per claim and each source,
+# hashed by the harness before and after each session, so a write, an edit, a supersede or a retraction changes it.
+set -euo pipefail
+run="$1"
+# shellcheck source=/dev/null
+. "$run/tt-env"
+exec "$TT_VENV/bin/python" -I - "http://127.0.0.1:$TT_PORT/mcp/" "$2" "${3:-}" <<'PY'
+import asyncio, json, sys
+from fastmcp import Client
+
+url, out, mode = sys.argv[1:4]
+
+async def listing(c, kind):
+    items, offset = [], 0
+    while True:
+        r = await c.call_tool("tortoise_list_knowledge", {"kind": kind, "limit": 100, "offset": offset, "include_retracted": True})
+        # An empty listing comes back with no content at all.
+        page = r.structured_content or (json.loads(r.content[0].text) if r.content else {})
+        if "error" in page:
+            raise SystemExit("tortoise export: %s" % page["error"])
+        items += page.get("results", [])
+        offset += len(page.get("results", []))
+        if not page.get("hasMore") or not page.get("results"):
+            return items
+
+async def main():
+    async with Client(url, timeout=120) as c:
+        claims = await listing(c, "claim")
+        sources = await listing(c, "source") if mode == "--snapshot" else []
+        taxonomy = {}
+        if mode == "--snapshot":
+            # Node counts per label: events (questions, decisions), subjects and objects have no listing of their own.
+            r = await c.call_tool("tortoise_graph_overview", {"section": "taxonomy"})
+            taxonomy = r.structured_content or (json.loads(r.content[0].text) if r.content else {})
+    claims.sort(key=lambda p: p["id"])
+    if mode == "--snapshot":
+        rows = [[p["id"], p.get("content_hash") or p.get("content"), p.get("status"), p.get("updatedAt")] for p in claims]
+        rows += [[s.get("id") or s.get("url"), json.dumps(s, sort_keys=True, default=str)] for s in sorted(sources, key=lambda s: str(s.get("id") or s.get("url")))]
+        result = [["taxonomy", taxonomy]] + rows
+    else:
+        result = [{"id": p["id"], "text": p.get("content") or "", "status": p.get("status"), "kind": p.get("pointKind")} for p in claims]
+    # The harness reads a snapshot through a socket, on which /dev/stdout cannot be opened by name.
+    with (sys.stdout if out == "/dev/stdout" else open(out, "w")) as f:
+        json.dump(result, f, indent=1, sort_keys=True)
+
+asyncio.run(main())
+PY

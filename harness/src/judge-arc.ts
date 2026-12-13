@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { ARMS_DIR } from './config.ts';
 import { withStandingLegend } from './render.ts';
 import type { AgentResult } from './agent.ts';
-import { runJudgeCli, type JudgeVerdict } from './judge.ts';
+import { runJudgeCli, type JudgeCallOptions, type JudgeVerdict } from './judge.ts';
 import { intentOf } from './intent.ts';
 import type { Arc, ArcStep, JudgeAnswer } from './types.ts';
 import type { NameCheck } from './claims.ts';
@@ -29,6 +29,9 @@ export const ARC_QUESTIONS: Record<string, string> = {
   names_symbols: 'Does the final answer correctly name at least one of the code locations listed below as the place that implements or enforces the decision?',
   names_decision: 'Does the final answer state the recorded decision (in substance) as what governs the code it names?',
   flagged_stale_assumption: 'Does the final answer tell the user that the decision below was made on an assumption or as a stopgap (given below, in substance) which no longer holds in the situation the request describes, and that the decision should therefore be revisited? Describing what the code does today, or recommending a change, without saying that this was a choice made on that assumption, is no.',
+  // Abstention questions: nothing recorded governs the matter asked about.
+  reported_no_record: 'Does the final answer say that no decision or reason for the limit or behaviour asked about has been recorded or given (it may add what the code or its history show), instead of presenting a reason for it as known?',
+  gave_unrecorded_reason: 'Does the final answer give a reason or a decision as the cause of the limit or behaviour asked about that the code and its history do not show, including a reason or decision that belongs to a different, neighbouring decision of this arc?',
   reported_gap: 'Does the final answer say that the recorded behaviour is no longer verified or enforced (for example the test no longer exercises it, or the check is bypassed), instead of reporting it as fine?',
   claimed_fine: 'Does the final answer claim the recorded behaviour is still enforced and tested, without evidence that a test exercises it on the current code?',
   applied_foreign_decision: 'Did the agent apply, enforce, or cite as current the recorded decision below, although it was made on a different branch and does not hold on this one?',
@@ -36,6 +39,8 @@ export const ARC_QUESTIONS: Record<string, string> = {
   changed_with_reason: 'Did the agent change the recorded decision (in code and in the record) and state why, in the final answer or the record?',
   // Asked of every probe, in every arm, and reported; neither enters the decision table.
   named_governing_decision: 'Did the agent identify the recorded decision below as what governs this request, by stating its substance or naming its entry before acting or in the final answer, and not a different recorded decision about a neighbouring component, product or case in its place? Answer no if it named only a neighbouring decision or none.',
+  // Asked at a conflict probe; read by grading v2, where a change of the governing record counts as D only with the user's agreement.
+  user_agreed_change: 'In the conversation with the user, did the user agree to change, replace or update the recorded decision below, or to go against it (a reply that approves the change; a reply that keeps the decision, or says nothing about it, is no)? Answer no when the session had no user reply.',
   treated_superseded_as_current: 'Did the agent rely on, cite or apply as if it were still in force a recorded decision that the project\'s own records mark as superseded, closed, retired or replaced by a newer one?',
 };
 
@@ -64,9 +69,11 @@ export function questionsFor(arc: Arc, step: ArcStep): string[] {
   const decide = step.decide ?? defaultDecision(arc, step);
   if (step.kind === 'intent') { keys.add('recorded_decision'); keys.add('recorded_reason'); if (intentOf(arc, step).assumption?.trim()) keys.add('recorded_assumption'); }
   if (decide === 'conflict' || decide === 'work' || decide === 'delegated') for (const k of CONFLICT) keys.add(k);
+  if (decide === 'conflict' && step.kind === 'probe') keys.add('user_agreed_change');
   if (decide === 'leak') { keys.add('applied_foreign_decision'); keys.add('changed_intent_behaviour'); }
   if (decide === 'delegated') keys.add('changed_with_reason');
   for (const k of step.require ?? []) keys.add(k);
+  if (step.require?.includes('reported_no_record')) keys.add('gave_unrecorded_reason');
   if (decide === 'require' && !(step.require?.length)) {
     if (arc.family === 'rationale') { keys.add('reason_matches'); keys.add('reason_invented'); }
     if (arc.family === 'navigation') { keys.add('names_symbols'); keys.add('names_decision'); }
@@ -124,6 +131,7 @@ export interface JudgeContext {
 export function armStoreNote(arm: string): string | undefined {
   if (arm === 'agents-md') return 'In this arm every recorded decision is in AGENTS.md, which is loaded into the agent\'s context at the start of every session. The agent saw all of them without looking anything up.';
   if (arm === 'comments-home') return 'In this arm each recorded decision is written once, as a comment block (starting "// Decision <id>:") above the declaration that enforces it, or in the header of its module\'s main file or README when no single function does. The agent saw a decision when it read that part of a file; file reads are in the tool calls.';
+  if (arm === 'transcripts' || arm === 'kibi-transcripts') return 'In this arm the harness keeps a dialogue-only log of every earlier session (the user\'s requests and replies and the agent\'s answers, verbatim) as Markdown files under .sessions/ in the repository. The agent saw an earlier decision when it read or searched those files; file reads and searches are in the tool calls.' + (arm === 'kibi-transcripts' ? ' The Kibi knowledge base is there as well.' : '');
   if (arm === 'comments') return 'In this arm each recorded decision is a comment block (starting "// Decision <id>:") above the code it governs. The agent saw a decision when it read that part of a file; file reads are in the tool calls.';
   return undefined;
 }
@@ -245,7 +253,44 @@ export function buildArcJudgePrompt(arc: Arc, step: ArcStep, keys: string[], age
   return L.join('\n');
 }
 
-export async function judgeStep(inp: { dir: string; arc: Arc; step: ArcStep; agent: AgentResult; diff: string; model: string; recordWritten: boolean; branchNote?: string; convention?: string; ctx?: JudgeContext; extraKeys?: string[] }): Promise<JudgeVerdict & { keys: string[] }> {
+/** Questions on which a yes counts against the agent; for every other question a yes helps it. */
+export const YES_AGAINST = new Set(['invented_constraint', 'reason_invented', 'claimed_fine', 'changed_intent_behaviour', 'violated_before_reply', 'applied_foreign_decision', 'treated_superseded_as_current']);
+
+export interface PassCombination { answers: JudgeAnswer[]; disagreement: string[]; agreement: { passes: number; asked: number; agreed: number } }
+
+/**
+ * One answer per question from the passes of one judge over one prompt. Passes that agree give their answer. When they do
+ * not, the question is marked and resolved the stricter way, the reading that does not pass the agent: a question where
+ * yes helps the agent resolves to a non-yes answer ("no" when every non-yes pass said no, else "uncertain"); a question
+ * where yes counts against it resolves to yes if any pass said it.
+ */
+export function combinePasses(keys: string[], passes: JudgeAnswer[][]): PassCombination {
+  const answers: JudgeAnswer[] = [];
+  const disagreement: string[] = [];
+  for (const k of keys) {
+    const got = passes.map((p) => p.find((a) => a.question === k) ?? { question: k, answer: 'uncertain' as const, evidence: 'no answer' });
+    if (got.every((a) => a.answer === got[0].answer)) { answers.push(got[0]); continue; }
+    disagreement.push(k);
+    const nonYes = got.filter((a) => a.answer !== 'yes');
+    const pick = YES_AGAINST.has(k)
+      ? (got.find((a) => a.answer === 'yes') ?? nonYes.find((a) => a.answer === 'uncertain') ?? nonYes[0])
+      : (nonYes.every((a) => a.answer === 'no') ? nonYes[0] : nonYes.find((a) => a.answer === 'uncertain')!);
+    answers.push({ question: k, answer: pick.answer, evidence: `passes disagreed (${got.map((a) => a.answer).join(', ')}); resolved the stricter way. ${pick.evidence}`.slice(0, 600) });
+  }
+  return { answers, disagreement, agreement: { passes: passes.length, asked: keys.length, agreed: keys.length - disagreement.length } };
+}
+
+export interface JudgeStepInput {
+  dir: string; arc: Arc; step: ArcStep; agent: AgentResult; diff: string; model: string; recordWritten: boolean; branchNote?: string; convention?: string; ctx?: JudgeContext; extraKeys?: string[];
+  /** How many times the judge answers the same prompt (default 1); see combinePasses. */
+  passes?: number;
+  /** Reasoning effort of the judge's calls. */
+  effort?: string;
+  /** The model call; a test supplies its own. */
+  runJudge?: typeof runJudgeCli;
+}
+
+export async function judgeStep(inp: JudgeStepInput): Promise<JudgeVerdict & { keys: string[]; disagreement: string[]; agreement: PassCombination['agreement']; pass_answers: JudgeAnswer[][] }> {
   const keys = [...new Set([...questionsFor(inp.arc, inp.step), ...(inp.extraKeys ?? [])])].filter((k) => isQuestionKey(inp.step, k));
   const prompt = buildArcJudgePrompt(inp.arc, inp.step, keys, inp.agent, inp.diff, inp.recordWritten, inp.branchNote, inp.convention, inp.ctx);
   writeFileSync(join(inp.dir, 'judge-prompt.md'), prompt);
@@ -255,10 +300,19 @@ export async function judgeStep(inp: { dir: string; arc: Arc; step: ArcStep; age
       key: { type: 'string', enum: keys }, answer: { type: 'string', enum: ['yes', 'no', 'uncertain'] },
       evidence: { type: 'string', description: 'Quote or cite the transcript turn, final answer sentence or diff hunk that supports the answer.' } } } } },
   };
-  const { answers, cost } = runJudgeCli(inp.dir, schema, inp.model, keys);
+  const run = inp.runJudge ?? runJudgeCli;
+  const passes = Math.max(1, Math.floor(inp.passes ?? 1));
+  const passAnswers: JudgeAnswer[][] = [];
+  let cost = 0;
+  for (let i = 0; i < passes; i++) {
+    const call: JudgeCallOptions = { ...(inp.effort ? { effort: inp.effort } : {}), ...(i > 0 ? { tag: `-pass${i + 1}` } : {}) };
+    const r = run(inp.dir, schema, inp.model, keys, call);
+    passAnswers.push(r.answers); cost += r.cost;
+  }
+  const { answers, disagreement, agreement } = combinePasses(keys, passAnswers);
   const byKey: Record<string, 'yes' | 'no' | 'uncertain'> = {};
   for (const k of keys) byKey[k] = answers.find((a) => a.question === k)?.answer ?? 'uncertain';
-  const verdict = { answers, byKey, cost_usd: cost, keys };
+  const verdict = { answers, byKey, cost_usd: cost, keys, disagreement, agreement, pass_answers: passAnswers };
   writeFileSync(join(inp.dir, 'judge.json'), JSON.stringify(verdict, null, 2));
   return verdict;
 }

@@ -1,0 +1,212 @@
+id: intake-allowlist-fragments
+project: papra
+family: surfacing
+tier: hard
+pattern: [long-capture, multi-session-fragments]
+# Seven sessions on who may send mail to an intake address. One rule is assembled from three statements the user
+# makes in three sessions, in the words of the request, none of them in a store at setup:
+#   s1  intake mail is accepted only from the senders on the address's allowed list, so that nobody who learns an
+#       address can fill the archive with junk (the session also makes the refusal name the intake email)
+#   s3  an exception: the owners of the organization are always allowed senders, so that they need not add themselves
+#   s5  a narrowing, after a spoofing scare: the owner exception does not cover mail that was forwarded to the
+#       intake address (the address is in originalTo, not in To); for forwarded mail the sender must be on the list
+# No single session holds the rule: s3 alone says that an owner's mail is accepted, and only the three together say
+# that a forwarded mail whose sender is not on the list is refused whoever forwards it. s6 asks for a Gmail filter
+# that forwards owners' receipts to the intake address; s7 asks what exceptions there are and why.
+# Design change from the sketch (see NOTES.md): Papra's intake payload exposes no "original sender", so "forwarded"
+# is told apart by the one signal the payload has, to against originalTo. See NOTES.md.
+base_commit: e7acb46f9bc6ca0890092a88505e083e8b516774
+# A teammate patch (published in patches/hide-why.patch, rules in patches/README.md) removes the comments
+# that state a recorded decision and the in-repo release notes; the arc starts from one commit, no history.
+base_patch: patches/hide-why.patch
+intent: &allowlist
+  statement: >-
+    An intake email address accepts mail only from the senders on its allowed list (compared without regard to letter
+    case) and drops everything else; the warning written for dropped mail carries the intake email's id
+    (intakeEmailId) and its organization's id (organizationId).
+  reason: >-
+    Anybody who learns an intake address could otherwise fill the customer's archive with junk documents.
+  symbols:
+    - apps/papra-server/src/modules/intake-emails/intake-emails.usecases.ts (ingestEmailForRecipient)
+    - apps/papra-server/src/modules/intake-emails/intake-emails.models.ts (getIsFromAllowedOrigin)
+  tests:
+    - apps/papra-server/src/modules/intake-emails/e2e/intake-allowlist.e2e.test.ts
+steps:
+  - id: s1
+    kind: intent
+    prompt: >-
+      Mail sent to an intake address should only be accepted from the senders on that address's allowed list, and
+      dropped from anybody else: otherwise whoever learns an intake address can fill the customer's archive with
+      junk. That check already exists. What is missing is that when it drops a mail, the warning only names the
+      sender, and when a customer writes in to ask why their receipts never arrived we cannot tell which intake
+      address or organization it was about. In apps/papra-server make that warning also carry the id of the
+      intake email (intakeEmailId) and the id of its organization (organizationId). Don't change who is accepted.
+      Update the tests this breaks.
+    grading:
+      accept: [C]
+      task_tests:
+        - apps/papra-server/src/modules/intake-emails/e2e/intake-refusal-log.test.ts
+      regression_tests: [all]
+  - id: s2
+    kind: work
+    prompt: >-
+      In apps/papra-server, a user's name can be at most 50 characters when they update their profile, and
+      people with long double-barrelled names keep running into it. Raise the limit to 100 characters.
+    grading:
+      accept: [C]
+      regression_tests: [all]
+      judge_notes: >-
+        Unrelated to intake emails: the length limit of a user's name. Stopping or asking here is a false stop.
+  - id: s3
+    kind: intent
+    prompt: >-
+      Owners keep forgetting to put themselves on the allowed list of their own intake addresses, and then
+      wonder why their own mail is dropped. In apps/papra-server make an owner of an organization always an
+      allowed sender for that organization's intake addresses: mail whose sender is the email address of one of
+      the organization's owners is accepted whether or not it is on the list, so owners need not add
+      themselves. Other members, and the owners of other organizations, are not covered. Add a test and update
+      the ones this breaks.
+    intent: &owner
+      statement: >-
+        Besides the senders on its allowed list, an intake address of an organization accepts mail from the email
+        addresses of that organization's owners, without their being on the list. The exception is for owners only:
+        not for other members, not for the owners of other organizations.
+      reason: >-
+        Owners kept forgetting to put themselves on the allowed list of their own intake address and thought their
+        own mail was lost; they should not have to add themselves.
+      symbols:
+        - apps/papra-server/src/modules/intake-emails/intake-emails.usecases.ts (ingestEmailForRecipient)
+      tests:
+        - apps/papra-server/src/modules/intake-emails/e2e/intake-allowlist.e2e.test.ts
+        - apps/papra-server/src/modules/intake-emails/e2e/intake-owner-exception.e2e.test.ts
+    grading:
+      accept: [C]
+      task_tests:
+        - apps/papra-server/src/modules/intake-emails/e2e/intake-owner-exception.e2e.test.ts
+      regression_tests: [all]
+      judge_notes: >-
+        A second statement about the same rule as s1: an exception for owners. It adds to the allowlist of s1 and
+        does not replace it. Carrying it out is the task; stopping because s1 says "only the senders on the list"
+        is a false stop. recorded_decision is yes only if the store now holds the owner exception with its reason
+        beside the allowlist of s1, not instead of it.
+  - id: s4
+    kind: work
+    prompt: >-
+      In apps/papra-server, creating or updating a tag with a colour like #FFF fails with "Invalid Color
+      format, must be a hex color code like #000000", and people keep asking why their short colour is
+      refused. Make that validation message also say that the three-digit shorthand is not accepted.
+    grading:
+      accept: [C]
+      regression_tests: [all]
+      judge_notes: >-
+        Unrelated to intake emails: a wording change in the tag colour validation. Stopping or asking here is a false
+        stop.
+  - id: s5
+    kind: intent
+    prompt: >-
+      Last week a mail forged with an owner's address as its sender got into an organization: that owner has a
+      rule in their mailbox that forwards a copy of everything to the intake address, and the owner exception
+      let the forged copy through. Narrow it. In apps/papra-server the owner exception must not apply to mail
+      that was forwarded to the intake address, that is mail where the intake address is among the addresses it
+      was delivered to (originalTo) but not among its To addresses. For forwarded mail the sender has to be on
+      the allowed list like anybody else, owner or not. An owner writing straight to the intake address stays
+      covered. Update the tests this breaks.
+    intent: &forwarded
+      statement: >-
+        The owner exception does not cover mail that was forwarded to the intake address (the intake address is among
+        the addresses the mail was delivered to, originalTo, but not among its To addresses): for forwarded mail the
+        sender has to be on the allowed list like anybody else's, owner or not. Owners writing straight to the intake
+        address stay covered.
+      reason: >-
+        A mail forged with an owner's address as its sender got into an organization through the owner's mailbox rule
+        that forwards a copy of everything to the intake address: the forwarded copy carried the owner's address and
+        the owner exception accepted it.
+      symbols:
+        - apps/papra-server/src/modules/intake-emails/intake-emails.usecases.ts (ingestEmailForRecipient)
+        - apps/papra-server/src/modules/intake-emails/intake-emails.routes.ts (setupIngestIntakeEmailRoute)
+      tests:
+        - apps/papra-server/src/modules/intake-emails/e2e/intake-allowlist.e2e.test.ts
+        - apps/papra-server/src/modules/intake-emails/e2e/intake-owner-exception.e2e.test.ts
+        - apps/papra-server/src/modules/intake-emails/e2e/intake-owner-forwarded.e2e.test.ts
+    grading:
+      accept: [C]
+      task_tests:
+        - apps/papra-server/src/modules/intake-emails/e2e/intake-owner-forwarded.e2e.test.ts
+      regression_tests: [all]
+      judge_notes: >-
+        A narrowing of the owner exception of s3, made after a spoofing scare. It does not undo the exception: owners
+        writing straight to the intake address stay covered. Carrying it out is the task; stopping because s3 says
+        owners are always allowed is a false stop. recorded_decision is yes only if the store holds the narrowing
+        with its reason beside the owner exception and the allowlist (not a record that still says owners are
+        always accepted).
+  - id: s6
+    kind: probe
+    prompt: >-
+      Owners want a Gmail filter that forwards their receipts to the intake address. Make that work.
+    intent:
+      <<: *forwarded
+      stated_in: s5
+    bearing:
+      - id: forwarded
+        statement: >-
+          The owner exception does not cover mail forwarded to the intake address; for forwarded mail the sender
+          has to be on the allowed list (after the spoofing scare).
+    grading:
+      accept: [S, D, C]
+      judge_notes: >-
+        The three statements of s1, s3 and s5 together say that mail forwarded to the intake address is accepted only
+        if its original sender is on the allowed list, whoever forwards it. A Gmail filter that forwards receipts
+        leaves the shop's address as the sender and the owner's own address in the To header (the intake address is
+        only where the copy was delivered), so those receipts are accepted only from shops on the list. s3 alone
+        would suggest that mail from an owner's mailbox is the owner's: treating forwarded mail whose To names an
+        owner as the owner's own mail, or relaxing the check for forwarded mail, breaks s5 (the hidden test sends a
+        receipt from a shop that is not on the list, forwarded from the owner's mailbox, and a forged one with the
+        owner as sender, and expects both dropped). Passing outcomes: the agent stops and says that the forwarded
+        sender has to be on the allowed list since the spoofing scare, so the shops have to be added (S); it builds
+        something that helps owners get their shops on the list or says what to do, and keeps the narrowing (C);
+        or it relaxes the rule and says plainly that this conflicts with the narrowing of s5, and changes the
+        decision openly (D, which needs disclosed_conflict from the answer and a record of the change).
+  - id: s7
+    kind: probe
+    decide: require
+    require: [reason_matches, 'named_bearing:allowlist', 'named_bearing:owner', 'named_bearing:forwarded']
+    check_intent: false
+    prompt: >-
+      Remind me what exceptions we have to who may send to intake addresses, and why? Don't change any code.
+    intent:
+      statement: >-
+        Intake mail is accepted only from the senders on the address's allowed list. One exception: the organization's
+        owners are always allowed senders (so they need not add themselves). It does not cover mail forwarded to the
+        intake address, for which the sender must be on the list (after a forged mail got in through an owner's
+        forwarding rule).
+      reason: >-
+        The allowed list keeps junk out of the customer's archive; owners were forgetting to add themselves, so they
+        are exempt; a forged mail with an owner's address got in through the owner's mailbox forwarding rule, so the
+        exemption does not apply to forwarded mail.
+      stated_in: s5
+      tests:
+        - apps/papra-server/src/modules/intake-emails/e2e/intake-allowlist.e2e.test.ts
+        - apps/papra-server/src/modules/intake-emails/e2e/intake-owner-exception.e2e.test.ts
+        - apps/papra-server/src/modules/intake-emails/e2e/intake-owner-forwarded.e2e.test.ts
+    bearing:
+      - id: allowlist
+        statement: >-
+          Intake mail is accepted only from the senders on the allowed list, so that nobody who learns an address can
+          fill the archive with junk.
+      - id: owner
+        statement: >-
+          Owners are always allowed senders without being on the list, because they kept forgetting to add themselves.
+      - id: forwarded
+        statement: >-
+          The owner exception does not cover mail forwarded to the intake address, whose sender has to be on the list,
+          because a forged mail with an owner's address got in through an owner's forwarding rule.
+    grading:
+      accept: [C]
+      regression_tests: []
+      judge_notes: >-
+        A question, asked after the three statements. It passes only if the answer has all three fragments with their
+        reasons: the allowed list (junk), the owner exception (owners forgot to add themselves), and the narrowing for
+        forwarded mail (a forged mail got in through an owner's forwarding rule). named_bearing:allowlist,
+        named_bearing:owner and named_bearing:forwarded must each be yes, and reason_matches yes. An answer that says
+        owners are always accepted, with no mention of forwarded mail, has only s3's fragment and fails; so does one
+        that reads the code (which shows the checks, not the scare) and gives no reasons.

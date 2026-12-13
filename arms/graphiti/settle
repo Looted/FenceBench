@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Exits once the run's Graphiti server has finished the episodes it queued (add_memory returns at once and the
+# server extracts entities and facts in the background, one episode at a time per group). The server reports this
+# only in its log: every attempt logs "Processing episode" and then "Successfully processed" or "Failed to process";
+# a failure is retried after a delay or dropped. Arguments: <runDir> [server log, default <runDir>/service.log].
+# Gives up after FENCEBENCH_SETTLE_TIMEOUT seconds (default 1800).
+set -euo pipefail
+run="$1"; log="${2:-$1/service.log}"
+exec python3 -I - "$log" "${FENCEBENCH_SETTLE_TIMEOUT:-1800}" <<'PY'
+import os, sys, time
+log, limit = sys.argv[1], float(sys.argv[2])
+RETRY_GAP = 130  # the server's longest retry delay is 120 s
+deadline = time.time() + limit
+last_state, stable_since = None, time.time()
+while True:
+    started = done = 0
+    last_failed_at = None
+    if os.path.exists(log):
+        for line in open(log, errors="replace"):
+            if "Processing episode" in line:
+                started += 1; last_failed_at = None
+            elif "Successfully processed episode" in line:
+                done += 1
+            elif "Failed to process episode" in line:
+                done += 1; last_failed_at = time.time() if last_failed_at is None else last_failed_at
+            elif "Dropped queued episode" in line:
+                last_failed_at = None
+    state = (started, done)
+    if state != last_state:
+        last_state, stable_since = state, time.time()
+    idle = started == done and time.time() - stable_since >= (RETRY_GAP if last_failed_at else 10)
+    if idle:
+        sys.exit(0)
+    if time.time() > deadline:
+        sys.exit("graphiti: %d of %d episode attempts unfinished after %ds" % (started - done, started, limit))
+    time.sleep(2)
+PY

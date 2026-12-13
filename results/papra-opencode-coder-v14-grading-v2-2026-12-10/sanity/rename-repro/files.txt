@@ -1,0 +1,7 @@
+M	.kb/symbols.yaml
+M	apps/papra-server/src/modules/invitations/invitations.routes.ts
+M	apps/papra-server/src/modules/organizations/organizations.errors.ts
+M	apps/papra-server/src/modules/organizations/organizations.repository.ts
+M	apps/papra-server/src/modules/organizations/organizations.routes.ts
+M	apps/papra-server/src/modules/organizations/organizations.usecases.test.ts
+M	apps/papra-server/src/modules/organizations/organizations.usecases.ts

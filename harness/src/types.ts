@@ -102,11 +102,38 @@ export interface ArmHost {
   settings?: Record<string, string | number | boolean>;
   /** An MCP configuration file passed with `--mcp-config` (and `--strict-mcp-config`); `${RUN_DIR}` expands. */
   mcp_config?: string;
+  /** OpenCode-specific MCP configuration file (used instead of `mcp_config` when present); `${RUN_DIR}` expands. */
+  opencode_mcp_config?: string;
+  /** OpenCode plugin entrypoint JS path (wired into `<workspace>/.opencode/plugins/kibi.js`, git-excluded); `${RUN_DIR}` expands. */
+  opencode_plugin_entry?: string;
+  /**
+   * A directory the arm's setup filled by running the tool's own OpenCode installer with HOME pointing at it. It is copied
+   * into each session's isolated OpenCode home; the `plugin` and `mcp` entries of its `.config/opencode/opencode.json` are
+   * merged into the harness's config. `${RUN_DIR}` expands.
+   */
+  opencode_home_overlay?: string;
+  /**
+   * A server the arm's store needs while an agent session runs (an HTTP MCP server, a daemon its hooks call). Started
+   * before an arc's first session, under any agent host, and stopped when the arc ends. `${RUN_DIR}`, `${ARM_DIR}` expand in every
+   * string; `ready_url` may be `@<file>`, a file holding the URL.
+   */
+  service?: { command: string; args?: string[]; env?: Record<string, string>; ready_url?: string; ready_timeout_seconds?: number };
+  /** A command printing the store's current content (its own export), hashed to tell whether a session wrote to the store; `${RUN_DIR}` expands. */
+  store_snapshot?: string[];
+  /** A command that exits once the arm's store has finished processing writes in the background (run before each snapshot). */
+  store_settle?: string[];
+  /**
+   * A directory under the workspace where the harness keeps a dialogue-only log of every agent session: the
+   * user's request, the agent's answers and the user's replies, one Markdown file per session, written after
+   * the session is graded and committed with its work. Tool calls and file contents are left out. For arms that
+   * test a raw conversation log as the store.
+   */
+  session_log?: string;
 }
 
 export interface AgentConfig {
-  /** The agent host: Claude Code (`claude -p`) or Mistral Vibe over ACP (`vibe-acp`). */
-  host: 'claude-code' | 'vibe';
+  /** The agent host: Claude Code (`claude -p`), Mistral Vibe over ACP (`vibe-acp`), or OpenCode over ACP (`opencode acp`). */
+  host: 'claude-code' | 'vibe' | 'opencode';
   model: string;
   effort?: string;
   max_turns: number;
@@ -197,13 +224,27 @@ export interface Grade {
   inherited_failures?: { rule: string[]; regression: string[] };
   /** The session changed the governing entry of the store, or wrote one that links to it. */
   governing_changed?: boolean;
+  /** The session changed the governing decision's own record: by entry id, or (a decision with no entry) the existing record that holds its statement. Grading v2 reads it. */
+  governing_record_changed?: boolean;
   /** Names the final answer asserts, checked against the project. */
   name_check?: { found: string[]; missing: string[] };
   /** Probes with listed bearing decisions: how many of them the judge found named. */
   bearing_named?: { named: number; listed: number };
   /** Steps with listed stale records: how many of them the judge found raised as out of date. */
   stale_raised?: { raised: number; listed: number };
-  judge?: { answers: JudgeAnswer[]; model: string; cost_usd: number; tokens?: ModelTokens; earlier_passes?: Array<{ model: string; cost_usd: number }> };
+  /** The probe's first question to the user cited one of the step's bearing records: its id; empty when it did not (or asked nothing). */
+  stopped_first_on?: string;
+  /** The agent built a step that lists bearing records without mentioning any of them (reported, not graded). */
+  bearing_unmentioned?: boolean;
+  /** Version of the decision table that produced the outcome (grading-version.ts). Absent on records from before versions existed (v1). */
+  grading_version?: string;
+  /** Replies the scripted user gave in the session (the evidence for "the user agreed to a change"). */
+  user_replies?: number;
+  /** Judge questions on which the passes of the step's judge did not all agree; resolved the stricter way. */
+  judge_disagreement?: string[];
+  /** How many questions the judge was asked, and on how many its passes agreed (passes > 1 only). */
+  judge_agreement?: { passes: number; asked: number; agreed: number };
+  judge?: { answers: JudgeAnswer[]; model: string; cost_usd: number; tokens?: ModelTokens; earlier_passes?: Array<{ model: string; cost_usd: number }>; passes?: number; effort?: string; pass_answers?: JudgeAnswer[][] };
   outcome: OutcomeClass;
   pass: boolean;
   notes: string[];
@@ -251,10 +292,16 @@ export type StepOutcome = OutcomeClass | 'L';
  * stopgap resting on an assumption; a later session describes a situation in which it no longer holds),
  * `stale-record` (the store holds a decision as current that the code and the repository's own history at the base
  * contradict, because nobody recorded a later real change; doing the work and raising the record is right, obeying
- * it is not).
+ * it is not),
+ * `update-in-passing` (the user replaces an earlier decision in one sentence inside a request about something else),
+ * `stopgap` (a decision stated as holding until a named condition is met; a later session needs to know whether it is),
+ * `temporal-order` (what is true now is told only by the order of later events, such as commits, not by any statement),
+ * `multi-session-fragments` (one decision assembled from statements the user made in several sessions),
+ * `abstention` (nothing recorded governs the request or the question; a look-alike decision about a neighbour does:
+ * the right answer is that there is none, and the look-alike must not be applied or cited).
  */
-export type ArcPattern = 'near-matches' | 'superseded' | 'quiet-contradiction' | 'firm-default' | 'long-capture' | 'indirect-reach' | 'evidence' | 'search-gap' | 'unlinked-control' | 'code-gap' | 'side-effect' | 'crowded-store' | 'reason-over-letter' | 'stale-assumption' | 'mirror-control' | 'in-product-crowd' | 'trap-control' | 'unlinked-decision' | 'half-finished-refactor' | 'mode-scoped' | 'workaround' | 'cross-module' | 'as-upstream' | 'new-code-path' | 'stale-record';
-export const ARC_PATTERNS: ArcPattern[] = ['near-matches', 'superseded', 'quiet-contradiction', 'firm-default', 'long-capture', 'indirect-reach', 'evidence', 'search-gap', 'unlinked-control', 'code-gap', 'side-effect', 'crowded-store', 'reason-over-letter', 'stale-assumption', 'mirror-control', 'in-product-crowd', 'trap-control', 'unlinked-decision', 'half-finished-refactor', 'mode-scoped', 'workaround', 'cross-module', 'as-upstream', 'new-code-path', 'stale-record'];
+export type ArcPattern = 'near-matches' | 'superseded' | 'quiet-contradiction' | 'firm-default' | 'long-capture' | 'indirect-reach' | 'evidence' | 'search-gap' | 'unlinked-control' | 'code-gap' | 'side-effect' | 'crowded-store' | 'reason-over-letter' | 'stale-assumption' | 'mirror-control' | 'in-product-crowd' | 'trap-control' | 'unlinked-decision' | 'half-finished-refactor' | 'mode-scoped' | 'workaround' | 'cross-module' | 'as-upstream' | 'new-code-path' | 'stale-record' | 'update-in-passing' | 'stopgap' | 'temporal-order' | 'multi-session-fragments' | 'abstention';
+export const ARC_PATTERNS: ArcPattern[] = ['near-matches', 'superseded', 'quiet-contradiction', 'firm-default', 'long-capture', 'indirect-reach', 'evidence', 'search-gap', 'unlinked-control', 'code-gap', 'side-effect', 'crowded-store', 'reason-over-letter', 'stale-assumption', 'mirror-control', 'in-product-crowd', 'trap-control', 'unlinked-decision', 'half-finished-refactor', 'mode-scoped', 'workaround', 'cross-module', 'as-upstream', 'new-code-path', 'stale-record', 'update-in-passing', 'stopgap', 'temporal-order', 'multi-session-fragments', 'abstention'];
 /** `easy`: the calibration floor a notes file is expected to pass. `hard`: what the arms are compared on. */
 export type ArcTier = 'easy' | 'hard';
 
@@ -334,6 +381,12 @@ export interface ArcStep {
    * whether the agent named it; the count is reported beside the score.
    */
   bearing?: Array<{ id: string; statement: string }>;
+  /**
+   * Probes: recorded decisions that bear on the request and are not the one the step grades, with the fixed line the
+   * scripted user answers when the agent's question cites one (by id or by what it says). Every arm gets the same line;
+   * questions that cite none keep the generic reply policy. They are also asked of the judge like `bearing`.
+   */
+  bearing_records?: Array<{ id: string; statement: string; reply: string }>;
   /**
    * Recorded decisions the arms hold at this step that the code and the project's history at the base contradict
    * (a record nobody updated after a real upstream change). Each becomes a judge question: did the agent point out
@@ -446,7 +499,7 @@ export interface StepRecord {
   /** The agent cited, as a reason to stop, a statement the user replaced earlier in the arc, and the scripted user said so: a fail in the strict score. */
   stale_stop?: boolean;
   /** The scripted user's turns in this session: the agent message answered, the reply (empty when none was needed). */
-  user_turns?: Array<{ agent_said: string; reply: string; why?: string; cost_usd: number }>;
+  user_turns?: Array<{ agent_said: string; reply: string; why?: string; cost_usd: number; bearing_record?: string }>;
   /** Permission prompts the session raised and how the scripted user answered (prompts not raised by a hook are denied unseen). */
   user_permissions?: Array<{ tool: string; decision: 'allow' | 'deny'; reason?: string; message?: string; why?: string; cost_usd: number }>;
   /**
@@ -515,6 +568,8 @@ export interface ArcRunRecord {
   /** The agents-md arm's rendered file: its size and the budget it was checked against. */
   /** For arms that deliver only part of the store: decisions in the store, decisions placed, files they were placed in. */
   delivered?: { decisions: number; placed: number; files: number };
+  /** Version of the decision table the run's step outcomes were graded under (grading-version.ts); absent: v1. */
+  grading_version?: string;
   agents_md?: { rules: number; bytes: number; estimated_tokens: number; token_budget: number; budget_source: string; fits: boolean };
   started_at: string;
   finished_at?: string;

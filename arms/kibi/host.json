@@ -6,6 +6,8 @@
     "${RUN_DIR}/plugin/kibi-vibe"
   ],
   "vibe_plugin_scope": "project",
+  "opencode_mcp_config": "${RUN_DIR}/opencode-mcp.json",
+  "opencode_plugin_entry": "${RUN_DIR}/kibi/node_modules/kibi-opencode/dist/index.js",
   "path_prepend": [
     "kibi"
   ],
