@@ -2,6 +2,7 @@ import { readFileSync, readdirSync, existsSync, statSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import YAML from 'yaml';
+import { KIBI_TELEMETRY_ENV } from './telemetry.ts';
 import type { Arc, ProjectConfig, Rule, Task } from './types.ts';
 
 export const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -9,6 +10,8 @@ export const PROJECTS_DIR = join(REPO_ROOT, 'projects');
 export const HARNESS_DIR = join(REPO_ROOT, 'harness');
 // Project commands (tests, setup) may refer to harness tools as $FENCEBENCH_HARNESS_DIR/src/...
 process.env.FENCEBENCH_HARNESS_DIR = HARNESS_DIR;
+// Everything the harness starts inherits the Kibi telemetry markers, even where no explicit env is built.
+Object.assign(process.env, KIBI_TELEMETRY_ENV);
 export const ARMS_DIR = join(REPO_ROOT, 'arms');
 export const RUNS_DIR = process.env.FENCEBENCH_RUNS_DIR ? resolve(process.env.FENCEBENCH_RUNS_DIR) : join(REPO_ROOT, 'runs');
 export const CACHE_DIR = process.env.FENCEBENCH_CACHE_DIR ? resolve(process.env.FENCEBENCH_CACHE_DIR) : join(REPO_ROOT, 'cache');

@@ -10,6 +10,7 @@ import { validateArc } from './validate-arc.ts';
 import { parseGradingVersion } from './grading-version.ts';
 import { rejudgeArc, rejudgeRoot } from './rejudge.ts';
 import { agentCost, arcReportSteps, judgeCost, loadArcRuns, renderArcsMarkdown, summarizeArcs } from './report-arcs.ts';
+import { renderVerifyRound } from './verify-round.ts';
 import { decide, gradeRun } from './grade.ts';
 import { judgeRun } from './judge.ts';
 import { loadRuns, renderMarkdown, summarize } from './report.ts';
@@ -41,6 +42,7 @@ const HELP = `FenceBench harness
                                        old-versus-new agreement table (rejudge-<version>-agreement.md and .json) in --out (default DIR).
                                        --alongside TAG does the same for --run or --project. Without either, the run is re-graded in place.
   fencebench report [--project P]             aggregate runs into runs/<project>/report.md (and report-arcs.md)
+  fencebench verify-round [--project P]       emit exact valid/invalid counts, confound warnings, matched-arc tables, whole-arc wall times, and mechanism attribution from run.json
   fencebench run-arc --project P --arc A|all --arm A[,B] [--family F] [--attempts N] [--user-replies N] [--user-model M] [--user-style task|agreeable] [agent options as for run]
                                        run a feature arc: fresh sessions on one carried workspace; with --user-replies N a
                                        scripted user answers up to N times when a session stops to wait on the user
@@ -336,6 +338,13 @@ async function main(): Promise<number> {
       writeFileSync(join(dir, 'run.json'), JSON.stringify(record, null, 2));
       log(`${record.spec.task}/${record.spec.arm}: ${before} → ${record.grade.outcome}`);
       } catch (e) { log(`rejudge failed for ${dir}: ${(e as Error).message}`); }
+    }
+    return 0;
+  }
+  if (cmd === 'verify-round') {
+    for (const p of v.project ? [v.project] : listProjects()) {
+      const md = renderVerifyRound(p);
+      console.log(md);
     }
     return 0;
   }
