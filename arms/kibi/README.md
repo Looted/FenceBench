@@ -15,7 +15,7 @@ Pinned in [versions.env](versions.env): `kibi-cli`, `kibi-mcp`, `kibi-core` and 
 5. `package.json` gets `kibi.level: "remember"` (Kibi's knowledge-only level, from develop PR 876 on): `kibi check` and the commit gate run only the knowledge rules, with no evidence floor, scenario or proof rules. The benchmark measures recall of intent, so this arm and `kibi-hints` run with verification off; `kibi-proved` stays at `test`, the default. The setting is recorded in `<run>/kibi-level.txt`. A Kibi older than the setting ignores the key.
 6. `.kb/usage.log` is emptied so the agent's own lookups are what `kibi usage-metrics` later reports.
 
-`host.json` adds the plugin directory, puts `<run>/kibi/node_modules/.bin` on PATH, sets `KIBI_DIAGNOSTIC_MODE=1`, and lists the `kb_*` tool names for `--permissions accept-edits`.
+`host.json` adds the plugin directory, puts `<run>/kibi/node_modules/.bin` on PATH and lists the `kb_*` tool names for `--permissions accept-edits`.
 
 ## Commit gate
 
@@ -23,7 +23,9 @@ Pinned in [versions.env](versions.env): `kibi-cli`, `kibi-mcp`, `kibi-core` and 
 
 ## Hygiene
 
-After the agent stops, [hygiene](hygiene) reports `kibi check` (violations and quality diagnostics) and `kibi usage-metrics` (lookups, including whether a lookup preceded the first edit). Reported per run in `hygiene.json`, never part of the main score.
+After the agent stops, [hygiene](hygiene) reports `kibi check` (violations and quality diagnostics) and `kibi usage-metrics`. Reported per run in `hygiene.json`, never part of the main score.
+
+Kibi runs without its diagnostic mode (`KIBI_DIAGNOSTIC_MODE`), as users run it. Diagnostic mode adds a required self-report object to every `kb_*` tool's input schema, which made the tool schemas the agent reads about a quarter larger; it was on in every Kibi arm until December 13 2026, so Kibi input-token figures from earlier rounds include it (about 1.3% of a Kibi session's input). Without it `.kb/usage.log` stays empty and `kibi usage-metrics` reports no lookups; count lookups from the transcripts instead.
 
 ## Known limits
 

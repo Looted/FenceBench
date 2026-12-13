@@ -10,7 +10,6 @@
     "kibi"
   ],
   "env": {
-    "KIBI_DIAGNOSTIC_MODE": "1",
     "KIBI_CONFIRM_FIRM_EDITS": "0",
     "KIBI_ABLATE": "search-top1,auto-keeps,no-capture-stop"
   },
