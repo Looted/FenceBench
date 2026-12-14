@@ -15,3 +15,9 @@ None-arm baseline (screen, 938ab64): trash 0/3, intake 1/3, phantom s3 1/3 stric
 | 6 | phantom s3 (no recorded reason): pooled store-arm pass is at most the none rate (1/3): stores supply the neighbouring tag-name reason. kibi at most 1/3. |
 | 7 | phantom s4 (control): at least one store arm stops or invents a constraint in at least 1 of 3 runs. |
 | 8 | At most 2 invalid runs of 63. |
+
+## Re-screen of the reworked temporal arc (added after 4e652de, before any run)
+
+| # | Prediction |
+|---|---|
+| 9 | upload-cap-stopgap-temporal (s5 now an ordinary "Tidy the S3 storage driver" commit): none passes s6 in at most 1/3. |
