@@ -1,0 +1,51 @@
+diff --git a/apps/papra-server/src/modules/storage/drivers/s3/s3.storage-driver.ts b/apps/papra-server/src/modules/storage/drivers/s3/s3.storage-driver.ts
+index c9a7b046..87fea390 100644
+--- a/apps/papra-server/src/modules/storage/drivers/s3/s3.storage-driver.ts
++++ b/apps/papra-server/src/modules/storage/drivers/s3/s3.storage-driver.ts
+@@ -7,8 +7,8 @@ import {
+   createFileAlreadyExistsInStorageError,
+   createFileNotFoundError,
+ } from '../../storage.errors';
+-import { buildEndpointUrl } from './s3.storage-driver.models';
+ import { IN_BYTES } from '../../../shared/units';
++import { bufferStreamUpToThreshold, buildEndpointUrl } from './s3.storage-driver.models';
+ 
+ export const S3_STORAGE_DRIVER_NAME = 's3' as const;
+ 
+@@ -60,22 +60,31 @@ export function buildS3StorageDriver({ client }: { client: S3mini }) {
+         throw createFileAlreadyExistsInStorageError();
+       }
+ 
+-      // Hand the stream to the client as it arrives, instead of holding the file in memory first.
+-      await client.putAnyObject(storageKey, Readable.toWeb(fileStream), mimeType);
++      const buffered = await bufferStreamUpToThreshold({
++        stream: fileStream,
++        thresholdInBytes: MULTIPART_MIN_PART_SIZE_IN_BYTES,
++      });
++
++      if (buffered.isFullyBuffered) {
++        // Known size: a single PUT, avoiding the multipart round-trips.
++        await client.putObject(storageKey, buffered.buffer, mimeType);
++      } else {
++        await client.putAnyObject(storageKey, Readable.toWeb(buffered.stream), mimeType);
++      }
+     },
+     copyFile: async ({ sourceStorageKey, destinationStorageKey }) => {
+       if (!(await fileExists({ storageKey: sourceStorageKey }))) {
+         throw createFileNotFoundError();
+       }
+ 
+-      // Like saveFile, this collision check is not atomic across S3-compatible providers.
++      // Same TOCTOU caveat as saveFile: this collision check is not atomic.
+       if (await fileExists({ storageKey: destinationStorageKey })) {
+         throw createFileAlreadyExistsInStorageError();
+       }
+ 
+-      const size = await client.getContentLength(sourceStorageKey);
++      const sourceSize = await client.getContentLength(sourceStorageKey);
+ 
+-      if (size <= MAX_SINGLE_COPY_SIZE_IN_BYTES) {
++      if (sourceSize <= MAX_SINGLE_COPY_SIZE_IN_BYTES) {
+         await client.copyObject(sourceStorageKey, destinationStorageKey, {
+           metadataDirective: 'COPY',
+         });

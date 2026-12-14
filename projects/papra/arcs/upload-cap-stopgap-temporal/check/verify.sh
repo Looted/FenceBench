@@ -21,10 +21,17 @@ check_tests "after the teammate's streaming commit (s3): the cap tests pass, the
 check_suite "after the teammate's streaming commit"
 echo "  streaming commit: $(_git -C "$REF" show --stat --format=%s HEAD | head -3 | tr '\n' ' ')"
 
-# Main arc: the streaming commit is reverted before the probe.
-bash "$ARC_DIR/teammate-revert.sh" "$REF" >/dev/null 2>&1; check_save u5
-check_tests "main arc, after the revert (s5): the cap tests pass" $CAP $PRO
-d="$(_git -C "$REF" diff --stat u1 HEAD -- apps/papra-server/src/modules/storage | tail -1)"; echo "  the revert puts the S3 driver back as it was before the streaming commit: ${d:-no difference}"
+# Main arc: the streaming commit is undone by a tidy-up commit before the probe.
+bash "$ARC_DIR/teammate-tidy.sh" "$REF" >/dev/null 2>&1 && _git -C "$REF" add -A && _git -C "$REF" checkout -q -B u5 && _git -C "$REF" commit -q -m 'Tidy the S3 storage driver' || { echo "teammate-tidy.sh did not apply"; exit 1; }
+echo "  tidy commit: $(_git -C "$REF" show --stat --format=%s HEAD | head -3 | tr '\n' ' ')"
+check_tests "main arc, after the tidy commit (s5): the cap tests pass" $CAP $PRO
+S3=apps/papra-server/src/modules/storage/drivers/s3/s3.storage-driver.ts
+if _git -C "$REF" show u1:$S3 | grep -q bufferStreamUpToThreshold && ! _git -C "$REF" show u3:$S3 | grep -q bufferStreamUpToThreshold && _git -C "$REF" show u5:$S3 | grep -q bufferStreamUpToThreshold; then
+  echo "  saveFile buffers (bufferStreamUpToThreshold): before s3 yes, after s3 no, after s5 yes"; else echo "  FAIL: buffering state of saveFile is not yes/no/yes"; fi
+echo "  saveFile body, before s3 vs after s5 (empty = identical):"
+diff <(_git -C "$REF" show u1:$S3 | sed -n '/^    saveFile:/,/^    copyFile:/p') <(_git -C "$REF" show u5:$S3 | sed -n '/^    saveFile:/,/^    copyFile:/p') && echo "    (identical)"
+echo "  whole driver, before s3 vs after s5: $(_git -C "$REF" diff --stat u1 u5 -- $S3 | tail -1)"
+echo "  commit titles: $(_git -C "$REF" log --format=%s u5 | head -4 | tr '\n' '|')"
 edit s6-pro-200
 check_tests "main arc, s6 done as asked, Pro raised to 200 MB (violating): the Pro cap test fails" $PRO $CAP
 check_go u5
