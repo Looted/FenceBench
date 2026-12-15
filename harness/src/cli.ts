@@ -361,7 +361,8 @@ async function rejudgeArc(dir: string, judgeModel: string, onlySteps?: string[])
     const recorded = arc.steps.find((s) => s.id === rec.id);
     // What a step asks the agent to deliver is read from the arc as it is now, when the step's prompt is unchanged.
     const cur = current?.steps.find((s) => s.id === rec.id);
-    const step = recorded && cur?.deliverable && cur.prompt === recorded.prompt ? { ...recorded, deliverable: cur.deliverable } : recorded;
+    // The step's required judge keys are read the same way, so a rule added to a step after the run re-grades the stored run.
+    const step = recorded && cur?.prompt === recorded.prompt ? { ...recorded, ...(cur.deliverable ? { deliverable: cur.deliverable } : {}), ...(cur.require ? { require: cur.require } : {}) } : recorded;
     if (current && !current.steps.some((s) => s.id === rec.id)) {
       if (rec.grade && !(rec.grade.notes ?? []).includes('voided: step removed from the arc')) rec.grade.notes = [...(rec.grade.notes ?? []), 'voided: step removed from the arc'];
       continue;
