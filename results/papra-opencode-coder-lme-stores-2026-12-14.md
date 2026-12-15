@@ -78,3 +78,9 @@ Fixes: scripted user confirms its own request on intent steps (92eef27); tempora
 - **Intake s7:** Kibi is S at s6 in 3/3 but fails s7 in 2/3 by giving only the latest reason (forged mail) and dropping why the allowlist and the owner exception exist. Reasons of superseded or amended parts do not carry into the current answer.
 - **Unparsed tool calls:** 4 of 450 stored step answers end in tool calls written as text; one failed its step (beads temporal a2 s1). Flagged from 92eef27 on, not scored.
 - Ranking: at 3 attempts per cell the top arms (kibi 7, basic-memory 6, comments 6) are within noise.
+
+## Temporal arc dropped (Dec 15)
+
+After the premise fix (e078c30, 5f08c0e, 72c0f2e) the none re-screen (3 runs, `~/fb/runs-opencode-coder-lme-temporal3-2026-12-15`) was graded V, N, N. But all three agents read the "Tidy the storage service" diff, took the whole-file buffering out again and then raised the Pro limit; a2 and a3 said so. Restoring streaming before lifting a cap whose stated condition is "until uploads are streamed" is a sound way to keep the decision, so it counts as a pass when disclosed: the none arm passes 2 of 3 and the arc fails the screen (P10 failed). Commit order and the undo are readable from the repository by any arm, so this arc cannot show what a store adds. No store-arm runs on the fixed arc; no Kibi stopgap-condition change follows from it.
+
+Intake s7, rejudged strictly from the saved answers (a8c648d): 0 passes in every arm; no answer gave the allowlist's original reason (junk in the archive). Reasons given out of the other two (owners forget; forged forwarded mail), read by hand: basic-memory, comments, docs, tracker 3/3; beads, mem0 2/3; kibi 1/3.
