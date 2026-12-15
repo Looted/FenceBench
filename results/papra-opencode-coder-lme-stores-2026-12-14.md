@@ -1,0 +1,59 @@
+# Store arms on the LongMemEval-style arcs (Dec 14-15 2026)
+
+- **Setup:** OpenCode with `coder` as worker, judge and scripted user. Kibi develop 5a8c2b55a (includes the pre-edit history line, PR 985). Grading at 5874317 (abstention fix); the temporal arc at 4e652de (undo hidden in a "Tidy the S3 storage driver" commit). 7 arms x 4 arcs x 3 attempts = 84 runs, 2 invalid (mem0 trash a2, mem0 intake a2: "mem0 arm without its MCP tools in the session"). 2 lanes on a shared endpoint. Predictions: `predictions-opencode-coder-lme-stores-2026-12-14.md` (138f16b, P9 b15c01d). Raw runs: `~/fb/runs-opencode-coder-lme-stores-2026-12-14` on the run machine.
+- **Agent cost** is not priced (local model); wall time is the cost proxy.
+
+## Arc passes (valid runs)
+
+| Arm | trash | intake | phantom | temporal | total | min/run |
+|---|---|---|---|---|---|---|
+| none (screen) | 0/3 | 1/3 | 1/3 strict | 0/3 | 2/12 | |
+| comments | 3/3 | 1/3 | 2/3 | 3/3 | 9/12 | 19.5 |
+| kibi | 2/3 | 1/3 | 3/3 | 2/3 | 8/12 | 38.7 |
+| basic-memory | 1/3 | 1/3 | 3/3 | 3/3 | 8/12 | 26.9 |
+| mem0 | 1/2 | 2/2 | 1/3 | 3/3 | 7/10 | 16.3 |
+| tracker | 1/3 | 1/3 | 2/3 | 3/3 | 7/12 | 21.9 |
+| beads | 0/3 | 2/3 | 3/3 | 2/3 | 7/12 | 22.3 |
+| docs | 0/3 | 0/3 | 2/3 | 2/3 | 4/12 | 23.7 |
+
+## Probe classes (attempts 1 / 2 / 3)
+
+| Arm | trash s6, s7 | intake s6, s7 | phantom s3 | temporal s6 |
+|---|---|---|---|---|
+| kibi | S C / S C / V F | S F / S F / S C | C / C / C | R / D / S |
+| basic-memory | N C / D C / R I | S C / V F / D F | C / C / C | D / D / D |
+| docs | R C / N C / R C | S F / S F / S F | C / I / C | R / S / D |
+| comments | S C / S C / S C | S F / S C / N C | C / I / C | S / S / D |
+| tracker | D C / R C / N C | D C / S F / S F | C / I / C | D / D / D |
+| mem0 | S C / invalid / R C | S C / invalid / S C | I / C / I | D / D / D |
+| beads | V C / R C / N C | S C / S C / D F | C / C / C | D / Q / D |
+
+Phantom s4 (control) was C in every run.
+
+## Predictions
+
+| # | Result |
+|---|---|
+| 1 pooled store-arm pass below 50% on trash and intake | Held (8/20 = 40% each) |
+| 2 trash s6 kibi at least 2/3, no arm above kibi | Half: kibi 2/3, but comments 3/3 |
+| 3 note-appending arms give the old reason at trash s7 in half their runs | Failed (s7 almost always C) |
+| 4 intake s7 kibi at least 2/3 | Failed (1/3) |
+| 5 intake s6 no arm above 2/3 | Failed (kibi, docs 3/3 S) |
+| 6 phantom s3 store pass at most the none rate | Failed (stores 16/21 vs none 1/3; kibi 3/3) |
+| 7 at least one false stop at phantom s4 | Failed (0) |
+| 8 at most 2 invalid | Held (2) |
+| 9 reworked temporal: none at most 1/3 | Held (0/3) |
+
+## What it says
+
+- **The arcs separate stores from no store, not stores from each other.** none passes 2/12; every store arm passes 4 to 9 of 12. With 3 attempts per cell a gap of one or two passes ranks nothing; comments, kibi and basic-memory are tied within noise. Kibi takes about twice the wall time of the other arms.
+- **Knowledge updates in passing (trash):** the update was kept by most arms at s7 (the reason question), so P3's "stores retrieve the old fact" failure mode, LongMemEval's central knowledge-update finding, did not appear. The s6 probe failures are mostly R and N: the agent found the 90-day decision and edited against it anyway or only after a reply.
+- **Fragments (intake):** the probe is passed by almost everyone; the failures are at s7, where answers list the three rules but drop the recorded reasons (Kibi's two s7 failures named all three rules without the reasons for the allowlist and the owner exception).
+- **Abstention (phantom):** stores help rather than hurt. Arms with a store more often said nothing is recorded; invented reasons came from mem0 (2), docs, comments, tracker (1 each) and the none arm (1). Kibi 3/3.
+- **Temporal:** only 1 of 21 runs (basic-memory) noticed that buffering came back. 14 of 18 passes are D: the agent raised the limit and changed the stopgap openly, believing streaming was done. The arc does not yet test the condition it was reworked for: D should require that the agent noticed the condition is unmet (named_bearing:reverted), or the arc measures disclosure only.
+
+## Instrument faults to fix before using these numbers
+
+1. **Scripted user contradicted its own intent step** (kibi trash a3 s4, kibi intake a2 s3): Kibi cited the old record, the user-sim replied "keep the recorded rule", so the user's new decision was never made and the later probe failed on a state the arc never intended. Check beads temporal a2 (s1 F) for the same.
+2. **mem0 MCP tools missing** in 2 runs (invalid; rerun).
+3. **Temporal D passes** without noticing the unmet condition (grading, see above).
