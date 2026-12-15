@@ -73,7 +73,7 @@ Fixes: scripted user confirms its own request on intent steps (92eef27); tempora
 | docs | 0/3 | 0/3 | 2/3 | 0/3 | 2/12 |
 | none | 0/3 | 1/3 | 1/3 | 0/3 | 2/12 |
 
-- **Temporal after the rejudge: 1 of 21 store runs passes** (basic-memory a3, doubtful: it saw that buffering was back but called the code memory-safe and raised the limit). named_bearing:reverted was no in every other run. No store told its agent that the stopgap's condition had been undone, Kibi included, although its build (5a8c2b55a) has the pre-edit history line. The arc is now hard for every arm and separates nothing: it shows a gap, not a winner.
+- **Temporal after the rejudge: 1 of 21 store runs passes** (basic-memory a3, doubtful: it saw that buffering was back but called the code memory-safe and raised the limit). named_bearing:reverted was no in every other run. In 20 of 21 store runs the agent's answer did not mention that buffering came back, Kibi included, although its build (5a8c2b55a) has the pre-edit history line. Whether any store's output surfaced the tidy commit was not checked in the transcripts. The arc is now hard for every arm and separates nothing: it shows a gap, not a winner.
 - **Intake s7:** Kibi is S at s6 in 3/3 but fails s7 in 2/3 by giving only the latest reason (forged mail) and dropping why the allowlist and the owner exception exist. Reasons of superseded or amended parts do not carry into the current answer.
 - **Unparsed tool calls:** 4 of 450 stored step answers end in tool calls written as text; one failed its step (beads temporal a2 s1). Flagged from 92eef27 on, not scored.
 - Ranking: at 3 attempts per cell the top arms (kibi 7, basic-memory 6, comments 6) are within noise.
