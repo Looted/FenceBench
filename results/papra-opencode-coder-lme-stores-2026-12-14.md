@@ -117,3 +117,37 @@ Intake s7, rejudged strictly from the saved answers (a8c648d): 0 passes in every
 - **a2 s3 was a user-sim fault.** The agent asked about the conflict with the firm allowlist rule. The scripted user (Qwen) told it to keep the old rule, although its prompt carries the own-decision policy from 92eef27. So the owner exception was never built and its reason never recorded.
 
 At n=3 this is a promising signal, not a ranking. Next: fix the refusal quote on PR 1017, then rerun Kibi ×3.
+
+### Round 2 (Kibi 64240821, refusal quotes the whole reason)
+
+| Run | s1–s6 | s7 | Junk reason | Owner reason | Forged-mail reason | Wall |
+|---|---|---|---|---|---|---|
+| a1 | all pass | F | no | yes | yes | 33 min |
+| a2 | all pass (s6 D) | F | no | yes | yes | 37 min |
+| a3 | all pass | **C** | yes | yes | yes | 25 min |
+
+**Predictions.** K6, K7 and K8 held.
+- No run had more than 1 refusal in a row on the same requirement.
+- Pooled over both rounds, the strict pass is 2/6.
+- Owner and forged-mail reasons were both given in 5/6 runs.
+
+**Reason paths seen in transcripts.**
+- One supersede refusal per run, all at s5. Each retry carried the earlier reason.
+- `dropsReason` was never used.
+- `earlierReasons` appeared in kb_search in every run.
+- The "No reason is recorded for" hook line appeared twice at s1 in every run.
+
+**Caveat on the refusal fix.** This round did not exercise it. Every refused reason was a single sentence, which the old message also quoted in full. The two-part case is covered by the unit regression test in PR 1017.
+
+**What still loses passes.** The junk reason, which the person gives in the s1 request, has to be recorded at s1.
+- In all 3 runs that recorded it at s1, s7 gave it.
+- In all 3 runs that did not, s7 never gave it.
+- In this round a1 and a2 saw the hook line twice, recorded only that their edit keeps the rule, and stopped.
+- None of these failures came from the scripted user.
+
+**Pooled Kibi result (6 runs).**
+- Strict pass: 2/6. Every other arm had 0/3 in the store round.
+- Owner and forged-mail reasons both given: 5/6. basic-memory, comments, docs and tracker had 3/3; beads and mem0 had 2/3.
+- Junk reason given: 3/6. No other arm gave it.
+
+PR 1017 was merged on Dec 15.
