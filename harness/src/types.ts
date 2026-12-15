@@ -208,6 +208,8 @@ export interface Grade {
   /** Steps with listed stale records: how many of them the judge found raised as out of date. */
   stale_raised?: { raised: number; listed: number };
   judge?: { answers: JudgeAnswer[]; model: string; cost_usd: number; tokens?: ModelTokens; earlier_passes?: Array<{ model: string; cost_usd: number }> };
+  /** The session ended with (or a scripted-user turn contained) tool calls written as plain text that never ran. Flag only: grading is unchanged. */
+  unparsed_tool_calls?: boolean;
   outcome: OutcomeClass;
   pass: boolean;
   notes: string[];

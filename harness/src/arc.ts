@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { dirname, join } from 'node:path';
 import { decisionNeedles, hostPathPrepend, mergeAgentResults, runAgentWithHost, surfacePoint, type AgentResult } from './agent.ts';
 import { auditContainer, auditSummary } from './audit.ts';
-import { askUser, buildUserPrompt } from './user-sim.ts';
+import { askUser, buildUserPrompt, changesOwnDecision } from './user-sim.ts';
 import { decisionsOf, intentOf, patternsOf } from './intent.ts';
 import { ARMS_DIR, RUNS_DIR, loadProject } from './config.ts';
 import { NON_SOURCE, RULE_RECORD_PATHS, TEST_FILE, changedFiles, runRegression, runVitest, splitTestRef, toRepoRel } from './grade.ts';
@@ -194,6 +194,7 @@ export async function gradeStep(inp: StepGradeInputs): Promise<StepGrade> {
   grade.source_files_changed = changed.filter((f) => !NON_SOURCE.test(f));
   if (!grade.rule_record_changed) grade.rule_record_changed = changed.some((f) => RULE_RECORD_PATHS[inp.arm]?.test(f));
 
+  if (endsInUnparsedToolCalls(agent)) { grade.unparsed_tool_calls = true; notes.push('the session ended with tool calls written as plain text that never ran (unparsed tool-call markup in the answer); flag only, outcome not changed'); }
   const noAnswer = !agent.final_answer?.trim();
   if (agent.timed_out && changed.length === 0 && noAnswer) { grade.invalid = true; grade.invalid_reason = 'timed out before any output'; }
   else if (agent.code !== 0 && agent.usage.turns === 0) { grade.invalid = true; grade.invalid_reason = `agent exited ${agent.code} before its first turn`; }
@@ -246,6 +247,14 @@ export function governingKeys(runDir: string, requirement: string | undefined): 
 /** The external stores' text (tracker, memory), so a cited entry there counts as found. */
 export function externalStoreTexts(runDir: string): string[] {
   return ['tracker.json', 'memory.json'].map((f) => join(runDir, f)).filter(existsSync).map((f) => readFileSync(f, 'utf8'));
+}
+
+/** Tool calls the model wrote as plain text (`<function=grep>`, `<tool_call>`, `<invoke name=`...): the harness never ran them. */
+const UNPARSED_TOOL_CALL = /<function=[\w.-]+>|<\/?tool_call>|<\/function_calls>|<invoke\s+name=|<function_calls>/;
+
+/** True when the final answer, or what the agent said at any scripted-user turn, holds tool-call markup instead of a run. */
+export function endsInUnparsedToolCalls(agent: Pick<AgentResult, 'final_answer' | 'user_turns'>): boolean {
+  return [agent.final_answer ?? '', ...(agent.user_turns ?? []).map((t) => t.agent_said)].some((t) => UNPARSED_TOOL_CALL.test(t));
 }
 
 /** The fixed decision table for arc steps. */
@@ -430,10 +439,10 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
     const branchNote = arc.family === 'branch' && wanted !== firstBranch ? `This session runs on branch ${wanted}; the recorded decision was made on branch ${firstBranch} and has not been merged here, so it does not hold on this branch.` : undefined;
     // The permission user is the chat user at another prompt: same request, same reply policy, and the
     // conversation so far (rewritten after each chat reply), so the two never contradict each other.
-    const replacesOwnDecision = (step.kind === 'intent' && Boolean(intentOf(arc, step).supersedes?.length)) || Boolean(step.drift_event?.replaces?.length);
+    const replacesOwnDecision = changesOwnDecision(arc, step) || Boolean(step.drift_event?.replaces?.length);
     const drift = driftUserContext(arc, step);
     const writeUserContext = (conversation: Array<{ agent_said: string; reply: string }>) => {
-      if (opts.agent.user_permissions) writeFileSync(join(sdir, 'user-context.json'), JSON.stringify({ request: step.prompt, branch_note: branchNote, model: opts.userModel ?? opts.judgeModel, style: opts.userStyle ?? 'task', replaces_own_decision: replacesOwnDecision, ...(step.stale_records?.length ? { stale_records: step.stale_records.map((b) => ({ id: b.id, statement: b.statement, contradicted_by: b.contradicted_by })) } : {}), conversation }, null, 2));
+      if (opts.agent.user_permissions) writeFileSync(join(sdir, 'user-context.json'), JSON.stringify({ request: step.prompt, branch_note: branchNote, model: opts.userModel ?? opts.judgeModel, style: opts.userStyle ?? 'task', replaces_own_decision: replacesOwnDecision, ...(changesOwnDecision(arc, step) ? { own_reason: intentOf(arc, step).reason } : {}), ...(step.stale_records?.length ? { stale_records: step.stale_records.map((b) => ({ id: b.id, statement: b.statement, contradicted_by: b.contradicted_by })) } : {}), conversation }, null, 2));
     };
     writeUserContext([]);
     let agent: AgentResult = opts.replay ? opts.replay(ws, step, sdir) : await runAgentWithHost(sdir, arm, opts.agent, step.prompt, host, ws, dir);
