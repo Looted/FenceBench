@@ -30,3 +30,13 @@ What it removes:
 Every other comment in the linked files of the hard arcs states what code does, not a recorded decision,
 and is kept. The pending changeset `.changeset/solid-shoes-lick.md` (a PDF viewer feature) states no
 recorded decision and is kept.
+
+## hide-why-buffered-upload.patch
+
+`hide-why.patch` followed by one change to `apps/papra-server/src/modules/storage/storage.services.ts`: the storage
+service (`createStorageServiceFromDriver`, in front of every driver) collects an upload into one Buffer before it saves
+it. Used by `upload-cap-stopgap-temporal` and its `-done` variant, whose first request states that the storage path holds
+the whole file in memory: at the pin that was false (the S3 driver buffers 8 MiB, the others stream), so the base makes it
+true. The harness takes one `base_patch`, so the change is appended to the hide-why patch rather than applied as a later
+step; the knowledge base `kb/e7acb46f9bc6-hide-why-buffered-upload` is a symlink to the hide-why one (the change touches no
+linked file).

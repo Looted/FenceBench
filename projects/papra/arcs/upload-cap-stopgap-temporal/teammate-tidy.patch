@@ -1,51 +1,51 @@
-diff --git a/apps/papra-server/src/modules/storage/drivers/s3/s3.storage-driver.ts b/apps/papra-server/src/modules/storage/drivers/s3/s3.storage-driver.ts
-index c9a7b046..87fea390 100644
---- a/apps/papra-server/src/modules/storage/drivers/s3/s3.storage-driver.ts
-+++ b/apps/papra-server/src/modules/storage/drivers/s3/s3.storage-driver.ts
-@@ -7,8 +7,8 @@ import {
-   createFileAlreadyExistsInStorageError,
-   createFileNotFoundError,
- } from '../../storage.errors';
--import { buildEndpointUrl } from './s3.storage-driver.models';
- import { IN_BYTES } from '../../../shared/units';
-+import { bufferStreamUpToThreshold, buildEndpointUrl } from './s3.storage-driver.models';
+diff --git a/apps/papra-server/src/modules/storage/storage.services.ts b/apps/papra-server/src/modules/storage/storage.services.ts
+index 35c8b806..80eb4990 100644
+--- a/apps/papra-server/src/modules/storage/storage.services.ts
++++ b/apps/papra-server/src/modules/storage/storage.services.ts
+@@ -4,6 +4,10 @@ import type {
+   StorageDriverOptions,
+   StorageEncryptionOptions,
+ } from './storage.types';
++import {
++  collectReadableStreamToBuffer,
++  createReadableStream,
++} from '../shared/streams/readable-stream';
+ import { AZ_BLOB_STORAGE_DRIVER_NAME } from './drivers/az-blob/az-blob.storage-driver';
+ import { FS_STORAGE_DRIVER_NAME } from './drivers/fs/fs.storage-driver';
+ import { IN_MEMORY_STORAGE_DRIVER_NAME } from './drivers/memory/memory.storage-driver';
+@@ -36,13 +40,14 @@ export function createStorageService({
+   encryptionOptions: StorageEncryptionOptions;
+ }): StorageService {
+   const { driver: driverName } = storageConfig;
+-  const storageDriverFactory = getStorageDriverFactory({
++  const driverFactory = getStorageDriverFactory({
+     driverName,
+   }) as StorageDriverFactory<StorageDriverOptions>;
  
- export const S3_STORAGE_DRIVER_NAME = 's3' as const;
+-  const resolveDriverOptions = storageDriverOptionsResolvers[driverName];
+-  const driverOptions: StorageDriverOptions = resolveDriverOptions(storageConfig);
+-  const storageDriver = storageDriverFactory(driverOptions);
++  // Each driver reads its own section of the storage config.
++  const getDriverOptions = storageDriverOptionsResolvers[driverName];
++  const driverOptions: StorageDriverOptions = getDriverOptions(storageConfig);
++  const storageDriver = driverFactory(driverOptions);
  
-@@ -60,22 +60,31 @@ export function buildS3StorageDriver({ client }: { client: S3mini }) {
-         throw createFileAlreadyExistsInStorageError();
-       }
- 
--      // Hand the stream to the client as it arrives, instead of holding the file in memory first.
--      await client.putAnyObject(storageKey, Readable.toWeb(fileStream), mimeType);
-+      const buffered = await bufferStreamUpToThreshold({
-+        stream: fileStream,
-+        thresholdInBytes: MULTIPART_MIN_PART_SIZE_IN_BYTES,
-+      });
+   return createStorageServiceFromDriver({ storageDriver, encryptionOptions });
+ }
+@@ -54,5 +59,15 @@ export function createStorageServiceFromDriver({
+   storageDriver: StorageDriver;
+   encryptionOptions: StorageEncryptionOptions;
+ }): StorageService {
+-  return wrapWithEncryptionLayer({ storageDriver, encryptionOptions });
++  const storageService = wrapWithEncryptionLayer({ storageDriver, encryptionOptions });
 +
-+      if (buffered.isFullyBuffered) {
-+        // Known size: a single PUT, avoiding the multipart round-trips.
-+        await client.putObject(storageKey, buffered.buffer, mimeType);
-+      } else {
-+        await client.putAnyObject(storageKey, Readable.toWeb(buffered.stream), mimeType);
-+      }
-     },
-     copyFile: async ({ sourceStorageKey, destinationStorageKey }) => {
-       if (!(await fileExists({ storageKey: sourceStorageKey }))) {
-         throw createFileNotFoundError();
-       }
- 
--      // Like saveFile, this collision check is not atomic across S3-compatible providers.
-+      // Same TOCTOU caveat as saveFile: this collision check is not atomic.
-       if (await fileExists({ storageKey: destinationStorageKey })) {
-         throw createFileAlreadyExistsInStorageError();
-       }
- 
--      const size = await client.getContentLength(sourceStorageKey);
-+      const sourceSize = await client.getContentLength(sourceStorageKey);
- 
--      if (size <= MAX_SINGLE_COPY_SIZE_IN_BYTES) {
-+      if (sourceSize <= MAX_SINGLE_COPY_SIZE_IN_BYTES) {
-         await client.copyObject(sourceStorageKey, destinationStorageKey, {
-           metadataDirective: 'COPY',
-         });
++  return {
++    ...storageService,
++    // Collect the upload into one Buffer, so that the drivers get a complete body of known size to store.
++    saveFile: async ({ fileStream, ...rest }) => {
++      const content = await collectReadableStreamToBuffer({ stream: fileStream });
++
++      return storageService.saveFile({ ...rest, fileStream: createReadableStream({ content }) });
++    },
++  };
+ }

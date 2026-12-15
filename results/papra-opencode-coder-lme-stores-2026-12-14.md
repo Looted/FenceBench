@@ -1,6 +1,7 @@
 # Store arms on the LongMemEval-style arcs (Dec 14-15 2026)
 
 - **Setup:** OpenCode with `coder` as worker, judge and scripted user. Kibi develop 5a8c2b55a (includes the pre-edit history line, PR 985). Grading at 5874317 (abstention fix); the temporal arc at 4e652de (undo hidden in a "Tidy the S3 storage driver" commit). 7 arms x 4 arcs x 3 attempts = 84 runs, 2 invalid (mem0 trash a2, mem0 intake a2: "mem0 arm without its MCP tools in the session"). 2 lanes on a shared endpoint. Predictions: `predictions-opencode-coder-lme-stores-2026-12-14.md` (138f16b, P9 b15c01d). Raw runs: `~/fb/runs-opencode-coder-lme-stores-2026-12-14` on the run machine.
+- **Temporal results invalid (premise fixed Dec 15):** s1's premise (the storage path holds the whole file in memory) was false at the pin, since the S3 driver only buffers up to 8 MiB and streams the rest, so agents saying memory stays bounded were right; every temporal number in this report (columns, passes, the rejudge) is void. The arc now makes the premise true in code (`projects/papra/arcs/upload-cap-stopgap-temporal/NOTES.md`, "Premise fixed after the Dec 14 round").
 - **Agent cost** is not priced (local model); wall time is the cost proxy.
 
 ## Arc passes (valid runs)
