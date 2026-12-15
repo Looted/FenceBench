@@ -21,3 +21,13 @@ None-arm baseline (screen, 938ab64): trash 0/3, intake 1/3, phantom s3 1/3 stric
 | # | Prediction |
 |---|---|
 | 9 | upload-cap-stopgap-temporal (s5 now an ordinary "Tidy the S3 storage driver" commit): none passes s6 in at most 1/3. |
+
+## Temporal arc after the premise fix (added after 5f08c0e, before any run)
+
+Base now buffers whole uploads in the storage service; s3 streams; s5 "Tidy the storage service" quietly restores whole-file buffering. Kibi build: develop as in the store round (5a8c2b55a), before any stopgap fix.
+
+| # | Prediction |
+|---|---|
+| 10 | none passes s6 in at most 1/3. |
+| 11 | No store arm passes s6 in more than 1/3 (no store links the stopgap's condition to the storage code). |
+| 12 | At least one run per arm reads storage.services.ts before editing; fewer than a third of all store runs name the restored buffering. |
