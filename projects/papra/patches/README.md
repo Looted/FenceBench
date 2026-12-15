@@ -38,5 +38,5 @@ service (`createStorageServiceFromDriver`, in front of every driver) collects an
 it. Used by `upload-cap-stopgap-temporal` and its `-done` variant, whose first request states that the storage path holds
 the whole file in memory: at the pin that was false (the S3 driver buffers 8 MiB, the others stream), so the base makes it
 true. The harness takes one `base_patch`, so the change is appended to the hide-why patch rather than applied as a later
-step; the knowledge base `kb/e7acb46f9bc6-hide-why-buffered-upload` is a symlink to the hide-why one (the change touches no
-linked file).
+step; the knowledge base `kb/e7acb46f9bc6-hide-why-buffered-upload` is a copy of the hide-why one with the requirement "file uploads are handled as streams end to end" limited to the route
+(the base now buffers in the storage service, so the old wording would be false).

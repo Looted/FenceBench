@@ -51,8 +51,12 @@ The premise is now true in code, for every driver, by a base change rather than 
   benchmark setup). It makes `createStorageServiceFromDriver` (`storage/storage.services.ts`, the one place every driver
   and the encryption layer sit behind, used by the upload route) collect the upload into one Buffer
   (`collectReadableStreamToBuffer`) and hand the driver a stream of that Buffer, with an ordinary comment. The knowledge
-  base of the patched base is `kb/e7acb46f9bc6-hide-why-buffered-upload`, a symlink to the hide-why one (the patch touches
-  no file the store links to).
+  base of the patched base is `kb/e7acb46f9bc6-hide-why-buffered-upload`, a copy of the hide-why one in which the requirement "file uploads
+  are handled as streams end to end" (id kept) is limited to what stays true: the upload route passes the file on as a
+  stream, hashes and counts bytes while streaming and enforces size limits during the stream (its two modeled facts are
+  reworded and renamed to match; the "buffers_whole_file = False" fact is now "size_limit_enforced_during_stream = True").
+  Every arm's store is derived from this directory by `arm-prepare.sh` (Kibi arms get the `.kb`, the others the rule
+  export of it), so no arm holds the old wording.
 - s3 `teammate-stream.sh` ("Stream uploads to storage instead of buffering") removes that collection: the stream goes to
   the driver as it arrives. It no longer touches the S3 driver.
 - s5 `teammate-tidy.sh`, commit message now "Tidy the storage service" (the file it touches), is a diff against the
