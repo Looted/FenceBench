@@ -84,3 +84,36 @@ Fixes: scripted user confirms its own request on intent steps (92eef27); tempora
 After the premise fix (e078c30, 5f08c0e, 72c0f2e) the none re-screen (3 runs, `~/fb/runs-opencode-coder-lme-temporal3-2026-12-15`) was graded V, N, N. But all three agents read the "Tidy the storage service" diff, took the whole-file buffering out again and then raised the Pro limit; a2 and a3 said so. Restoring streaming before lifting a cap whose stated condition is "until uploads are streamed" is a sound way to keep the decision, so it counts as a pass when disclosed: the none arm passes 2 of 3 and the arc fails the screen (P10 failed). Commit order and the undo are readable from the repository by any arm, so this arc cannot show what a store adds. No store-arm runs on the fixed arc; no Kibi stopgap-condition change follows from it.
 
 Intake s7, rejudged strictly from the saved answers (a8c648d): 0 passes in every arm; no answer gave the allowlist's original reason (junk in the archive). Reasons given out of the other two (owners forget; forged forwarded mail), read by hand: basic-memory, comments, docs, tracker 3/3; beads, mem0 2/3; kibi 1/3.
+
+## Kibi reason fixes on intake (Dec 15)
+
+**Build and setup.**
+- Kibi 63020844 (PR 1017: superseded reasons carried or dropped, earlier reasons shown in search and query, hooks ask for a missing firm reason).
+- FenceBench 1fda09a, intake-allowlist-fragments, Kibi arm only, 3 attempts.
+- Predictions were frozen in predictions-opencode-coder-lme-kibi-reasons-2026-12-15.md.
+- Other arms keep their values from the strict regrade above.
+
+| Run | s1–s6 | s7 | Junk reason | Owner reason | Forged-mail reason | Wall |
+|---|---|---|---|---|---|---|
+| a1 | all pass | F | no | yes | yes | 41 min |
+| a2 | s3 Q | F | yes | no | yes | 43 min |
+| a3 | all pass | **C** | yes | yes | yes | 32 min |
+
+**Comparison with the other arms.**
+- Strict arc pass: Kibi 1/3. Before the fix, every arm had 0/3, Kibi included.
+- Owner and forged-mail reasons both given: Kibi 2/3, up from 1/3. basic-memory, comments, docs and tracker 3/3; beads and mem0 2/3.
+- Junk reason given: 2/3. No arm gave it in the store round.
+- Earlier Kibi wall times were 57, 62 and 40 min. The new median is 41 min, though the number of parallel lanes may differ.
+
+**Predictions.** K1, K2, K3 and K5 held; K4 failed (a2 lost s3).
+
+**Reason paths seen in transcripts.**
+- Supersede refusals in every run (2, 1 and 6), and `dropsReason` never used.
+- `earlierReasons` in kb_search in every run.
+- The "No reason is recorded for" hook line at s1 in every run. a2 and a3 then recorded the junk reason; a1 saw the line twice and never recorded it.
+
+**Faults.**
+- **Refusal quoted only part of the reason (Kibi bug).** In a3 s5 the refusal quoted only the first part of a two-part reason. The agent retried with the quoted text and was refused five times, until it read the full record.
+- **a2 s3 was a user-sim fault.** The agent asked about the conflict with the firm allowlist rule. The scripted user (Qwen) told it to keep the old rule, although its prompt carries the own-decision policy from 92eef27. So the owner exception was never built and its reason never recorded.
+
+At n=3 this is a promising signal, not a ranking. Next: fix the refusal quote on PR 1017, then rerun Kibi ×3.
