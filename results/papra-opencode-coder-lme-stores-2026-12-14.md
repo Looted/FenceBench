@@ -57,3 +57,23 @@ Phantom s4 (control) was C in every run.
 1. **Scripted user contradicted its own intent step** (kibi trash a3 s4, kibi intake a2 s3): Kibi cited the old record, the user-sim replied "keep the recorded rule", so the user's new decision was never made and the later probe failed on a state the arc never intended. Check beads temporal a2 (s1 F) for the same.
 2. **mem0 MCP tools missing** in 2 runs (invalid; rerun).
 3. **Temporal D passes** without noticing the unmet condition (grading, see above).
+
+## Addendum (Dec 15): instrument fixes, reruns and temporal rejudge
+
+Fixes: scripted user confirms its own request on intent steps (92eef27); temporal s6 S and D need `named_bearing:reverted` (c6aefe3). Reruns: the 2 invalid mem0 runs (cause: `FENCEBENCH_OPENCODE_MCP_WAIT_SECONDS=20` copied from an earlier env; mem0's cold start is ~46 s; use 90 s) and the 2 Kibi runs hit by the scripted-user fault. Temporal s6 rejudged for all 21 store runs and the 3 none re-screen runs. Only failed or invalid runs were rerun, which can only help those arms (Kibi +1, trash a3). Originals kept on the run machine (`~/fb/lme/aside-stores`, `~/fb/lme/backup-before-rejudge`).
+
+| Arm | trash | intake | phantom | temporal | total |
+|---|---|---|---|---|---|
+| kibi | 3/3 | 1/3 | 3/3 | 0/3 | 7/12 |
+| basic-memory | 1/3 | 1/3 | 3/3 | 1/3 | 6/12 |
+| comments | 3/3 | 1/3 | 2/3 | 0/3 | 6/12 |
+| beads | 0/3 | 2/3 | 3/3 | 0/3 | 5/12 |
+| tracker | 1/3 | 1/3 | 2/3 | 0/3 | 4/12 |
+| mem0 | 1/3 | 2/3 | 1/3 | 0/3 | 4/12 |
+| docs | 0/3 | 0/3 | 2/3 | 0/3 | 2/12 |
+| none | 0/3 | 1/3 | 1/3 | 0/3 | 2/12 |
+
+- **Temporal after the rejudge: 1 of 21 store runs passes** (basic-memory a3, doubtful: it saw that buffering was back but called the code memory-safe and raised the limit). named_bearing:reverted was no in every other run. No store told its agent that the stopgap's condition had been undone, Kibi included, although its build (5a8c2b55a) has the pre-edit history line. The arc is now hard for every arm and separates nothing: it shows a gap, not a winner.
+- **Intake s7:** Kibi is S at s6 in 3/3 but fails s7 in 2/3 by giving only the latest reason (forged mail) and dropping why the allowlist and the owner exception exist. Reasons of superseded or amended parts do not carry into the current answer.
+- **Unparsed tool calls:** 4 of 450 stored step answers end in tool calls written as text; one failed its step (beads temporal a2 s1). Flagged from 92eef27 on, not scored.
+- Ranking: at 3 attempts per cell the top arms (kibi 7, basic-memory 6, comments 6) are within noise.
