@@ -16,3 +16,13 @@ Frozen before any run.
 - **K3.** At least one run shows a new reason path at a write or a read: an R1 refusal or drop, `earlierReasons` in kb_search, or the R3 hook line.
 - **K4.** Steps s1–s6 lose no passes compared with the earlier Kibi intake runs.
 - **K5.** Median wall time stays within 1.25 times that of the earlier Kibi intake runs.
+
+## Round 2 (frozen before it starts)
+
+**Build.** Kibi 64240821. It is 63020844 plus CI test fixes and one change: the supersede refusal now quotes the earlier reason whole.
+
+**Round.** Same setup as round 1: Kibi arm, intake-allowlist-fragments, 3 attempts.
+
+- **K6.** No run gets more than 2 supersede refusals in a row on the same requirement. In round 1, a3 had 5 in a row.
+- **K7.** Pooled over rounds 1 and 2, the strict s7 pass is at least 2/6.
+- **K8.** Pooled over rounds 1 and 2, owner and forged-mail reasons are both given in at least 4/6 runs.
