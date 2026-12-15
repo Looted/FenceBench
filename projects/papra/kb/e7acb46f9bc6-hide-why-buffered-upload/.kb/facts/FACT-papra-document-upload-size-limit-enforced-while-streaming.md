@@ -7,7 +7,7 @@ property_key: size_limit_enforced_during_stream
 operator: eq
 value_type: bool
 value_bool: true
-claim_key: CLAIM-3FFFC52B14DB6C55
+claim_key: CLAIM-A3E4463C7D4868A9
 claim_text: size limits are enforced during the stream
 text_ref: REQ-file-uploads-are-handled-as-streams-end-to-F1A1D5B6
 tags:

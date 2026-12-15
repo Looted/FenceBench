@@ -3,9 +3,9 @@ title: 'The upload route passes a file on as a stream: the content hash and byte
 status: active
 semantic_text: 'The upload route passes a file on as a stream: the content hash and byte count are computed while streaming and size limits are enforced during the stream.'
 logic_claims:
-  - CLAIM-0607A28847804592
+  - CLAIM-16E9ECAB96ADD00D
   - CLAIM-AE88543284F4048D
-  - CLAIM-3FFFC52B14DB6C55
+  - CLAIM-A3E4463C7D4868A9
 semantic_clauses:
   - The upload route passes a file on as a stream
   - the content hash and byte count are computed while streaming
@@ -14,7 +14,7 @@ semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
 semantic_source_hash: f885a7a23818ad9bb68073a95f637dcc1f91317975df65347132ddc275b5ee71
 semantic_inventory:
-  - claim_key: CLAIM-0607A28847804592
+  - claim_key: CLAIM-16E9ECAB96ADD00D
     claim_text: The upload route passes a file on as a stream
     role: descriptive
     status: modeled
@@ -32,7 +32,7 @@ semantic_inventory:
       end: 107
     subjects:
       - document.upload
-  - claim_key: CLAIM-3FFFC52B14DB6C55
+  - claim_key: CLAIM-A3E4463C7D4868A9
     claim_text: size limits are enforced during the stream
     role: descriptive
     status: modeled

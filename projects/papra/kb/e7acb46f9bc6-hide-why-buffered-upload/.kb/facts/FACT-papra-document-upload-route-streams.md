@@ -7,7 +7,7 @@ property_key: route_streams_upload
 operator: eq
 value_type: bool
 value_bool: true
-claim_key: CLAIM-0607A28847804592
+claim_key: CLAIM-16E9ECAB96ADD00D
 claim_text: The upload route passes a file on as a stream
 text_ref: REQ-file-uploads-are-handled-as-streams-end-to-F1A1D5B6
 tags:
