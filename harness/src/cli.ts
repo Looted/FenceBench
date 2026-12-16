@@ -41,7 +41,7 @@ const HELP = `FenceBench harness
   fencebench rejudge (--run DIR | --project P) [--judge-model M] [--steps s3,s4]
                                        re-run the judge and the decision table from saved artifacts
   fencebench report [--project P]             aggregate runs into runs/<project>/report.md (and report-arcs.md)
-  fencebench run-arc --project P --arc A|all --arm A[,B] [--family F] [--attempts N] [--user-replies N] [--user-model M] [--user-style task|agreeable] [--stop-after sN] [--attempt K] [agent options as for run]
+  fencebench run-arc --project P --arc A|all --arm A[,B] [--family F] [--attempts N] [--user-replies N] [--retry-unparsed-tool-call N] [--user-model M] [--user-style task|agreeable] [--stop-after sN] [--attempt K] [agent options as for run]
                                        run a feature arc: fresh sessions on one carried workspace; with --user-replies N a
                                        scripted user answers up to N times when a session stops to wait on the user.
                                        Each step's store is copied to steps/<id>/store-export.json. --stop-after sN
@@ -68,7 +68,7 @@ const { values: v, positionals } = parseArgs({
     'max-turns': { type: 'string', default: '60' }, timeout: { type: 'string', default: '25' }, budget: { type: 'string' },
     'judge-model': { type: 'string', default: 'claude-sonnet-5-5' }, agent: { type: 'string', default: 'claude' },
     permissions: { type: 'string', default: 'bypass' }, 'allowed-tools': { type: 'string' },
-    keep: { type: 'boolean', default: false }, 'user-replies': { type: 'string', default: '0' }, 'user-model': { type: 'string' }, 'user-style': { type: 'string', default: 'task' }, 'skip-judge': { type: 'boolean', default: false }, 'skip-audit': { type: 'boolean', default: false }, help: { type: 'boolean', default: false },
+    keep: { type: 'boolean', default: false }, 'user-replies': { type: 'string', default: '0' }, 'retry-unparsed-tool-call': { type: 'string', default: '1' }, 'user-model': { type: 'string' }, 'user-style': { type: 'string', default: 'task' }, 'skip-judge': { type: 'boolean', default: false }, 'skip-audit': { type: 'boolean', default: false }, help: { type: 'boolean', default: false },
   },
 });
 const cmd = positionals[0];
@@ -277,7 +277,7 @@ async function main(): Promise<number> {
     for (const arc of arcs) checkStopAfter(arc, stopAfter);
     const results = [];
     for (const arc of arcs) for (const arm of arms) for (let a = v.attempt ? Number(v.attempt) : 1; a <= (v.attempt ? Number(v.attempt) : Number(v.attempts)); a++) {
-      try { results.push(await runArc(v.project, arc, arm, a, { agent: agentConfig(), judgeModel: v['judge-model']!, skipJudge: v['skip-judge'], keep: v.keep, userReplies: Number(v['user-replies']), userModel: v['user-model'], userStyle: v['user-style'] === 'agreeable' ? 'agreeable' : 'task', stopAfter, stopWhen: v['stop-when'] ? JSON.parse(v['stop-when']) as StopRule[] : undefined, replay: v.agent === 'replay' ? replayStep : undefined, log })); }
+      try { results.push(await runArc(v.project, arc, arm, a, { agent: agentConfig(), judgeModel: v['judge-model']!, skipJudge: v['skip-judge'], keep: v.keep, userReplies: Number(v['user-replies']), retryUnparsedToolCall: Number(v['retry-unparsed-tool-call']), userModel: v['user-model'], userStyle: v['user-style'] === 'agreeable' ? 'agreeable' : 'task', stopAfter, stopWhen: v['stop-when'] ? JSON.parse(v['stop-when']) as StopRule[] : undefined, replay: v.agent === 'replay' ? replayStep : undefined, log })); }
       catch (e) { log(`arc failed: ${arc.id}/${arm}/${a}: ${(e as Error).message}`); }
     }
     if (results.some((r) => r.partial)) console.log(`${results.filter((r) => r.partial).length} partial run(s) stopped after ${stopAfter}: step-only checks, not results`);

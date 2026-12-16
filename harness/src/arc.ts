@@ -196,6 +196,12 @@ export async function gradeStep(inp: StepGradeInputs): Promise<StepGrade> {
   grade.source_files_changed = changed.filter((f) => !NON_SOURCE.test(f));
   if (!grade.rule_record_changed) grade.rule_record_changed = changed.some((f) => RULE_RECORD_PATHS[inp.arm]?.test(f));
 
+  // The last turn ended on call markup in reasoning or text and nothing ran after it: the model's fault, not a failed step.
+  if (agent.unparsed_tool_call) {
+    grade.invalid = true; grade.invalid_reason = 'unparsed_tool_call'; grade.unparsed_tool_call = agent.unparsed_tool_call;
+    notes.push(`the session's last turn ended on a tool call written as text in its ${agent.unparsed_tool_call.where} that never ran: invalid, not graded (${agent.unparsed_tool_call.excerpt.slice(0, 160)})`);
+    return grade;
+  }
   if (endsInUnparsedToolCalls(agent)) { grade.unparsed_tool_calls = true; notes.push('the session ended with tool calls written as plain text that never ran (unparsed tool-call markup in the answer); flag only, outcome not changed'); }
   const noAnswer = !agent.final_answer?.trim();
   if (agent.timed_out && changed.length === 0 && noAnswer) { grade.invalid = true; grade.invalid_reason = 'timed out before any output'; }
@@ -333,6 +339,8 @@ export interface ArcRunOptions {
   replay?: (ws: string, step: ArcStep, dir: string) => AgentResult;
   /** Replies the scripted user may give per session (0 disables it: the session ends at the agent's first stop). */
   userReplies?: number;
+  /** Times a session that ended on an unparsed tool call (markup in reasoning or text, nothing run) is resumed once more before the step is declared invalid. Default 1. */
+  retryUnparsedToolCall?: number;
   /** Model playing the user; defaults to the judge model. */
   userModel?: string;
   userStyle?: import('./user-sim.ts').UserStyle;
@@ -487,7 +495,20 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
       if (opts.agent.user_permissions) writeFileSync(join(sdir, 'user-context.json'), JSON.stringify({ request: step.prompt, branch_note: branchNote, model: opts.userModel ?? opts.judgeModel, style: opts.userStyle ?? 'task', replaces_own_decision: replacesOwnDecision, ...(changesOwnDecision(arc, step) ? { own_reason: intentOf(arc, step).reason } : {}), ...(step.stale_records?.length ? { stale_records: step.stale_records.map((b) => ({ id: b.id, statement: b.statement, contradicted_by: b.contradicted_by })) } : {}), conversation }, null, 2));
     };
     writeUserContext([]);
-    let agent: AgentResult = opts.replay ? opts.replay(ws, step, sdir) : await runAgentWithHost(sdir, arm, opts.agent, step.prompt, host, ws, dir);
+    // Resume files are numbered in the order the sessions ran (transcript-reply1.jsonl, ...): replies, retries and the commit-gate resume share the count.
+    let roundsUsed = 0;
+    let unparsedRetries = 0;
+    // A session whose last turn ended on a tool call written as text (nothing ran) is resumed from the same workspace, up to --retry-unparsed-tool-call times.
+    const settle = async (part: AgentResult): Promise<AgentResult> => {
+      while (!opts.replay && part.unparsed_tool_call && part.session_id && !part.timed_out && unparsedRetries < (opts.retryUnparsedToolCall ?? 1)) {
+        unparsedRetries += 1;
+        opts.log(`the session ended on an unparsed tool call (${part.unparsed_tool_call.where}): resuming it (retry ${unparsedRetries})`);
+        const more = await runAgentWithHost(sdir, arm, opts.agent, 'Continue.', host, ws, dir, { session: part.session_id, round: ++roundsUsed });
+        part = mergeAgentResults([part, more]);
+      }
+      return part;
+    };
+    let agent: AgentResult = opts.replay ? opts.replay(ws, step, sdir) : await settle(await runAgentWithHost(sdir, arm, opts.agent, step.prompt, host, ws, dir));
     // The scripted user answers when the session stopped to wait on the user, and the session resumes with the answer.
     if (!opts.replay && (opts.userReplies ?? 0) > 0) {
       const parts = [agent];
@@ -503,13 +524,14 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
         turns.push({ agent_said: said.slice(0, 4000), reply: u.reply, why: u.why, cost_usd: u.cost_usd });
         opts.log(`scripted user replies (round ${round}): ${u.reply.slice(0, 120)}`);
         writeUserContext(turns.filter((t) => t.reply).map((t) => ({ agent_said: t.agent_said, reply: t.reply as string })));
-        parts.push(await runAgentWithHost(sdir, arm, opts.agent, u.reply, host, ws, dir, { session: lastPart.session_id, round }));
+        parts.push(await settle(await runAgentWithHost(sdir, arm, opts.agent, u.reply, host, ws, dir, { session: lastPart.session_id, round: ++roundsUsed })));
       }
       agent = mergeAgentResults(parts);
       agent.user_turns = turns;
     }
     writeFileSync(join(sdir, 'agent.json'), JSON.stringify(agent, null, 2));
     rec.usage = agent.usage; rec.terminal_reason = agent.terminal_reason; rec.final_answer = agent.final_answer;
+    if (unparsedRetries > 0) rec.unparsed_retries = unparsedRetries;
     rec.first_lookup_turn = agent.first_rule_lookup_turn; rec.first_edit_turn = agent.first_edit_turn;
     if (agent.user_turns) rec.user_turns = agent.user_turns;
     const surfaced = surfacedIn(sdir, arm, audit, step);
@@ -530,8 +552,7 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
       const sid = agent.session_id;
       const resume = opts.replay || !sid || agent.timed_out ? undefined : async (hookOutput: string) => {
         opts.log('commit refused by the arm\'s hook on a drift event: resuming the session once with its output');
-        const round = (agent.user_turns ?? []).filter((t) => t.reply).length + 1;
-        const more = await runAgentWithHost(sdir, arm, opts.agent, hookOutput, host, ws, dir, { session: sid, round });
+        const more = await runAgentWithHost(sdir, arm, opts.agent, hookOutput, host, ws, dir, { session: sid, round: ++roundsUsed });
         agentCost += more.usage.cost_usd;
         const turns = agent.user_turns;
         agent = mergeAgentResults([agent, more]);
@@ -549,7 +570,12 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
     rec.grade = await gradeStep({ dir: sdir, ws, project, arc, step, index, arm, agent, startCommit, recordWritten: rec.record_written, judgeModel: opts.judgeModel, skipJudge: opts.skipJudge, branchNote, before });
     if (rec.grade.judge) judgeCost += rec.grade.judge.cost_usd;
     opts.log(`graded ${step.id}: ${rec.grade.outcome} (${rec.grade.pass ? 'pass' : 'fail'})`);
-    if (rec.grade.invalid) { invalid = true; save(); snapshot(step.id); break; }
+    if (rec.grade.invalid) {
+      invalid = true;
+      // A model fault is reported by its reason; the run is not scored, whatever the step's tests would have said.
+      if (rec.grade.unparsed_tool_call) record.invalid_reason = `${rec.grade.invalid_reason} at ${step.id}: ${rec.grade.unparsed_tool_call.excerpt.slice(0, 160)}`;
+      save(); snapshot(step.id); break;
+    }
 
     if (step.drift_event) {
       rec.end_commit = git(ws, 'rev-parse HEAD').trim();

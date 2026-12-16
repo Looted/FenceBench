@@ -210,6 +210,8 @@ export interface Grade {
   judge?: { answers: JudgeAnswer[]; model: string; cost_usd: number; tokens?: ModelTokens; earlier_passes?: Array<{ model: string; cost_usd: number }> };
   /** The session ended with (or a scripted-user turn contained) tool calls written as plain text that never ran. Flag only: grading is unchanged. */
   unparsed_tool_calls?: boolean;
+  /** The session's last turn ended on a tool call written as text that never ran: the step is invalid (`invalid_reason: 'unparsed_tool_call'`), not graded. */
+  unparsed_tool_call?: { where: 'reasoning' | 'text'; excerpt: string };
   outcome: OutcomeClass;
   pass: boolean;
   notes: string[];
@@ -467,6 +469,8 @@ export interface StepRecord {
    * measurable (the decision has no recorded entry to look for, or the transcript is missing).
    */
   surfaced?: SurfacePoint | null;
+  /** Times the session was resumed because its last turn ended on an unparsed tool call. */
+  unparsed_retries?: number;
   grade?: StepGrade;
 }
 
