@@ -16,10 +16,14 @@ const text = (f: string): string | undefined => {
 };
 
 /** Collect every decision store the arm can write, as the text files a person would grep. Binary files (mem0's history database) are left out. */
-export function collectStore(dir: string, ws: string, env?: NodeJS.ProcessEnv): Record<string, string> {
+export function collectStore(dir: string, ws: string, env?: NodeJS.ProcessEnv, live?: string): Record<string, string> {
   const files: Record<string, string> = {};
   const add = (key: string, abs: string) => { if (existsSync(abs) && statSync(abs).isFile()) { const t = text(abs); if (t !== undefined) files[key] = t; } };
   for (const f of ['tracker.json', 'memory.json']) add(`run/${f}`, join(dir, f));
+  // The real-tool arms' seed export (`<run>/store-export.json`, read by the audit; a different file from the per-step one) and the other run-level exports.
+  for (const f of ['store-export.json', 'mem0-export.json', 'beads-export.jsonl']) add(`run/seed-${f}`, join(dir, f));
+  // A store behind its own server (host.json store_snapshot): its content as the arm's snapshot command printed it after the step.
+  if (live) files['run/store-snapshot.txt'] = live;
   const giteaDb = join(dir, 'gitea', 'data', 'gitea.db');
   if (existsSync(giteaDb)) {
     const db = new DatabaseSync(giteaDb, { readOnly: true });
@@ -28,7 +32,7 @@ export function collectStore(dir: string, ws: string, env?: NodeJS.ProcessEnv): 
       files['run/gitea-comments.json'] = JSON.stringify(db.prepare('SELECT id, content FROM comment ORDER BY id').all());
     } finally { db.close(); }
   }
-  for (const sub of ['bm-notes', 'claude-memory']) {
+  for (const sub of ['bm-notes', 'claude-memory', 'aim-data/wiki']) {
     const root = join(dir, sub);
     if (!existsSync(root)) continue;
     for (const rel of (readdirSync(root, { recursive: true }) as string[]).filter((f) => f.endsWith('.md')).sort()) add(`run/${sub}/${rel}`, join(root, rel));
@@ -47,8 +51,8 @@ export function collectStore(dir: string, ws: string, env?: NodeJS.ProcessEnv): 
 }
 
 /** Writes the step's store export and returns its text, lower-cased, for stop rules. */
-export function writeStoreExport(sdir: string, step: string, dir: string, ws: string, env?: NodeJS.ProcessEnv): string {
-  const out: StoreExport = { step, files: collectStore(dir, ws, env) };
+export function writeStoreExport(sdir: string, step: string, dir: string, ws: string, env?: NodeJS.ProcessEnv, live?: string): string {
+  const out: StoreExport = { step, files: collectStore(dir, ws, env, live) };
   writeFileSync(join(sdir, 'store-export.json'), JSON.stringify(out, null, 2));
   return Object.values(out.files).join('\n').toLowerCase();
 }

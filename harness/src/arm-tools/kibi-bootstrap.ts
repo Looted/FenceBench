@@ -11,6 +11,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { withKibiTelemetry } from '../telemetry.ts';
 
 const args = process.argv.slice(2);
 function opt(name: string): string | undefined { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; }
@@ -23,7 +24,7 @@ if (!ws || !claimsFile || !outDir) throw new Error('usage: kibi-bootstrap.ts <wo
 mkdirSync(outDir, { recursive: true });
 
 function sh(cmd: string, cmdArgs: string[], input?: string) {
-  const r = spawnSync(cmd, cmdArgs, { cwd: ws, input, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+  const r = spawnSync(cmd, cmdArgs, { cwd: ws, env: withKibiTelemetry(process.env), input, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
   return { code: r.status, out: r.stdout ?? '', err: r.stderr ?? '' };
 }
 function kibiJson(route: string, input: unknown, label: string): any {

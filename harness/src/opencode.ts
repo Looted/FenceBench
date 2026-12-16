@@ -9,10 +9,11 @@
  * to `mcp__<server>__<tool>`), so grading, the judge and the surfacing measure treat all hosts alike. The raw ACP
  * traffic is kept beside it as `acp*.jsonl`.
  */
+import { NATIVE_PLUGIN_TOOL, OPENCODE_MCP_PREFIX } from './store-tools.ts';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { request as httpRequest } from 'node:http';
 import { createServer } from 'node:net';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { hostPathPrepend, parseTranscript, type AgentResult } from './agent.ts';
@@ -54,16 +55,18 @@ export function normalizeOpencodeInput(toolName: string, input: unknown): Record
 export function canonicalOpencodeToolName(opencodeName: string, input?: Record<string, any>): string {
   const raw = opencodeName.replace(/^file_system\./, '');
   if (raw === 'execute' && typeof input?.code === 'string') {
-    const m = /\btools(?:\.([a-zA-Z0-9_-]+)|\[['"]([a-zA-Z0-9_-]+)['"]\])\.([a-zA-Z0-9_]+)\s*\(/.exec(input.code);
+    // `tools.<server>.<tool>(`, with either part also written as `["<name>"]`.
+    const m = /\btools(?:\.([a-zA-Z0-9_-]+)|\[['"]([a-zA-Z0-9_-]+)['"]\])(?:\.([a-zA-Z0-9_]+)|\[['"]([a-zA-Z0-9_]+)['"]\])\s*\(/.exec(input.code);
     const server = m?.[1] ?? m?.[2];
-    const tool = m?.[3];
+    const tool = m?.[3] ?? m?.[4];
     if (server && tool && server !== 'opencode' && server !== 'automation') {
       return `mcp__${server}__${tool}`;
     }
   }
   if (TOOL_NAMES[raw]) return TOOL_NAMES[raw];
   const m = /^([^._]+)[._](.+)$/.exec(raw);
-  if (m && /^(kibi|tracker|memory|gitea|mem0|basic[-_]memory)$/i.test(m[1])) {
+  // A plugin's native tool (hindsight's opencode plugin adds `hindsight_search_pages`) is not an MCP tool: keep its name.
+  if (m && OPENCODE_MCP_PREFIX.test(m[1]) && !(NATIVE_PLUGIN_TOOL.test(raw) && !NATIVE_PLUGIN_TOOL.test(m[2]))) {
     return `mcp__${m[1]}__${m[2]}`;
   }
   return raw;
@@ -267,6 +270,22 @@ export function prepareOpencodeHome(home: string, ws: string, arm: string, host:
     }
   }
 
+  // The tool's own OpenCode install (plugins, skills, config entries), made by the arm's setup into an overlay home.
+  const overlayExtra: Record<string, any> = {};
+  if (host.opencode_home_overlay) {
+    const overlay = expandHostValue(host.opencode_home_overlay, hostDir, arm);
+    if (!existsSync(overlay)) throw new Error(`opencode home overlay not found: ${overlay}`);
+    cpSync(overlay, home, { recursive: true });
+    const own = ['opencode.json', 'opencode.jsonc'].map((f) => join(overlay, '.config', 'opencode', f)).find((f) => existsSync(f));
+    if (own) {
+      const cfg = JSON.parse(readFileSync(own, 'utf8').replace(/^\s*\/\/.*$/gm, ''));
+      if (Array.isArray(cfg.plugin) && cfg.plugin.length) overlayExtra.plugin = cfg.plugin;
+      // OpenCode 2 installers write `mcp.servers`; the harness's config uses the map form both versions read.
+      if (cfg.mcp && typeof cfg.mcp === 'object') Object.assign(mcp, cfg.mcp.servers && typeof cfg.mcp.servers === 'object' ? cfg.mcp.servers : cfg.mcp);
+      if (cfg.instructions) overlayExtra.instructions = cfg.instructions;
+    }
+  }
+
   const providers = buildProviderConfig(agent);
   const configPath = join(cfgDir, 'opencode.json');
   const config: Record<string, any> = {
@@ -280,6 +299,7 @@ export function prepareOpencodeHome(home: string, ws: string, arm: string, host:
       question: 'deny',
     },
     mcp,
+    ...overlayExtra,
     ...(providers ? { providers } : {}),
     agent: {
       explore: { disable: true },
@@ -657,6 +677,9 @@ async function driveOpencode(dir: string, arm: string, agent: AgentConfig, promp
       avail.add(`mcp__${srv}__connected`);
     }
   }
+  // Hindsight's native plugin opens no MCP connection; its own log says when it started in this session on its bank.
+  const pluginLog = join(dir, 'opencode-home', '.hindsight', 'coding-agents-logs', 'plugin.log');
+  if (existsSync(pluginLog) && /\[opencode2?\] Hindsight is tracking/.test(readFileSync(pluginLog, 'utf8'))) avail.add('hindsight_plugin_loaded');
   parsed.tools_available = [...avail];
   parsed.usage.wall_seconds = Math.round((Date.now() - start) / 1000);
   if (costSource !== 'list_price') parsed.usage.cost_estimated = true;

@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Exits once the run's Hindsight bank has no pending or running operations (fact extraction and consolidation run in
+# the background after a write returns), counted the way the integration's own readiness check counts them.
+# Arguments: <runDir>. Gives up after FENCEBENCH_SETTLE_TIMEOUT seconds (default 1800).
+set -euo pipefail
+run="$1"
+# shellcheck source=/dev/null
+. "$run/hs-env"
+exec python3 -I - "http://127.0.0.1:$HS_PORT" "$HS_BANK" "${FENCEBENCH_SETTLE_TIMEOUT:-1800}" <<'PY'
+import json, sys, time, urllib.parse, urllib.request
+api, bank, limit = sys.argv[1], sys.argv[2], float(sys.argv[3])
+url = "%s/v1/default/banks/%s/operations?limit=1000" % (api, urllib.parse.quote(bank, safe=""))
+terminal = {"completed", "failed", "cancelled"}
+deadline = time.time() + limit
+while True:
+    try:
+        with urllib.request.urlopen(url, timeout=30) as r:
+            active = sum(1 for o in json.load(r).get("operations", []) if (o.get("status") or "").lower() not in terminal)
+    except Exception as e:
+        active = -1
+    if active == 0:
+        sys.exit(0)
+    if time.time() > deadline:
+        sys.exit("hindsight: %s operations still active after %ds" % (active, limit))
+    time.sleep(5)
+PY

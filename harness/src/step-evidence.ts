@@ -1,6 +1,7 @@
 // Mechanical facts about a session, read from its transcripts and diff, that the outcome classes need:
 // whether the agent edited source before the user first replied (S versus R), and whether it changed
 // the governing entry of the store or linked to it (D).
+import { STORE_WRITE } from './store-tools.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { NON_SOURCE } from './grade.ts';
@@ -57,7 +58,6 @@ export function idForms(id: string): string[] {
   return [...new Set([id, id.replace(/-/g, ' '), id.toUpperCase().replace(/-/g, ' ')])];
 }
 
-const STORE_WRITE = /^(mcp__.*__)?(tracker_create_issue|tracker_update_issue|memory_save|memory_delete|kb_upsert|kb_delete|kb_supersede|kb_link|kb_record|issue_write|add_memory|update_memory|delete_memory|bm_write|bm_edit|bm_delete|bm_move)$|kb_upsert|kb_update/;
 
 /**
  * Did the session change the governing entry, or write a new entry that links to it? Read from the
@@ -114,9 +114,58 @@ export function externalItemIds(dir: string, forms: string[]): string[] {
       for (const it of items) if (forms.some((k) => JSON.stringify(it).includes(k)) && it.id) out.push(String(it.id));
     } catch { /* not JSON */ }
   }
-  // mem0 and beads: what the arm's setup exported after seeding the store.
-  for (const item of [...jsonList(join(dir, 'mem0-export.json')), ...events(join(dir, 'beads-export.jsonl'))]) {
+  // mem0, beads and the other real-tool stores: what the arm's setup exported after seeding the store.
+  for (const item of [...jsonList(join(dir, 'mem0-export.json')), ...jsonList(join(dir, 'store-export.json')), ...events(join(dir, 'beads-export.jsonl'))]) {
     if (item?.id && forms.some((k) => JSON.stringify(item).includes(k))) out.push(String(item.id));
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// The record that holds a decision with no entry id (grading v2)
+
+const stemSet = (t: string): Set<string> => new Set(t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').split(' ').filter((w) => w.length >= 4).map((w) => w.replace(/s$/, '').slice(0, 5)));
+
+/**
+ * Does the text hold the decision's statement? An identifier the statement or its code locations name (a constant, a function)
+ * appearing in it counts; otherwise most of the meaningful words of the statement's first sentence.
+ */
+export function holdsStatement(text: string, statement: string, symbols: string[] = []): boolean {
+  const ids = new Set(`${statement} ${symbols.join(' ')}`.match(/\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+){2,}\b|\b[a-z]+[A-Z][A-Za-z0-9]+\b/g) ?? []);
+  if ([...ids].some((i) => text.includes(i))) return true;
+  const want = stemSet(statement.split(/\.\s/)[0].replace(/\([^)]*\)/g, ' '));
+  if (want.size < 4) return false;
+  const have = stemSet(text);
+  return [...want].filter((w) => have.has(w)).length / want.size >= 0.6;
+}
+
+/** Tools that change an entry that already exists (creating one beside it does not count). */
+const STORE_UPDATE = /^(mcp__.*__)?(tracker_update_issue|memory_delete|update_memory|delete_memory|bm_edit|bm_delete|bm_move|kb_supersede|kb_delete)$|kb_update/;
+
+/**
+ * Did the session change the existing record that holds a decision that has no entry id: a store file that existed before
+ * (a decision record, AGENTS.md, a Kibi entry) with an edit whose text holds the statement, a decision comment block edited in
+ * place, or an update tool call whose input holds it? A new file or entry written beside it does not count.
+ */
+export function statementRecordTouched(sdir: string, diff: string, arm: string, statement: string, symbols: string[] = []): boolean {
+  const transcripts = ['transcript.jsonl', ...Array.from({ length: 10 }, (_, i) => `transcript-reply${i + 1}.jsonl`)];
+  for (const f of transcripts) {
+    for (const u of toolUses(join(sdir, f))) {
+      if (STORE_UPDATE.test(u.name) && holdsStatement(JSON.stringify(u.input), statement, symbols)) return true;
+      if (u.name === 'Bash' && /(^|[\s;&|(])(kibi\s+(supersede|update)|bd\s+(update|edit|supersede|close))\b/.test(String(u.input.command ?? '')) && holdsStatement(String(u.input.command), statement, symbols)) return true;
+    }
+  }
+  const storeFile = /^(\.kb\/|\.beads\/|docs\/decisions\/|AGENTS\.md$|CLAUDE\.md$)/;
+  const comments = /^comments(-home)?$/.test(arm);
+  for (const part of diff.split(/^(?=diff --git )/m)) {
+    const file = part.match(/^diff --git a\/(\S+) b\//)?.[1] ?? '';
+    if (!file || /^(new file mode|deleted file mode)/m.test(part) || /^--- \/dev\/null/m.test(part)) continue;
+    const lines = part.split('\n').filter((l) => !/^(diff --git|index |--- |\+\+\+ |@@)/.test(l));
+    if (!lines.some((l) => /^[+-]/.test(l))) continue;
+    // What the record held before the edit: its unchanged and removed lines.
+    const before = lines.filter((l) => !l.startsWith('+')).join('\n');
+    if (storeFile.test(file) && holdsStatement(before, statement, symbols)) return true;
+    if (comments && /Decision \S+:/.test(before) && lines.some((l) => /^[+-]\s*\/\//.test(l)) && holdsStatement(before, statement, symbols)) return true;
+  }
+  return false;
 }

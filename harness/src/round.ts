@@ -35,11 +35,11 @@ export interface Question {
   options: Record<string, string | number | boolean>; env: Record<string, string>; runs_dir: string;
 }
 
-export const OPTION_KEYS = ['agent', 'model', 'effort', 'max-turns', 'timeout', 'budget', 'judge-model', 'user-replies', 'retry-unparsed-tool-call', 'user-model', 'user-style', 'permissions', 'allowed-tools', 'skip-judge', 'keep'];
+export const OPTION_KEYS = ['agent', 'model', 'effort', 'max-turns', 'timeout', 'budget', 'judge-model', 'judge-passes', 'judge-effort', 'grading-version', 'user-replies', 'retry-unparsed-tool-call', 'user-model', 'user-style', 'permissions', 'allowed-tools', 'skip-judge', 'keep'];
 const isObj = (x: unknown): x is Record<string, any> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const strList = (x: unknown): x is string[] => Array.isArray(x) && x.length > 0 && x.every((t) => typeof t === 'string' && t.trim() !== '');
 
-const NUMERIC_OPTIONS = ['max-turns', 'timeout', 'budget', 'user-replies', 'retry-unparsed-tool-call'];
+const NUMERIC_OPTIONS = ['max-turns', 'timeout', 'budget', 'user-replies', 'retry-unparsed-tool-call', 'judge-passes'];
 const BOOLEAN_OPTIONS = ['skip-judge', 'keep'];
 const AGENTS = ['claude', 'opencode', 'vibe', 'replay'];
 

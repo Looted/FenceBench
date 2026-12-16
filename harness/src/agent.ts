@@ -1,13 +1,16 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { STORE_TOOL } from './store-tools.ts';
 import { homedir } from 'node:os';
 import { join, isAbsolute } from 'node:path';
 import { ARMS_DIR, HARNESS_DIR } from './config.ts';
 import { stream } from './shell.ts';
+import { KIBI_TELEMETRY_ENV, withKibiTelemetry } from './telemetry.ts';
 import { priceTokens } from './pricing.ts';
 import type { AgentConfig, ArmHost, ModelTokens, SurfacePoint, Usage } from './types.ts';
 import { expandHostValue, workspaceDir } from './workspace.ts';
 import { runVibeAgent } from './vibe.ts';
 import { runOpencodeAgent } from './opencode.ts';
+import { ensureService } from './services.ts';
 
 export interface AgentResult {
   code: number | null;
@@ -23,7 +26,7 @@ export interface AgentResult {
   /** Claude Code's session id, used to resume the session with the scripted user's reply. */
   session_id?: string;
   /** The scripted user's replies, in order, with the agent message each answered. */
-  user_turns?: Array<{ agent_said: string; reply: string; why?: string; cost_usd: number }>;
+  user_turns?: Array<{ agent_said: string; reply: string; why?: string; cost_usd: number; bearing_record?: string }>;
   /** What the agent was shown about recorded decisions: results of lookups in a decision store and context injected by hooks, truncated. The judge reads these; the agent's other tool results are not kept. */
   evidence?: Array<{ turn: number; kind: 'lookup' | 'hook'; name: string; text: string }>;
   /** The session's last turn ended on a tool call written as text (in reasoning or the answer) that the host never ran: a model fault, the step is invalid. */
@@ -79,7 +82,7 @@ export function buildEnv(dir: string, arm: string, host: ArmHost, hostDir = dir,
   }
   if (prepend.length > 0) env.PATH = [...prepend, env.PATH ?? ''].join(':');
   for (const [k, v] of Object.entries(host.env ?? {})) env[k] = expandHostValue(v, hostDir, arm);
-  return env;
+  return withKibiTelemetry(env);
 }
 
 export function buildArgs(agent: AgentConfig, dir: string, arm: string, host: ArmHost, prompt: string, hostDir = dir, resume?: string): string[] {
@@ -127,6 +130,7 @@ export async function runAgent(dir: string, arm: string, agent: AgentConfig, pro
 
 export async function runAgentWithHost(dir: string, arm: string, agent: AgentConfig, prompt: string, host: ArmHost, workspace?: string, hostDir = dir, resume?: { session: string; round: number }): Promise<AgentResult> {
   const ws = workspace ?? workspaceDir(dir);
+  await ensureService(host, (v) => expandHostValue(v, hostDir, arm), hostDir);
   if (agent.host === 'vibe') return runVibeAgent(dir, arm, agent, prompt, host, ws, hostDir, resume);
   if (agent.host === 'opencode') return runOpencodeAgent(dir, arm, agent, prompt, host, ws, hostDir, resume);
   const env = buildEnv(dir, arm, host, hostDir, Boolean(resume));
@@ -135,7 +139,7 @@ export async function runAgentWithHost(dir: string, arm: string, agent: AgentCon
   if (agent.user_permissions) {
     writeFileSync(join(dir, 'user-mcp.json'), JSON.stringify({ mcpServers: { approvals: { command: process.execPath, args: [join(HARNESS_DIR, 'src', 'arm-tools', 'user-approver.ts'), '--dir', dir] } } }, null, 2));
   }
-  writeFileSync(join(dir, `agent-command${sfx}.json`), JSON.stringify({ cmd: 'claude', args, env_overrides: host.env ?? {} }, null, 2));
+  writeFileSync(join(dir, `agent-command${sfx}.json`), JSON.stringify({ cmd: 'claude', args, env_overrides: { ...(host.env ?? {}), ...KIBI_TELEMETRY_ENV } }, null, 2));
   const r = await stream('claude', args, {
     cwd: ws,
     env,
@@ -154,7 +158,7 @@ export async function runAgentWithHost(dir: string, arm: string, agent: AgentCon
  */
 export function isDecisionLookup(name: string, input: Record<string, any>): boolean {
   const target = String(input.command ?? input.file_path ?? input.path ?? '');
-  return /kb_|tracker_|memory_|^mcp__gitea__|^mcp__mem0__|^mcp__basic-memory__/i.test(name)
+  return STORE_TOOL.test(name)
     || (name === 'Bash' && /(^|[\s;&|(])(kibi|bd)\s/.test(String(input.command ?? '')))
     || (/^(Bash|Read|Grep|Glob)$/.test(name) && /(^|\/)\.kb\/|docs\/decisions|AGENTS\.md|(^|\/)claude-memory\/|\/tmp\/cmem\//.test(target));
 }
@@ -178,7 +182,7 @@ export function hookSource(hookName: string): string {
 /** Which lookup showed a decision: the store tool's name without its MCP prefix, `cli` for a store CLI called from a shell, `file-read` for a store file read directly. */
 export function lookupSource(name: string, input: Record<string, any>): string {
   const tool = name.replace(/^mcp__.*__/, '');
-  if (/kb_|tracker_|memory_|^mcp__gitea__|^mcp__mem0__|^mcp__basic-memory__/i.test(name)) return tool;
+  if (STORE_TOOL.test(name)) return tool;
   if (name === 'Bash' && /(^|[\s;&|(])(kibi|bd)\s/.test(String(input.command ?? ''))) return 'cli';
   return 'file-read';
 }

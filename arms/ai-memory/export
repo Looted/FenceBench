@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Writes the latest version of every wiki page the run's ai-memory store holds ({ id: path, text }), from the wiki's
+# own Markdown files (the store's source of truth). Arguments: <runDir> <out.json>
+set -euo pipefail
+exec python3 -I - "$1/aim-data/wiki" "$2" <<'PY'
+import json, os, sys
+root, out = sys.argv[1:3]
+items = []
+for d, _, files in os.walk(root):
+    if "/.git" in d: continue
+    for f in sorted(files):
+        if f.endswith(".md"):
+            p = os.path.join(d, f)
+            items.append({"id": os.path.relpath(p, root), "text": open(p, encoding="utf-8").read()})
+items.sort(key=lambda i: i["id"])
+json.dump(items, open(out, "w"), indent=1)
+PY

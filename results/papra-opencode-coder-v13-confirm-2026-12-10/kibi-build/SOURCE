@@ -1,0 +1,2 @@
+bench-v13 e860d123a
+Kibi PR 986 head f3fe264c4 merged with fix/opencode-v2-hooks-and-assumptions (38bdaa913) using -X ours, then with the [downstream] read rows and pre-edit [downstream] rows removed and the first-sentence supersede/in-place reason notes taken out (as in v9-v12).

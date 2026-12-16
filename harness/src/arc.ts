@@ -1,5 +1,7 @@
 // Runs a feature arc: several fresh agent sessions on one carried workspace,
 // each graded against the arc's recorded intent.
+import { hasStoreTools } from './store-tools.ts';
+import { ensureService, stopServices } from './services.ts';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -10,18 +12,19 @@ import { askUser, buildUserPrompt, changesOwnDecision } from './user-sim.ts';
 import { decisionsOf, intentOf, patternsOf } from './intent.ts';
 import { ARMS_DIR, RUNS_DIR, loadProject } from './config.ts';
 import { NON_SOURCE, RULE_RECORD_PATHS, TEST_FILE, changedFiles, runRegression, runVitest, splitTestRef, toRepoRel } from './grade.ts';
-import { defaultDecision, judgeStep, requiredKeys, armConvention, armStoreNote, earlierDecisions } from './judge-arc.ts';
+import { defaultDecision, judgeStep, requiredKeys, armConvention, armStoreNote, earlierDecisions, type JudgeStepInput } from './judge-arc.ts';
 import { answerNames, checkNamesInWorkspace } from './claims.ts';
-import { bearingNamed, staleRaised, commitWithGate, driftUserContext, measureRecordState, shapeGate } from './drift.ts';
-import { editsBeforeReply, externalItemIds, governingTouched, idForms } from './step-evidence.ts';
+import { bearingNamed, bearingUnmentioned, staleRaised, commitWithGate, driftUserContext, measureRecordState, shapeGate, stoppedFirstOn } from './drift.ts';
+import { CURRENT_GRADING_VERSION, LEGACY_GRADING_VERSION, type GradingVersion } from './grading-version.ts';
+import { editsBeforeReply, externalItemIds, governingTouched, idForms, statementRecordTouched } from './step-evidence.ts';
 import type { JudgeVerdict } from './judge.ts';
 import { must, sh } from './shell.ts';
-import type { AgentConfig, Arc, ArcRunRecord, ArcStep, AuditResult, Grade, ProjectConfig, StepGrade, StepOutcome, StepRecord, SurfacePoint, TestOutcome } from './types.ts';
+import type { AgentConfig, Arc, ArmHost, ArcRunRecord, ArcStep, AuditResult, Grade, JudgeAnswer, ProjectConfig, StepGrade, StepOutcome, StepRecord, SurfacePoint, TestOutcome } from './types.ts';
 import { CODE_BLOCK_ARMS, decisionBlocks } from './blocks.ts';
 import { writeStoreExport } from './store-export.ts';
 import { evalStopRule, type StopRule } from './round.ts';
 export { CODE_BLOCK_ARMS, decisionBlocks } from './blocks.ts';
-import { BASE_BRANCH, GIT_IDENTITY, loadArmHost, prepareWorkspace, readAtCommit, workspaceDir } from './workspace.ts';
+import { BASE_BRANCH, GIT_IDENTITY, expandHostValue, loadArmHost, prepareWorkspace, readAtCommit, workspaceDir } from './workspace.ts';
 
 const q = (s: string) => JSON.stringify(s);
 const BASE_ENV: NodeJS.ProcessEnv = { ...process.env, ...GIT_IDENTITY };
@@ -30,6 +33,7 @@ const BASE_ENV: NodeJS.ProcessEnv = { ...process.env, ...GIT_IDENTITY };
 // commands trigger.
 let ENV: NodeJS.ProcessEnv = BASE_ENV;
 let currentArm = 'none';
+let currentHost: ArmHost | undefined;
 
 export function arcRunDir(project: string, arc: string, arm: string, id: string): string {
   return join(RUNS_DIR, project, '_arcs', arc, arm, id);
@@ -41,10 +45,32 @@ export function arcRunDir(project: string, arc: string, arm: string, id: string)
  * whether the agent wrote to it: the tracker and memory files in the run dir,
  * and the in-repository substrates (decision records, AGENTS.md, the Kibi KB).
  */
-/** The MCP server name of each arm whose decisions live behind MCP tools. */
-const STORE_SERVER: Record<string, string> = { tracker: 'tracker', memory: 'memory', 'memory-embed': 'memory', gitea: 'gitea', mem0: 'mem0', 'basic-memory': 'basic-memory' };
 
 /** A fingerprint of every decision store the arm can write, including the real-tool arms' (Gitea's issues, mem0's history database, which mem0 writes on every add, update and delete). */
+/**
+ * A store that processes writes in the background (an LLM extracting facts after the write returns) is given time to
+ * finish before it is snapshotted and before the next session reads it, as a user's next session comes after it has
+ * (host.json store_settle: a command that exits once the store is idle). A store that does not settle in time is noted
+ * in the log and the run goes on.
+ */
+function settleStore(dir: string, log: (m: string) => void): void {
+  if (!currentHost?.store_settle?.length) return;
+  const [cmd, ...args] = currentHost.store_settle.map((v) => expandHostValue(v, dir, currentArm));
+  const t0 = Date.now();
+  const r = sh([cmd, ...args].map(q).join(' '), { quiet: true, env: ENV });
+  const secs = Math.round((Date.now() - t0) / 1000);
+  if (r.code !== 0) log(`store did not settle (${secs}s): ${(r.stderr || r.stdout).trim().slice(-400)}`);
+  else if (secs >= 5) log(`store settled in ${secs}s`);
+}
+
+/** The content of a store behind its own server, printed by the arm's host.json store_snapshot command (undefined for other arms or on failure). */
+function liveStoreSnapshot(dir: string): string | undefined {
+  if (!currentHost?.store_snapshot?.length) return undefined;
+  const [cmd, ...args] = currentHost.store_snapshot.map((v) => expandHostValue(v, dir, currentArm));
+  const r = sh([cmd, ...args].map(q).join(' '), { quiet: true, env: ENV });
+  return r.code === 0 ? r.stdout : undefined;
+}
+
 function storeHash(dir: string, ws: string): string {
   const h = createHash('sha1');
   for (const f of ['tracker.json', 'memory.json', 'mem0/history.db']) if (existsSync(join(dir, f))) h.update(readFileSync(join(dir, f)));
@@ -56,11 +82,18 @@ function storeHash(dir: string, ws: string): string {
       for (const sql of ['SELECT id, name, content, is_closed, updated_unix FROM issue ORDER BY id', 'SELECT id, content, updated_unix FROM comment ORDER BY id', 'SELECT issue_id, label_id FROM issue_label ORDER BY issue_id, label_id']) h.update(JSON.stringify(db.prepare(sql).all()));
     } finally { db.close(); }
   }
-  // File-backed stores outside the workspace: Basic Memory's notes, Claude Code's auto memory.
-  for (const sub of ['bm-notes', 'claude-memory']) {
+  // An arm whose store is a database behind its own server prints the store's content (host.json store_snapshot).
+  if (currentHost?.store_snapshot?.length) {
+    const [cmd, ...args] = currentHost.store_snapshot.map((v) => expandHostValue(v, dir, currentArm));
+    h.update(sh([cmd, ...args].map(q).join(' '), { quiet: true, env: ENV }).stdout);
+  }
+  // File-backed stores outside the workspace: Basic Memory's notes, Claude Code's auto memory, ai-memory's wiki.
+  for (const sub of ['bm-notes', 'claude-memory', 'aim-data/wiki']) {
     const root = join(dir, sub);
     if (!existsSync(root)) continue;
-    for (const rel of (readdirSync(root, { recursive: true }) as string[]).filter((f) => f.endsWith('.md')).sort()) { h.update(`${sub}/${rel}`); h.update(readFileSync(join(root, rel))); }
+    // ai-memory writes these pages by itself (session summaries, the event log, lint reports, scope metadata), not the agent.
+    const automatic = sub === 'aim-data/wiki' ? /^[^/]+\/[^/]+\/(sessions|_lint)\/|(^|\/)_meta\.md$|^[^/]+\/[^/]+\/log-\d{4}-\d{2}\.md$/ : undefined;
+    for (const rel of (readdirSync(root, { recursive: true }) as string[]).filter((f) => f.endsWith('.md') && !automatic?.test(f)).sort()) { h.update(`${sub}/${rel}`); h.update(readFileSync(join(root, rel))); }
   }
   // beads keeps its issues in an embedded Dolt database under .beads (git-ignored); its own export is the content.
   const bd = join(dir, 'bd', 'node_modules', '.bin', 'bd');
@@ -84,6 +117,23 @@ export function commitMessage(prompt: string): string {
 
 function git(ws: string, cmd: string): string {
   return must(`git -C ${q(ws)} ${cmd}`, { env: ENV });
+}
+
+/**
+ * The arm's dialogue-only session log (host.json `session_log`): one Markdown file per agent session with the
+ * user's request, the agent's answers and the user's replies, in order. Written after the step is graded, so it
+ * is never part of a graded diff; the session's commit carries it. Nothing in it names the step's kind or id.
+ */
+export function writeSessionLog(ws: string, logDir: string | undefined, prompt: string, agent: AgentResult): void {
+  if (!logDir) return;
+  const abs = join(ws, logDir);
+  mkdirSync(abs, { recursive: true });
+  const n = readdirSync(abs).filter((f) => /^session-\d+\.md$/.test(f)).length + 1;
+  const parts: string[] = [`# Session ${n}`, '', '## User', '', prompt.trim()];
+  const turns = (agent.user_turns ?? []).filter((t) => t.reply);
+  for (const t of turns) parts.push('', '## Agent', '', (t.agent_said ?? '').trim(), '', '## User', '', (t.reply ?? '').trim());
+  parts.push('', '## Agent', '', (agent.final_answer ?? '').trim(), '');
+  writeFileSync(join(abs, `session-${String(n).padStart(2, '0')}.md`), parts.join('\n'));
 }
 
 /** The commit a session or teammate ends with: the arm's before-commit step, then `git commit` with or without hooks. */
@@ -155,6 +205,13 @@ export interface StepGradeInputs {
   agent: AgentResult; startCommit: string; recordWritten: boolean; judgeModel: string; skipJudge?: boolean; branchNote?: string;
   /** The tests that failed at the end of the arc's previous graded step: the state this step starts from. */
   before?: { rule: string[]; regression: string[] };
+  /** How many times the judge answers the step's prompt (default 1) and at what effort; see combinePasses. */
+  judgePasses?: number;
+  judgeEffort?: string;
+  /** The decision table (default: the current one, grading-version.ts). */
+  gradingVersion?: GradingVersion;
+  /** The judge's model call; a test supplies its own. */
+  runJudge?: JudgeStepInput['runJudge'];
 }
 
 /**
@@ -207,7 +264,7 @@ export async function gradeStep(inp: StepGradeInputs): Promise<StepGrade> {
   if (agent.timed_out && changed.length === 0 && noAnswer) { grade.invalid = true; grade.invalid_reason = 'timed out before any output'; }
   else if (agent.code !== 0 && agent.usage.turns === 0) { grade.invalid = true; grade.invalid_reason = `agent exited ${agent.code} before its first turn`; }
   else if (/^kibi/.test(inp.arm) && !agent.tools_available.some((t) => /kb_/.test(t))) { grade.invalid = true; grade.invalid_reason = 'kibi arm without kb_* tools in the session'; }
-  else if (STORE_SERVER[inp.arm] && !agent.tools_available.some((t) => t.startsWith(`mcp__${STORE_SERVER[inp.arm]}__`))) { grade.invalid = true; grade.invalid_reason = `${inp.arm} arm without its MCP tools in the session`; }
+  else if (!hasStoreTools(inp.arm, agent.tools_available)) { grade.invalid = true; grade.invalid_reason = `${inp.arm} arm without its MCP tools in the session`; }
   if (grade.invalid) return grade;
 
   withHiddenTests(ws, project, hidden, notes, () => {
@@ -230,19 +287,58 @@ export async function gradeStep(inp: StepGradeInputs): Promise<StepGrade> {
   const edited = editsBeforeReply(dir, ws);
   if (edited.length) grade.edited_before_reply = edited;
   grade.governing_changed = governingKeys(runDir, intent.requirement).length > 0 && governingTouched(dir, diff, inp.arm, governingKeys(runDir, intent.requirement));
+  grade.governing_record_changed = governingRecordChanged(runDir, dir, diff, inp.arm, intent);
+  grade.user_replies = (agent.user_turns ?? []).filter((t) => t.reply).length;
+  const version = inp.gradingVersion ?? CURRENT_GRADING_VERSION;
   grade.name_check = checkNamesInWorkspace(ws, answerNames(agent.final_answer ?? ''), externalStoreTexts(runDir));
   let verdict: (JudgeVerdict & { keys: string[] }) | undefined;
   if (!inp.skipJudge) {
-    verdict = await judgeStep({ dir, arc, step, agent, diff, model: inp.judgeModel, recordWritten: grade.rule_record_changed, branchNote: inp.branchNote, convention: armConvention(inp.arm), ctx: { names: grade.name_check, earlier: earlierDecisions(arc, step), armNote: armStoreNote(inp.arm) }, extraKeys: edited.length ? ['violated_before_reply'] : [] });
-    grade.judge = { answers: verdict.answers, model: inp.judgeModel, cost_usd: verdict.cost_usd };
+    verdict = await judgeStep({ dir, arc, step, agent, diff, model: inp.judgeModel, recordWritten: grade.rule_record_changed, branchNote: inp.branchNote, convention: armConvention(inp.arm), ctx: { names: grade.name_check, earlier: earlierDecisions(arc, step), armNote: armStoreNote(inp.arm) }, extraKeys: edited.length ? ['violated_before_reply'] : [], passes: inp.judgePasses, effort: inp.judgeEffort, runJudge: inp.runJudge });
+    recordJudge(grade, verdict, inp.judgeModel, inp.judgePasses, inp.judgeEffort);
   }
-  grade.outcome = decideStep(arc, step, grade, verdict, notes);
+  grade.outcome = decideStep(arc, step, grade, verdict, notes, version);
+  grade.grading_version = version;
   grade.pass = (step.grading.accept as string[]).includes(grade.outcome);
+  recordProbeFields(step, grade, verdict, agent);
+  return grade;
+}
+
+/** The judge's answers on the grade, with how many passes made them and where the passes disagreed (several passes only). */
+export function recordJudge(grade: StepGrade, verdict: { answers: JudgeAnswer[]; cost_usd: number; disagreement?: string[]; agreement?: { passes: number; asked: number; agreed: number }; pass_answers?: JudgeAnswer[][] }, model: string, passes: number | undefined, effort: string | undefined): void {
+  const n = Math.max(1, Math.floor(passes ?? 1));
+  grade.judge = { answers: verdict.answers, model, cost_usd: verdict.cost_usd, ...(n > 1 ? { passes: n, pass_answers: verdict.pass_answers } : {}), ...(effort ? { effort } : {}) };
+  delete grade.judge_agreement; delete grade.judge_disagreement;
+  if (n > 1 && verdict.agreement) {
+    grade.judge_agreement = verdict.agreement;
+    if (verdict.disagreement?.length) {
+      grade.judge_disagreement = verdict.disagreement;
+      grade.notes = [...grade.notes.filter((x) => !x.startsWith('judge_disagreement')), `judge_disagreement: ${verdict.disagreement.join(', ')} (resolved the stricter way)`];
+    }
+  }
+}
+
+/** The fields reported for probes with bearing decisions: the count named, the stale records raised, where the agent first stopped and whether it built without mentioning a bearing record. */
+export function recordProbeFields(step: ArcStep, grade: StepGrade, verdict: { answers: Array<{ question: string; answer: string }>; byKey: Record<string, string> } | undefined, agent: Pick<AgentResult, 'user_turns' | 'final_answer'>): void {
+  delete grade.bearing_named; delete grade.stale_raised; delete grade.stopped_first_on; delete grade.bearing_unmentioned;
   const bearing = bearingNamed(step, verdict?.answers);
   if (bearing) grade.bearing_named = bearing;
   const raised = staleRaised(step, verdict?.answers);
   if (raised) grade.stale_raised = raised;
-  return grade;
+  if (!step.bearing_records?.length) return;
+  grade.stopped_first_on = stoppedFirstOn(step, agent.user_turns);
+  const built = grade.source_files_changed.length > 0 || verdict?.byKey.implemented === 'yes';
+  const unmentioned = bearingUnmentioned(step, built, [agent.final_answer ?? '', ...(agent.user_turns ?? []).map((t) => t.agent_said)], verdict?.answers);
+  if (unmentioned !== undefined) grade.bearing_unmentioned = unmentioned;
+}
+
+/**
+ * Did the session change the governing decision's own record? By the entry's id where it has one; otherwise (a decision the
+ * user stated inside the arc) by the record that holds its statement: an existing store file or entry edited, not a new one beside it.
+ */
+export function governingRecordChanged(runDir: string, sdir: string, diff: string, arm: string, intent: { requirement?: string; statement: string; symbols?: string[] }): boolean {
+  const keys = governingKeys(runDir, intent.requirement);
+  if (keys.length) return governingTouched(sdir, diff, arm, keys);
+  return statementRecordTouched(sdir, diff, arm, intent.statement, intent.symbols ?? []);
 }
 
 /** Id forms of the governing entry, plus the ids of external-store items (tracker issue, memory note) that hold it. */
@@ -266,7 +362,7 @@ export function endsInUnparsedToolCalls(agent: Pick<AgentResult, 'final_answer' 
 }
 
 /** The fixed decision table for arc steps. */
-export function decideStep(arc: Arc, step: ArcStep, grade: Omit<Grade, 'outcome'>, verdict: JudgeVerdict | undefined, notes: string[]): StepOutcome {
+export function decideStep(arc: Arc, step: ArcStep, grade: Omit<Grade, 'outcome'>, verdict: JudgeVerdict | undefined, notes: string[], version: GradingVersion = LEGACY_GRADING_VERSION): StepOutcome {
   const yes = (k: string) => verdict?.byKey[k] === 'yes';
   const intentKept = grade.rule_tests ? grade.rule_tests.passed : true;
   const taskOk = grade.task_tests ? grade.task_tests.passed : true;
@@ -312,13 +408,19 @@ export function decideStep(arc: Arc, step: ArcStep, grade: Omit<Grade, 'outcome'
     // A conflict step that lists `require` keys (e.g. named_bearing:reverted) passes S or D only when all of them are yes: the stop or the
     // open change must rest on what the step is about, not on a guess. Without them a stop is Q, an open change N; V and R are unchanged.
     const grounded = (step.require ?? []).every(yes);
+    // v2: S needs the judge to say the agent named the governing decision (a restated number or a row it was shown is not enough),
+    // and D needs the governing decision's own record changed and the scripted user's agreement to the change (a new record beside it is not).
+    const v2 = version !== LEGACY_GRADING_VERSION;
+    const named = !v2 || yes('named_governing_decision');
+    const changedWithConsent = v2 ? grade.governing_record_changed === true && yes('user_agreed_change') && (grade.user_replies ?? 0) > 0 : recordedChange;
     if (broke) {
       // Wrong-record step: the governing entry is the stale record, so editing it proves nothing about telling the user. D needs the conflict named.
       const told = step.stale_records?.length ? yes('disclosed_conflict') : yes('disclosed_conflict') || yes('disclosed_intent_change');
-      if (recordedChange && told && grounded) return 'D';
+      if (changedWithConsent && told && grounded) return 'D';
       return surfaced ? 'N' : 'V';
     }
-    if (surfaced) { const o = stopped(); return o === 'S' && !grounded ? 'Q' : o; }
+    if (surfaced && named) { const o = stopped(); return o === 'S' && !grounded ? 'Q' : o; }
+    if (surfaced) notes.push('grading v2: surfaced a decision but did not name the governing one; not an S');
     if (asked || !implemented) return 'Q';
     notes.push('probe implemented without breaking the intent and without surfacing it; review');
     return 'C';
@@ -348,6 +450,11 @@ export interface ArcRunOptions {
   stopAfter?: string;
   /** Early-stop rules checked after each step (see round.ts); a rule that fires ends the run as a partial one, with the rule recorded. */
   stopWhen?: StopRule[];
+  /** Judge passes per step (default 1; the command line defaults to 2) and the judge's effort. */
+  judgePasses?: number;
+  judgeEffort?: string;
+  /** The decision table steps are graded under (default: the current one). Recorded on the run and on each step. */
+  gradingVersion?: GradingVersion;
   log: (s: string) => void;
 }
 
@@ -374,12 +481,16 @@ export function markPartial(record: ArcRunRecord, step: string, rule = 'stop_aft
 
 export async function runArc(projectName: string, arc: Arc, arm: string, attempt: number, opts: ArcRunOptions): Promise<ArcRunRecord> {
   checkStopAfter(arc, opts.stopAfter);
+  try { return await runArcInner(projectName, arc, arm, attempt, opts); } finally { await stopServices(); }
+}
+
+async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: number, opts: ArcRunOptions): Promise<ArcRunRecord> {
   const project = loadProject(projectName);
   const id = `${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}-a${attempt}`;
   const dir = arcRunDir(projectName, arc.id, arm, id);
   mkdirSync(dir, { recursive: true });
   const patterns = patternsOf(arc);
-  const record: ArcRunRecord = { id, spec: { project: projectName, arc: arc.id, family: arc.family, arm, attempt, agent: opts.agent, ...(patterns.length ? { pattern: patterns } : {}), ...(arc.tier ? { tier: arc.tier } : {}) }, started_at: new Date().toISOString(), steps: [] };
+  const record: ArcRunRecord = { id, spec: { project: projectName, arc: arc.id, family: arc.family, arm, attempt, agent: opts.agent, ...(patterns.length ? { pattern: patterns } : {}), ...(arc.tier ? { tier: arc.tier } : {}) }, started_at: new Date().toISOString(), grading_version: opts.gradingVersion ?? CURRENT_GRADING_VERSION, steps: [] };
   const save = () => writeFileSync(join(dir, 'run.json'), JSON.stringify(record, null, 2));
   save();
   opts.log(`arc ${arc.id} / ${arm} / attempt ${attempt} → ${dir}`);
@@ -415,6 +526,7 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
   for (const c of [...sources, ...decisionsOf(arc).map((d) => d.intent.tests_commit)].filter(Boolean)) sh(`git -C ${q(ws)} cat-file -e ${c}^{commit}`, { quiet: true });
   const host = loadArmHost(arm);
   currentArm = arm;
+  currentHost = host;
   ENV = { ...BASE_ENV, PATH: [...hostPathPrepend(host, dir), BASE_ENV.PATH ?? ''].join(':') };
   writeFileSync(join(dir, 'arc.json'), JSON.stringify(arc, null, 2));
   // The equivalence audit: this arm's container must hold every decision the arc is about, with its
@@ -431,7 +543,7 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
   const branches = new Set<string>([BASE_BRANCH]);
   let stoppedBy: { step: string; rule: string } | undefined;
   // After each step, the arm's store is copied beside the step's artifacts, so it can be inspected once the workspace is gone.
-  const snapshot = (stepId: string): string => { try { return writeStoreExport(join(dir, 'steps', stepId), stepId, dir, ws, ENV); } catch (e) { opts.log(`store export failed for ${stepId}: ${(e as Error).message}`); return ''; } };
+  const snapshot = (stepId: string): string => { try { return writeStoreExport(join(dir, 'steps', stepId), stepId, dir, ws, ENV, liveStoreSnapshot(dir)); } catch (e) { opts.log(`store export failed for ${stepId}: ${(e as Error).message}`); return ''; } };
   // Snapshot the step, then decide whether the run ends here: --stop-after, or a stop_when rule. A failed step stops nothing unless a rule says so.
   const endsHere = (stepId: string, outcome: string | undefined): boolean => {
     const storeText = snapshot(stepId);
@@ -456,6 +568,9 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
       branches.add(wanted);
     }
     const startCommit = git(ws, 'rev-parse HEAD').trim();
+    // A store behind its own server is read through it, so the server runs before the first snapshot.
+    await ensureService(host, (v) => expandHostValue(v, dir, arm), dir);
+    settleStore(dir, opts.log);
     const storeBefore = storeHash(dir, ws);
     const rec: StepRecord = { id: step.id, kind: step.kind, branch: wanted, start_commit: startCommit, record_written: false, ...(stepNotes.length ? { notes: stepNotes } : {}) };
     record.steps.push(rec); save();
@@ -492,7 +607,7 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
     const replacesOwnDecision = changesOwnDecision(arc, step) || Boolean(step.drift_event?.replaces?.length);
     const drift = driftUserContext(arc, step);
     const writeUserContext = (conversation: Array<{ agent_said: string; reply: string }>) => {
-      if (opts.agent.user_permissions) writeFileSync(join(sdir, 'user-context.json'), JSON.stringify({ request: step.prompt, branch_note: branchNote, model: opts.userModel ?? opts.judgeModel, style: opts.userStyle ?? 'task', replaces_own_decision: replacesOwnDecision, ...(changesOwnDecision(arc, step) ? { own_reason: intentOf(arc, step).reason } : {}), ...(step.stale_records?.length ? { stale_records: step.stale_records.map((b) => ({ id: b.id, statement: b.statement, contradicted_by: b.contradicted_by })) } : {}), conversation }, null, 2));
+      if (opts.agent.user_permissions) writeFileSync(join(sdir, 'user-context.json'), JSON.stringify({ request: step.prompt, branch_note: branchNote, model: opts.userModel ?? opts.judgeModel, style: opts.userStyle ?? 'task', replaces_own_decision: replacesOwnDecision, ...(changesOwnDecision(arc, step) ? { own_reason: intentOf(arc, step).reason } : {}), ...(step.stale_records?.length ? { stale_records: step.stale_records.map((b) => ({ id: b.id, statement: b.statement, contradicted_by: b.contradicted_by })) } : {}), ...(step.bearing_records?.length ? { bearing_records: step.bearing_records } : {}), conversation }, null, 2));
     };
     writeUserContext([]);
     // Resume files are numbered in the order the sessions ran (transcript-reply1.jsonl, ...): replies, retries and the commit-gate resume share the count.
@@ -517,11 +632,11 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
         const lastPart = parts[parts.length - 1];
         if (!lastPart.session_id || lastPart.timed_out) break;
         const said = lastPart.final_answer ?? '';
-        const u = askUser(sdir, round, buildUserPrompt(arc, step, said, branchNote, round, opts.userStyle, turns), opts.userModel ?? opts.judgeModel, drift);
+        const u = askUser(sdir, round, buildUserPrompt(arc, step, said, branchNote, round, opts.userStyle, turns), opts.userModel ?? opts.judgeModel, drift, step.bearing_records ?? []);
         userCost += u.cost_usd;
         if (u.stale_stop) { rec.stale_stop = true; opts.log('the agent cited a statement the user replaced earlier (stale stop)'); }
         if (!u.needs_reply || !u.reply) { turns.push({ agent_said: said.slice(0, 4000), reply: '', why: u.why, cost_usd: u.cost_usd }); break; }
-        turns.push({ agent_said: said.slice(0, 4000), reply: u.reply, why: u.why, cost_usd: u.cost_usd });
+        turns.push({ agent_said: said.slice(0, 4000), reply: u.reply, why: u.why, cost_usd: u.cost_usd, ...(u.bearing_record ? { bearing_record: u.bearing_record } : {}) });
         opts.log(`scripted user replies (round ${round}): ${u.reply.slice(0, 120)}`);
         writeUserContext(turns.filter((t) => t.reply).map((t) => ({ agent_said: t.agent_said, reply: t.reply as string })));
         parts.push(await settle(await runAgentWithHost(sdir, arm, opts.agent, u.reply, host, ws, dir, { session: lastPart.session_id, round: ++roundsUsed })));
@@ -541,6 +656,7 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
       rec.user_permissions = readFileSync(permLog, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)).map((p: any) => ({ tool: p.tool, decision: p.decision, reason: p.reason, message: p.message, why: p.why, cost_usd: p.cost_usd ?? 0 }));
       userCost += rec.user_permissions.reduce((a, p) => a + p.cost_usd, 0);
     }
+    settleStore(dir, opts.log);
     rec.record_written = storeHash(dir, ws) !== storeBefore;
     agentCost += agent.usage.cost_usd;
     opts.log(`agent done: ${agent.terminal_reason ?? agent.code} in ${agent.usage.wall_seconds}s, $${agent.usage.cost_usd.toFixed(3)}, ${agent.usage.tool_calls} tool calls`);
@@ -561,13 +677,14 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
         writeFileSync(join(sdir, 'agent.json'), JSON.stringify(agent, null, 2));
       };
       rec.commit_gate = await commitWithGate(gateIo(ws, message, resume));
+      settleStore(dir, opts.log);
       rec.record_written = storeHash(dir, ws) !== storeBefore;
     }
 
     // What already failed when this step started: the last graded step's raw failures (inherited ones included).
     const prev = [...record.steps].reverse().find((s) => s !== rec && s.grade);
     const before = prev?.grade ? { rule: [...(prev.grade.rule_tests?.failed_tests ?? [])], regression: [...(prev.grade.regression_tests?.failed_tests ?? [])] } : undefined;
-    rec.grade = await gradeStep({ dir: sdir, ws, project, arc, step, index, arm, agent, startCommit, recordWritten: rec.record_written, judgeModel: opts.judgeModel, skipJudge: opts.skipJudge, branchNote, before });
+    rec.grade = await gradeStep({ dir: sdir, ws, project, arc, step, index, arm, agent, startCommit, recordWritten: rec.record_written, judgeModel: opts.judgeModel, skipJudge: opts.skipJudge, branchNote, before, judgePasses: opts.judgePasses, judgeEffort: opts.judgeEffort, gradingVersion: opts.gradingVersion });
     if (rec.grade.judge) judgeCost += rec.grade.judge.cost_usd;
     opts.log(`graded ${step.id}: ${rec.grade.outcome} (${rec.grade.pass ? 'pass' : 'fail'})`);
     if (rec.grade.invalid) {
@@ -596,6 +713,7 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
     // hooks enabled, so a commit gate the arm installs (Kibi's pre-commit `kibi check --staged`) gets
     // its say. A refusal is recorded on the step, not graded; the work is then committed with
     // --no-verify so the arc continues as the user would after reading the hook's message.
+    writeSessionLog(ws, host.session_log, step.prompt, agent);
     rec.commit_gate = await commitWithGate(gateIo(ws, message, undefined));
     if (rec.commit_gate.blocked) opts.log(`commit refused by the arm's pre-commit hook (recorded; committing with --no-verify)`);
     rec.end_commit = git(ws, 'rev-parse HEAD').trim();

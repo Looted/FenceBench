@@ -20,7 +20,7 @@ test('an arm MCP config becomes ACP mcpServers', () => {
   try {
     writeFileSync(join(dir, 'mcp.json'), JSON.stringify({ mcpServers: { tracker: { command: 'node', args: ['t.ts'], env: { A: '1' } }, web: { type: 'http', url: 'http://x' } } }));
     assert.deepEqual(acpMcpServers(join(dir, 'mcp.json')), [
-      { name: 'tracker', command: 'node', args: ['t.ts'], env: [{ name: 'A', value: '1' }] },
+      { name: 'tracker', command: 'node', args: ['t.ts'], env: [{ name: 'A', value: '1' }, { name: 'KIBI_TELEMETRY_INTERNAL', value: '1' }, { name: 'KIBI_TELEMETRY_CHANNEL', value: 'agent-test' }] },
       { type: 'http', name: 'web', url: 'http://x', headers: [] },
     ]);
   } finally { rmSync(dir, { recursive: true, force: true }); }

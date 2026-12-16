@@ -3,6 +3,7 @@
 // report in the Vitest JSON shape the grader reads (numTotalTests, testResults[].assertionResults[]),
 // so a Bun project plugs into the same grading as a Vitest project.
 import { spawnSync } from 'node:child_process';
+import { withKibiTelemetry } from '../telemetry.ts';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -20,7 +21,7 @@ if (!outputFile) throw new Error('bun-test-json.ts: --outputFile=<path> is requi
 
 const tmp = mkdtempSync(join(tmpdir(), 'fencebench-bun-'));
 const junit = join(tmp, 'junit.xml');
-const env: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: process.env.NODE_ENV ?? 'test', KIBI_ENGINE_IDLE_TIMEOUT_MS: process.env.KIBI_ENGINE_IDLE_TIMEOUT_MS ?? '30000', KIBI_RUNTIME_DIR: process.env.KIBI_RUNTIME_DIR ?? join(tmp, 'runtime') };
+const env: NodeJS.ProcessEnv = withKibiTelemetry({ ...process.env, NODE_ENV: process.env.NODE_ENV ?? 'test', KIBI_ENGINE_IDLE_TIMEOUT_MS: process.env.KIBI_ENGINE_IDLE_TIMEOUT_MS ?? '30000', KIBI_RUNTIME_DIR: process.env.KIBI_RUNTIME_DIR ?? join(tmp, 'runtime') });
 delete env.KIBI_BRANCH;
 const r = spawnSync('bun', ['test', '--reporter=junit', `--reporter-outfile=${junit}`, ...files], { encoding: 'utf8', env, maxBuffer: 256 * 1024 * 1024 });
 // Engines the tests started under KIBI_RUNTIME_DIR (one .pid file each) are stopped, as the project's own runner does.

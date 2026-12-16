@@ -12,6 +12,8 @@ export const RULE_RECORD_PATHS: Record<string, RegExp> = {
   'kibi-conv': /^\.kb\//,
   'kibi-hints': /^\.kb\//,
   'kibi-fused': /^\.kb\//,
+  'kibi-quotes': /^\.kb\//,
+  'kibi-transcripts': /^\.kb\//,
   'kibi-proved': /^(\.kb\/|proof\/steps\/)/,
   'agents-md': /^(AGENTS|CLAUDE)\.md$/,
   docs: /^docs\/decisions\//,

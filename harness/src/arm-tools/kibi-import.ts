@@ -7,6 +7,7 @@
 import { readFileSync, readdirSync, writeFileSync, appendFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { withKibiTelemetry } from '../telemetry.ts';
 import YAML from 'yaml';
 import type { Rule } from '../types.ts';
 
@@ -17,7 +18,7 @@ const rules = readdirSync(rulesDir).filter((f) => f.endsWith('.yaml')).sort().ma
 const log: string[] = [];
 
 function kibi(route: string, input: unknown): any {
-  const r = spawnSync('kibi', [route, '--input', '-'], { cwd: ws, input: JSON.stringify(input) + '\n', encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const r = spawnSync('kibi', [route, '--input', '-'], { cwd: ws, env: withKibiTelemetry(process.env), input: JSON.stringify(input) + '\n', encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const text = r.stdout.trim();
   let parsed: any;
   try { parsed = JSON.parse(text.split('\n').pop() ?? ''); } catch { parsed = { status: 'error', raw: text.slice(-2000), stderr: r.stderr.slice(-2000) }; }
@@ -116,7 +117,7 @@ if (rules.length > 0) {
 // gets no coordinates and is dropped; such symbols are opted into Kibi's
 // documented whole-file fallback (granularity_reason) and the sync is repeated.
 function runSync(label: string): { code: number | null; out: string } {
-  const r = spawnSync('kibi', ['sync', '--refresh-symbol-coordinates'], { cwd: ws, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const r = spawnSync('kibi', ['sync', '--refresh-symbol-coordinates'], { cwd: ws, env: withKibiTelemetry(process.env), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const out = `${r.stdout}\n${r.stderr}`;
   appendFileSync(join(runDir, 'kibi-sync.log'), `=== ${label}\n${out}\n`);
   log.push(JSON.stringify({ route: 'sync', label, code: r.status }));
@@ -137,7 +138,7 @@ if (failed.length > 0) {
   spawnSync('git', ['add', '-A', '--', '.kb'], { cwd: ws, encoding: 'utf8' });
   sync = runSync('after coarse fallback');
 }
-const check = spawnSync('kibi', ['check', '--format', 'json'], { cwd: ws, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+const check = spawnSync('kibi', ['check', '--format', 'json'], { cwd: ws, env: withKibiTelemetry(process.env), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 writeFileSync(join(runDir, 'kibi-check-baseline.json'), check.stdout || JSON.stringify({ error: check.stderr.slice(-2000) }));
 log.push(JSON.stringify({ route: 'check', code: check.status }));
 appendFileSync(join(runDir, 'kibi-import.log'), log.join('\n') + '\n');

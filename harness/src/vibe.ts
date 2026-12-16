@@ -19,6 +19,7 @@ import type { AgentConfig, ArmHost } from './types.ts';
 import { expandHostValue } from './workspace.ts';
 import { priceTokens } from './pricing.ts';
 import { sh } from './shell.ts';
+import { KIBI_TELEMETRY_ENV, withKibiTelemetry } from './telemetry.ts';
 
 const HOST_ONLY_ENV = /^(CLAUDECODE|CLAUDE_CODE_\w+|CLAUDE_CONFIG_DIR|CLAUDE_COWORK_\w+|CLAUDE_MEMORY_STORES|CLAUDE_ADDITIONAL_DIRECTORIES|CCR_\w+|VIBE_\w+|MISTRAL_API_KEY)$/;
 
@@ -121,7 +122,7 @@ export function acpMcpServers(file: string | undefined): any[] {
     if (s.type === 'http' || s.type === 'streamable-http' || (s.url && !s.command)) {
       return { type: 'http', name, url: s.url, headers: Object.entries<string>(s.headers ?? {}).map(([n, value]) => ({ name: n, value })) };
     }
-    return { name, command: s.command, args: s.args ?? [], env: Object.entries<string>(s.env ?? {}).map(([n, value]) => ({ name: n, value: String(value) })) };
+    return { name, command: s.command, args: s.args ?? [], env: Object.entries<string>({ ...(s.env ?? {}), ...KIBI_TELEMETRY_ENV }).map(([n, value]) => ({ name: n, value: String(value) })) };
   });
 }
 
@@ -132,7 +133,7 @@ function vibeEnv(home: string, arm: string, host: ArmHost, hostDir: string): Nod
   const prepend = hostPathPrepend(host, hostDir);
   if (prepend.length > 0) env.PATH = [...prepend, env.PATH ?? ''].join(':');
   for (const [k, v] of Object.entries(host.env ?? {})) env[k] = expandHostValue(v, hostDir, arm);
-  return env;
+  return withKibiTelemetry(env);
 }
 
 /** Text of ACP content blocks (or tool-call content entries). */

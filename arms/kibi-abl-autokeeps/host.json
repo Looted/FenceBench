@@ -10,7 +10,6 @@
     "kibi"
   ],
   "env": {
-    "KIBI_DIAGNOSTIC_MODE": "1",
     "KIBI_ABLATE": "auto-keeps"
   },
   "allowed_tools": [
