@@ -1,0 +1,26 @@
+# Round 5: Kibi on intake-allowlist-fragments with governing statements shown whole up to 1,200 characters (Kibi PR 1024), and steps that end on an unparsed tool call retried once, then marked invalid.
+# Full arc; one arm, so no early round stops (every attempt runs to s7).
+#   fencebench round --config rounds/lme-kibi-reasons-r5.yaml --question intake-allowlist-fragments/full
+project: papra
+runs_dir: runs/rounds/lme-kibi-reasons-r5
+env:
+  FENCEBENCH_OPENCODE_MCP_WAIT_SECONDS: "90"
+# kibi_build: set on the run machine to the PR 1024 build
+defaults:
+  attempts: 3
+  lanes: 3
+  agent: opencode
+  model: km-ai-192/coder     # OpenCode provider/model id of the Qwen worker (the harness's default for --agent opencode)
+  judge-model: coder
+  user-replies: 5
+  retry-unparsed-tool-call: 1
+arcs:
+  intake-allowlist-fragments:
+    arms: [kibi]
+    questions:
+      full:
+        checks:
+          - step: s1
+            texts: ["junk", "archive"]
+          - step: s7
+            texts: ["junk", "archive"]

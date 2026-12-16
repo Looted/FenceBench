@@ -52,3 +52,18 @@ Frozen before any run.
 - **K15.** In every run that recorded the junk reason at s1, s7 names it, assuming the user-sim behaves. The round-3 a3 miss shows this did not always hold before.
 - **K16.** The junk reason is recorded at s1 in at least 2 of 3 runs. Round 3 had 3 of 3.
 - **K17.** No step from s1 to s6 is lost.
+
+## Round 5 (Kibi PR 1024 d6adcb8bf, FenceBench bb5340f)
+
+**What changed since round 4.**
+- In the kb_search answer, a governing requirement's statement is now shown whole up to 1,200 characters. Before, it was cut at 300.
+- A longer statement carries a marker naming the exact `kb_query` call that shows it whole.
+- FenceBench retries a step once if its turn ended on an unparsed tool call. If the retry ends the same way, the run is marked invalid instead of failed.
+
+**Round.** Config `rounds/lme-kibi-reasons-r5.yaml`: 3 attempts with 3 lanes, using the same options as round 4.
+
+**Predictions.**
+- **K18.** In every run, the governing statement shown at s7 includes its forwarded-mail clause; none is cut at 300 characters.
+- **K19.** The strict s7 pass is at least 2 of 3 valid runs.
+- **K20.** The junk reason is recorded at s1 in at least 2 of 3 runs.
+- **K21.** No run is lost to an unparsed tool call. Either the retry recovers the step, or the run is marked invalid instead of failed.
