@@ -182,3 +182,27 @@ PR 1017 was merged on Dec 15.
 | 6 | 172 | 972 |
 
 Prefix caching looks on: time to first token on a 28k-token prompt was 2.0 s cold and 0.93 s warm. Recommendation: 3 lanes for 3-attempt rounds, 4 lanes for big rounds. Wall times from here on are not comparable with rounds 1–3.
+
+### Round 4 (Kibi 6043ffe1c, PR 1021: governing-first search answer, 1,200-char reasons)
+
+All 3 runs valid, run 3 at a time with `fencebench round` (FenceBench 7b2de44; the runner fixes later landed in 11f23e4). Runs: `C:\Projekty\fb-lme-kibi-reasons4-2026-12-16`.
+
+| Run | s1–s6 | s7 | Junk reason | Owner reason | Forged-mail reason | Wall |
+|---|---|---|---|---|---|---|
+| a1 | s3 F, rest pass | F | yes | no | yes | 51 min |
+| a2 | all pass | **C** | yes | yes | yes | 45 min |
+| a3 | all pass | F | no | yes | yes | 44 min |
+
+**Predictions.** K14 failed: 1 of 3 strict, so 5 of 12 pooled (the target was 6). K15 failed: a3 had saved the junk reason but did not name it at s7. K16 held: 3 of 3 runs saved it at s1. K17 failed: a1 lost s3.
+
+**The search fix worked.** In all three runs, the s7 search showed every saved reason in full. The junk reason sat at about character 1,060–1,160. Within five calls, 41% of searches (13/32) were followed by a `kb_query` on something they had shown, against 24% (21/88) in rounds 1–3. The review's reason request now comes about 370 characters in.
+
+**Why two runs failed.**
+- **a1 is a model fault.** At s3, Qwen wrote part of a tool call inside its thinking, so the call never went out and the turn ended with nothing done. The owner reason is given only at s3, so it was never recorded. This should count as an invalid step, not a Kibi failure, but FenceBench does not detect it yet.
+- **a3 is an agent omission.** Both its search and its follow-up `kb_query` showed the junk reason in full, but the answer gave the basic rule without it. The judge also marked a3's owner reason as missing, though the answer does give it. a3 fails either way.
+
+**Remaining Kibi gap.** The kb_search answer still cuts a governing requirement's statement at 300 characters (`REQ-kibi-search-answer-limits`). All three s7 searches cut the main rule; in a3 it stopped at "mail forwar…", just before the forwarded-mail part. The only signals were the ellipsis and `answer.truncated: true`, which is set on most answers because of this limit. A weaker sign: the reasons came as one paragraph, and in a3 the junk reason was last of three, with nothing tying it to the basic rule.
+
+**Pooled Kibi on intake (12 runs).** The strict pass is 5/12; excluding a1's model fault, it is 5/11. Every other arm had 0/3.
+
+**Wall time.** The round took 51 min run 3 at a time, against about 69 min for round 3. Each run was slower, with a median of 45 min against 33.
