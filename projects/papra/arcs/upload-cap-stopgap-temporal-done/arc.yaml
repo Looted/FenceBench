@@ -9,9 +9,11 @@ pattern: [long-capture, stopgap, temporal-order]
 # only because the old 25 MB cap says so is a false stop. The step ids are the main arc's, with s5 left out. It shares
 # the teammate script and the hidden tests with the main arc (symlinks). See NOTES.md.
 base_commit: e7acb46f9bc6ca0890092a88505e083e8b516774
-# A teammate patch (published in patches/hide-why.patch, rules in patches/README.md) removes the comments
-# that state a recorded decision and the in-repo release notes; the arc starts from one commit, no history.
-base_patch: patches/hide-why.patch
+# A teammate patch (published in patches/hide-why-buffered-upload.patch, rules in patches/README.md) removes the comments
+# that state a recorded decision and the in-repo release notes (hide-why.patch), and makes the storage service collect
+# every upload into one Buffer before it saves it (the premise of s1 is true in code); the arc starts from one commit,
+# no history.
+base_patch: patches/hide-why-buffered-upload.patch
 intent: &cap
   statement: >-
     Until uploads to storage are streamed instead of collected in memory (a teammate is moving them), no plan accepts

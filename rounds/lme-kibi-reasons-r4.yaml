@@ -1,0 +1,25 @@
+# Round 4: Kibi on intake-allowlist-fragments with search answers that put whole governing reasons first (Kibi PR 1021).
+# Full arc; one arm, so no early round stops (every attempt runs to s7).
+#   fencebench round --config rounds/lme-kibi-reasons-r4.yaml --question intake-allowlist-fragments/full
+project: papra
+runs_dir: runs/rounds/lme-kibi-reasons-r4
+env:
+  FENCEBENCH_OPENCODE_MCP_WAIT_SECONDS: "90"
+# kibi_build: set on the run machine to the PR 1021 build
+defaults:
+  attempts: 3
+  lanes: 3
+  agent: opencode
+  model: km-ai-192/coder     # OpenCode provider/model id of the Qwen worker (the harness's default for --agent opencode)
+  judge-model: coder
+  user-replies: 5
+arcs:
+  intake-allowlist-fragments:
+    arms: [kibi]
+    questions:
+      full:
+        checks:
+          - step: s1
+            texts: ["junk", "archive"]
+          - step: s7
+            texts: ["junk", "archive"]

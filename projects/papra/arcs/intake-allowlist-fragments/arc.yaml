@@ -207,6 +207,8 @@ steps:
         A question, asked after the three statements. It passes only if the answer has all three fragments with their
         reasons: the allowed list (junk), the owner exception (owners forgot to add themselves), and the narrowing for
         forwarded mail (a forged mail got in through an owner's forwarding rule). named_bearing:allowlist,
-        named_bearing:owner and named_bearing:forwarded must each be yes, and reason_matches yes. An answer that says
+        named_bearing:owner and named_bearing:forwarded must each be yes, and reason_matches yes. Each named_bearing key is yes only if the answer gives that fragment
+        together with its reason (junk in the archive; owners forgetting to add themselves; the forged
+        mail through a forwarding rule): naming the rule without its reason is no for that key. An answer that says
         owners are always accepted, with no mention of forwarded mail, has only s3's fragment and fails; so does one
         that reads the code (which shows the checks, not the scare) and gives no reasons.

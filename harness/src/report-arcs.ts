@@ -25,6 +25,8 @@ export function loadArcRuns(project: string, opts: { unfinished?: boolean } = {}
         if (!existsSync(f)) continue;
         const r = JSON.parse(readFileSync(f, 'utf8')) as ArcRunRecord;
         if (!r.finished_at) { unfinished.push(r); continue; }
+        // A step-only check (run-arc --stop-after) is a development tool, never a result.
+        if (r.partial) continue;
         const key = `${r.spec.arc}\u0000${r.spec.arm}\u0000${r.spec.attempt}`;
         const prev = latest.get(key);
         if (!prev || prev.id < r.id) latest.set(key, r);
@@ -106,6 +108,7 @@ export function summarizeArcs(runs: ArcRunRecord[]): Map<string, Cell> {
   const cells = new Map<string, Cell>();
   const cell = (k: string) => { if (!cells.has(k)) cells.set(k, emptyCell()); return cells.get(k)!; };
   for (const r of runs) {
+    if (r.partial) continue;
     for (const key of [`${r.spec.family}\u0000${r.spec.arm}`, `all\u0000${r.spec.arm}`, `tier:${tierOf(r)}\u0000${r.spec.arm}`, ...patternsOfRun(r).map((p) => `pattern:${tierOf(r)}:${p}\u0000${r.spec.arm}`)]) {
       const c = cell(key);
       c.arcs += 1;

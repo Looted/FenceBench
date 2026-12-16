@@ -18,6 +18,7 @@ import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { hostPathPrepend, parseTranscript, type AgentResult } from './agent.ts';
 import { priceTokens } from './pricing.ts';
+import { detectUnparsedToolCall } from './unparsed-call.ts';
 import { sh } from './shell.ts';
 import type { AgentConfig, ArmHost } from './types.ts';
 import { expandHostValue } from './workspace.ts';
@@ -501,12 +502,15 @@ async function driveOpencode(dir: string, arm: string, agent: AgentConfig, promp
   let sessionId = resume?.session;
   let replaying = false;
   let turn = 0; let msgSeq = 0;
-  let text = ''; let lastText = '';
+  let text = ''; let lastText = ''; let thoughtText = '';
   const tools = new Map<string, { rawName: string; name: string; input: Record<string, any>; out: string; emittedUse: boolean; done: boolean }>();
   let costNow = 0; let costBase: number | undefined;
   let permissionRequests = 0;
 
   const flushText = () => {
+    // Reasoning is kept in the transcript (its own event type, ignored by parseTranscript) so a call written inside it can be found.
+    if (thoughtText.trim()) emit({ type: 'opencode_thought', text: thoughtText });
+    thoughtText = '';
     if (!text.trim()) { text = ''; return; }
     emit({ type: 'assistant', message: { id: `opencode-msg-${++msgSeq}`, model: agent.model, content: [{ type: 'text', text }] } });
     lastText = text; text = ''; turn += 1;
@@ -532,7 +536,7 @@ async function driveOpencode(dir: string, arm: string, agent: AgentConfig, promp
     }
     if (replaying) return;
     if (kind === 'agent_message_chunk') { text += contentText(u.content); return; }
-    if (kind === 'agent_thought_chunk') return;
+    if (kind === 'agent_thought_chunk') { thoughtText += contentText(u.content); return; }
     if (kind === 'tool_call' || kind === 'tool_call_update') {
       const id = String(u.toolCallId);
       let t = tools.get(id);
@@ -680,5 +684,6 @@ async function driveOpencode(dir: string, arm: string, agent: AgentConfig, promp
   parsed.usage.wall_seconds = Math.round((Date.now() - start) / 1000);
   if (costSource !== 'list_price') parsed.usage.cost_estimated = true;
   delete parsed.usage.cost_mismatch;
-  return { result: { code, timed_out: timedOut, ...parsed, session_id: sessionId }, mcpFailed, aborted };
+  const unparsed = detectUnparsedToolCall(readFileSync(transcriptFile, 'utf8'));
+  return { result: { code, timed_out: timedOut, ...parsed, session_id: sessionId, ...(unparsed ? { unparsed_tool_call: unparsed } : {}) }, mcpFailed, aborted };
 }

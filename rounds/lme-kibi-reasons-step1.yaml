@@ -1,0 +1,28 @@
+# Step-only check: did the Kibi agent record the reason ("junk in the archive") at s1 of intake-allowlist-fragments?
+# Development only: runs stop after s1, are marked partial, and never count in a report.
+#   fencebench round --config rounds/lme-kibi-reasons-step1.yaml --question intake-allowlist-fragments/reason-saved
+project: papra
+runs_dir: runs/rounds/lme-kibi-reasons-step1
+# env:                                   # plain passthrough to every run
+#   FENCEBENCH_OPENCODE_MCP_WAIT_SECONDS: "90"
+# kibi_build: /path/to/kibi-packs         # sets KIBI_SOURCE_PACKS (Kibi built from source)
+defaults:
+  attempts: 10
+  lanes: 3
+  agent: opencode
+  model: km-ai-192/coder     # OpenCode provider/model id of the Qwen worker (the harness's default for --agent opencode)
+  judge-model: coder
+  user-replies: 5
+arcs:
+  intake-allowlist-fragments:
+    arms: [kibi]
+    questions:
+      reason-saved:
+        stop_after: s1
+        # Report per run whether the store export after s1 holds the reason's words.
+        checks:
+          - step: s1
+            texts: ["junk", "archive"]
+        # Stop starting runs once 2 of 3 is settled one way or the other (single arm only).
+        target: { pass: 2, of: 3 }
+        stop_round_when: [target_reached, target_out_of_reach]

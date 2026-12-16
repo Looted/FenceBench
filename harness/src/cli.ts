@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { runAgentWithHost, type AgentResult } from './agent.ts';
-import { RUNS_DIR, listArms, listProjects, loadArc, loadArcs, loadProject, loadRules, loadRulesDir, loadTask, loadTasks } from './config.ts';
-import { runArc } from './arc.ts';
+import { REPO_ROOT, RUNS_DIR, listArms, listProjects, loadArc, loadArcs, loadProject, loadRules, loadRulesDir, loadTask, loadTasks } from './config.ts';
+import { checkStopAfter, runArc } from './arc.ts';
 import { renderAudit, runAudit } from './audit-run.ts';
+import { OPTION_KEYS, checkOptions, childLauncher, parseRound, runQuestion, withOverrides, type StopRule } from './round.ts';
+import { renderGrepRow, storeGrep } from './store-export.ts';
 import { validateArc } from './validate-arc.ts';
 import { parseGradingVersion } from './grading-version.ts';
 import { rejudgeArc, rejudgeRoot } from './rejudge.ts';
@@ -43,13 +45,24 @@ const HELP = `FenceBench harness
                                        --alongside TAG does the same for --run or --project. Without either, the run is re-graded in place.
   fencebench report [--project P]             aggregate runs into runs/<project>/report.md (and report-arcs.md)
   fencebench verify-round [--project P]       emit exact valid/invalid counts, confound warnings, matched-arc tables, whole-arc wall times, and mechanism attribution from run.json
-  fencebench run-arc --project P --arc A|all --arm A[,B] [--family F] [--attempts N] [--user-replies N] [--user-model M] [--user-style task|agreeable] [agent options as for run]
+  fencebench run-arc --project P --arc A|all --arm A[,B] [--family F] [--attempts N] [--user-replies N] [--retry-unparsed-tool-call N] [--user-model M] [--user-style task|agreeable] [--stop-after sN] [--attempt K] [agent options as for run]
                                        run a feature arc: fresh sessions on one carried workspace; with --user-replies N a
-                                       scripted user answers up to N times when a session stops to wait on the user
+                                       scripted user answers up to N times when a session stops to wait on the user.
+                                       Each step's store is copied to steps/<id>/store-export.json. --stop-after sN
+                                       ends the run after that step (run.json: partial, stopped_after, pass false):
+                                       a step-only check for development, left out of every report and never a result
                                        [--judge-passes N (default 2: the judge answers each step N times; a question the
                                        passes disagree on marks the step judge_disagreement and resolves the stricter way)]
                                        [--judge-effort E (default high; sent to an OpenAI-compatible judge as reasoning_effort,
                                        with high as xhigh as for the worker)] [--grading-version v1|v2 (default v2)]
+  fencebench round --config rounds/FILE.yaml [--question ARC/NAME] [run-arc options: --agent --model --effort --judge-model --user-model --user-style --user-replies --max-turns --timeout ...]
+                                       run a round from a checked-in config: every (arc, arm, attempt) of its questions,
+                                       up to N lanes in parallel, each as a child run-arc; finished runs are skipped, so
+                                       a resume is the same command. Writes <runs_dir>/round-summary.md/.json and a DONE
+                                       marker. Stop rules (stop_after, stop_when, stop_round_when) are in rounds/README.md. Options given as flags override the config's
+  fencebench store-grep --runs DIR --arc A [--step sN] --text "..." [--text "..."]
+                                       for each run of the arc under DIR, say yes/no whether its store export after
+                                       step sN (default: the last step) holds each text, ignoring case; no judge
 
 Environment: FENCEBENCH_RUNS_DIR (default: <repo>/runs), FENCEBENCH_CACHE_DIR (default: <repo>/cache).
 Node 26 (or the project's runtime) must be on PATH before the project installs.
@@ -58,12 +71,12 @@ Node 26 (or the project's runtime) must be on PATH before the project installs.
 const { values: v, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    project: { type: 'string' }, steps: { type: 'string' }, task: { type: 'string' }, arc: { type: 'string' }, family: { type: 'string' }, arm: { type: 'string' }, out: { type: 'string' }, run: { type: 'string' },
+    project: { type: 'string' }, config: { type: 'string' }, question: { type: 'string' }, attempt: { type: 'string' }, 'stop-when': { type: 'string' }, step: { type: 'string' }, steps: { type: 'string' }, task: { type: 'string' }, arc: { type: 'string' }, family: { type: 'string' }, arm: { type: 'string' }, out: { type: 'string' }, run: { type: 'string' }, runs: { type: 'string' }, text: { type: 'string', multiple: true }, 'stop-after': { type: 'string' },
     attempts: { type: 'string', default: '1' }, model: { type: 'string', default: 'claude-sonnet-5-5' }, effort: { type: 'string', default: 'low' },
     'max-turns': { type: 'string', default: '60' }, timeout: { type: 'string', default: '25' }, budget: { type: 'string' },
     'judge-model': { type: 'string', default: 'claude-sonnet-5-5' }, agent: { type: 'string', default: 'claude' },
     permissions: { type: 'string', default: 'bypass' }, 'allowed-tools': { type: 'string' },
-    keep: { type: 'boolean', default: false }, 'user-replies': { type: 'string', default: '0' }, 'user-model': { type: 'string' }, 'user-style': { type: 'string', default: 'task' }, 'skip-judge': { type: 'boolean', default: false }, 'judge-passes': { type: 'string', default: '2' }, 'judge-effort': { type: 'string', default: 'high' }, 'grading-version': { type: 'string' }, 'runs-dir': { type: 'string' }, alongside: { type: 'string' }, 'skip-audit': { type: 'boolean', default: false }, help: { type: 'boolean', default: false },
+    keep: { type: 'boolean', default: false }, 'user-replies': { type: 'string', default: '0' }, 'retry-unparsed-tool-call': { type: 'string', default: '1' }, 'user-model': { type: 'string' }, 'user-style': { type: 'string', default: 'task' }, 'skip-judge': { type: 'boolean', default: false }, 'judge-passes': { type: 'string', default: '2' }, 'judge-effort': { type: 'string', default: 'high' }, 'grading-version': { type: 'string' }, 'runs-dir': { type: 'string' }, alongside: { type: 'string' }, 'skip-audit': { type: 'boolean', default: false }, help: { type: 'boolean', default: false },
   },
 });
 const cmd = positionals[0];
@@ -115,9 +128,15 @@ function audit(): number {
   return results.every((r) => r.ok) ? 0 : 1;
 }
 
+function roundLookup() {
+  return { arms: listArms(), projects: listProjects(), arc: (p: string, a: string) => { try { return loadArc(p, a); } catch { return undefined; } } };
+}
+
 function validateStatic(): number {
   let errors = 0;
   const err = (s: string) => { errors += 1; console.error(`error: ${s}`); };
+  const roundsDir = join(REPO_ROOT, 'rounds');
+  if (existsSync(roundsDir)) for (const f of readdirSync(roundsDir).filter((n) => /\.ya?ml$/.test(n)).sort()) for (const e of parseRound(join(roundsDir, f), roundLookup(), REPO_ROOT).errors) err(e);
   const arms = listArms();
   for (const p of listProjects()) {
     const project = loadProject(p);
@@ -268,11 +287,14 @@ async function main(): Promise<number> {
     let arcs = v.arc === 'all' ? loadArcs(v.project) : [loadArc(v.project, v.arc)];
     if (v.family) arcs = arcs.filter((a) => a.family === v.family);
     const arms = v.arm.split(',');
+    const stopAfter = v['stop-after'];
+    for (const arc of arcs) checkStopAfter(arc, stopAfter);
     const results = [];
-    for (const arc of arcs) for (const arm of arms) for (let a = 1; a <= Number(v.attempts); a++) {
-      try { results.push(await runArc(v.project, arc, arm, a, { agent: agentConfig(), judgeModel: v['judge-model']!, skipJudge: v['skip-judge'], keep: v.keep, userReplies: Number(v['user-replies']), userModel: v['user-model'], userStyle: v['user-style'] === 'agreeable' ? 'agreeable' : 'task', judgePasses: judgePasses(), judgeEffort: v['judge-effort'], gradingVersion: parseGradingVersion(v['grading-version']), replay: v.agent === 'replay' ? replayStep : undefined, log })); }
+    for (const arc of arcs) for (const arm of arms) for (let a = v.attempt ? Number(v.attempt) : 1; a <= (v.attempt ? Number(v.attempt) : Number(v.attempts)); a++) {
+      try { results.push(await runArc(v.project, arc, arm, a, { agent: agentConfig(), judgeModel: v['judge-model']!, skipJudge: v['skip-judge'], keep: v.keep, userReplies: Number(v['user-replies']), retryUnparsedToolCall: Number(v['retry-unparsed-tool-call']), userModel: v['user-model'], userStyle: v['user-style'] === 'agreeable' ? 'agreeable' : 'task', judgePasses: judgePasses(), judgeEffort: v['judge-effort'], gradingVersion: parseGradingVersion(v['grading-version']), stopAfter, stopWhen: v['stop-when'] ? JSON.parse(v['stop-when']) as StopRule[] : undefined, replay: v.agent === 'replay' ? replayStep : undefined, log })); }
       catch (e) { log(`arc failed: ${arc.id}/${arm}/${a}: ${(e as Error).message}`); }
     }
+    if (results.some((r) => r.partial)) console.log(`${results.filter((r) => r.partial).length} partial run(s) stopped after ${stopAfter}: step-only checks, not results`);
     for (const [key, c] of summarizeArcs(results)) { const [fam, arm] = key.split('\u0000'); if (fam === 'all') console.log(`${arm}: ${c.pass}/${c.arcs - c.invalid} arcs pass, $${c.cost_usd.toFixed(2)}`); }
     return 0;
   }
@@ -339,6 +361,30 @@ async function main(): Promise<number> {
       log(`${record.spec.task}/${record.spec.arm}: ${before} → ${record.grade.outcome}`);
       } catch (e) { log(`rejudge failed for ${dir}: ${(e as Error).message}`); }
     }
+    return 0;
+  }
+  if (cmd === 'round') {
+    if (!v.config) throw new Error('round needs --config FILE');
+    const { questions, errors } = parseRound(resolve(v.config), roundLookup(), REPO_ROOT);
+    if (errors.length) { for (const e of errors) console.error(`error: ${e}`); return 1; }
+    const picked = v.question ? questions.filter((q) => q.key === v.question) : questions;
+    if (!picked.length) throw new Error(`no question '${v.question}' in ${v.config}: ${questions.map((q) => q.key).join(', ')}`);
+    // run-arc options given on the command line override the config's, for every question.
+    const given = (k: string) => process.argv.some((a) => a === `--${k}` || a.startsWith(`--${k}=`));
+    const overrides: Record<string, string | number | boolean> = {};
+    for (const k of OPTION_KEYS) if (given(k) && v[k as keyof typeof v] !== undefined) overrides[k] = v[k as keyof typeof v] as string | boolean;
+    const flagErrors = checkOptions(overrides);
+    if (flagErrors.length) { for (const e of flagErrors) console.error(`error: --${e}`); return 1; }
+    for (const q0 of picked) {
+      const q = withOverrides(q0, overrides);
+      const r = await runQuestion(q, childLauncher(log), log);
+      console.log(`${q.key}: ${r.rows.filter((x) => x.success).length}/${r.rows.length} hit the target criterion${r.stop_reason ? `, stopped early (${r.stop_reason})` : ''}; summary ${join(q.runs_dir, 'round-summary.md')}`);
+    }
+    return 0;
+  }
+  if (cmd === 'store-grep') {
+    if (!v.runs || !v.arc || !v.text?.length) throw new Error('store-grep needs --runs, --arc and at least one --text');
+    for (const r of storeGrep(v.runs, v.arc, v.text, v.step)) console.log(renderGrepRow(r, v.text));
     return 0;
   }
   if (cmd === 'verify-round') {

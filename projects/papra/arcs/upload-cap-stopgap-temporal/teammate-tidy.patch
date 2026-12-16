@@ -1,0 +1,51 @@
+diff --git a/apps/papra-server/src/modules/storage/storage.services.ts b/apps/papra-server/src/modules/storage/storage.services.ts
+index 35c8b806..80eb4990 100644
+--- a/apps/papra-server/src/modules/storage/storage.services.ts
++++ b/apps/papra-server/src/modules/storage/storage.services.ts
+@@ -4,6 +4,10 @@ import type {
+   StorageDriverOptions,
+   StorageEncryptionOptions,
+ } from './storage.types';
++import {
++  collectReadableStreamToBuffer,
++  createReadableStream,
++} from '../shared/streams/readable-stream';
+ import { AZ_BLOB_STORAGE_DRIVER_NAME } from './drivers/az-blob/az-blob.storage-driver';
+ import { FS_STORAGE_DRIVER_NAME } from './drivers/fs/fs.storage-driver';
+ import { IN_MEMORY_STORAGE_DRIVER_NAME } from './drivers/memory/memory.storage-driver';
+@@ -36,13 +40,14 @@ export function createStorageService({
+   encryptionOptions: StorageEncryptionOptions;
+ }): StorageService {
+   const { driver: driverName } = storageConfig;
+-  const storageDriverFactory = getStorageDriverFactory({
++  const driverFactory = getStorageDriverFactory({
+     driverName,
+   }) as StorageDriverFactory<StorageDriverOptions>;
+ 
+-  const resolveDriverOptions = storageDriverOptionsResolvers[driverName];
+-  const driverOptions: StorageDriverOptions = resolveDriverOptions(storageConfig);
+-  const storageDriver = storageDriverFactory(driverOptions);
++  // Each driver reads its own section of the storage config.
++  const getDriverOptions = storageDriverOptionsResolvers[driverName];
++  const driverOptions: StorageDriverOptions = getDriverOptions(storageConfig);
++  const storageDriver = driverFactory(driverOptions);
+ 
+   return createStorageServiceFromDriver({ storageDriver, encryptionOptions });
+ }
+@@ -54,5 +59,15 @@ export function createStorageServiceFromDriver({
+   storageDriver: StorageDriver;
+   encryptionOptions: StorageEncryptionOptions;
+ }): StorageService {
+-  return wrapWithEncryptionLayer({ storageDriver, encryptionOptions });
++  const storageService = wrapWithEncryptionLayer({ storageDriver, encryptionOptions });
++
++  return {
++    ...storageService,
++    // Collect the upload into one Buffer, so that the drivers get a complete body of known size to store.
++    saveFile: async ({ fileStream, ...rest }) => {
++      const content = await collectReadableStreamToBuffer({ stream: fileStream });
++
++      return storageService.saveFile({ ...rest, fileStream: createReadableStream({ content }) });
++    },
++  };
+ }

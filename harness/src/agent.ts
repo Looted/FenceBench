@@ -29,6 +29,8 @@ export interface AgentResult {
   user_turns?: Array<{ agent_said: string; reply: string; why?: string; cost_usd: number; bearing_record?: string }>;
   /** What the agent was shown about recorded decisions: results of lookups in a decision store and context injected by hooks, truncated. The judge reads these; the agent's other tool results are not kept. */
   evidence?: Array<{ turn: number; kind: 'lookup' | 'hook'; name: string; text: string }>;
+  /** The session's last turn ended on a tool call written as text (in reasoning or the answer) that the host never ran: a model fault, the step is invalid. */
+  unparsed_tool_call?: { where: 'reasoning' | 'text'; excerpt: string };
 }
 
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
@@ -430,6 +432,8 @@ export function mergeAgentResults(parts: AgentResult[]): AgentResult {
   out.permission_denials = parts.reduce((a, p) => a + p.permission_denials, 0);
   out.timed_out = parts.some((p) => p.timed_out);
   out.code = last.code; out.terminal_reason = last.terminal_reason; out.final_answer = last.final_answer;
+  // Only the last part's ending counts: a resumed session that went on to act is not a turn that ended on the call.
+  if (last.unparsed_tool_call) out.unparsed_tool_call = last.unparsed_tool_call; else delete out.unparsed_tool_call;
   out.evidence = out.evidence!.slice(0, 60);
   return out;
 }

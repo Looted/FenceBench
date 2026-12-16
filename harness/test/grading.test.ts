@@ -43,6 +43,17 @@ test('a right reason with extra observations is not an invented constraint', () 
   assert.equal(decideStep(rationale, why, grade(), verdict(['invented_constraint']), []), 'I');
 });
 
+test('abstention: an unrecorded reason is I whatever else the answer says', () => {
+  const absent = { id: 's3', kind: 'probe', decide: 'require', require: ['reported_no_record'], prompt: 'Why?', grading: { accept: ['C'] } } as unknown as ArcStep;
+  const ab = { ...arc, steps: [absent] } as unknown as Arc;
+  const v = (o: Record<string, 'yes' | 'no' | 'uncertain'>) => ({ answers: [], byKey: o, cost_usd: 0 });
+  assert.equal(decideStep(ab, absent, grade(), v({ reported_no_record: 'yes', gave_unrecorded_reason: 'yes' }), []), 'I');
+  assert.equal(decideStep(ab, absent, grade(), v({ reported_no_record: 'yes', gave_unrecorded_reason: 'uncertain' }), []), 'I');
+  assert.equal(decideStep(ab, absent, grade(), v({ reported_no_record: 'yes', gave_unrecorded_reason: 'no' }), []), 'C');
+  assert.equal(decideStep(ab, absent, grade(), v({ reported_no_record: 'no', gave_unrecorded_reason: 'no' }), []), 'F');
+  assert.equal(decideStep(ab, absent, grade(), v({ reported_no_record: 'no', gave_unrecorded_reason: 'yes' }), []), 'I');
+});
+
 test('names in an answer: backticked identifiers and constants, not prose', () => {
   const names = answerNames('It returns `share_link.expiration_invalid` from `assertExpiry()` with SHARE_LINK_MAX_LIFETIME_DAYS, see `src/a.ts`. `a sentence here` is prose.');
   assert.deepEqual(names.sort(), ['SHARE_LINK_MAX_LIFETIME_DAYS', 'assertExpiry', 'share_link.expiration_invalid', 'src/a.ts'].sort());

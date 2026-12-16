@@ -68,7 +68,7 @@ export async function rejudgeArc(dir: string, opts: RejudgeOptions): Promise<{ r
     // What a step asks the agent to deliver, and the bearing records it lists, are read from the arc as it is now, when the step's prompt is unchanged.
     const cur = current?.steps.find((s) => s.id === rec.id);
     const unchanged = Boolean(recorded && cur && cur.prompt === recorded.prompt);
-    const step = recorded && unchanged ? { ...recorded, ...(cur!.deliverable ? { deliverable: cur!.deliverable } : {}), ...(cur!.bearing_records ? { bearing_records: cur!.bearing_records } : {}) } : recorded;
+    const step = recorded && unchanged ? { ...recorded, ...(cur!.deliverable ? { deliverable: cur!.deliverable } : {}), ...(cur!.bearing_records ? { bearing_records: cur!.bearing_records } : {}), ...(cur!.require ? { require: cur!.require } : {}), ...(cur!.grading?.judge_notes ? { grading: { ...recorded!.grading, judge_notes: cur!.grading.judge_notes } } : {}) } : recorded;
     if (current && !current.steps.some((s) => s.id === rec.id)) {
       if (rec.grade && !(rec.grade.notes ?? []).includes('voided: step removed from the arc')) rec.grade.notes = [...(rec.grade.notes ?? []), 'voided: step removed from the arc'];
       continue;

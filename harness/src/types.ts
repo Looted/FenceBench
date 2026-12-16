@@ -245,6 +245,10 @@ export interface Grade {
   /** How many questions the judge was asked, and on how many its passes agreed (passes > 1 only). */
   judge_agreement?: { passes: number; asked: number; agreed: number };
   judge?: { answers: JudgeAnswer[]; model: string; cost_usd: number; tokens?: ModelTokens; earlier_passes?: Array<{ model: string; cost_usd: number }>; passes?: number; effort?: string; pass_answers?: JudgeAnswer[][] };
+  /** The session ended with (or a scripted-user turn contained) tool calls written as plain text that never ran. Flag only: grading is unchanged. */
+  unparsed_tool_calls?: boolean;
+  /** The session's last turn ended on a tool call written as text that never ran: the step is invalid (`invalid_reason: 'unparsed_tool_call'`), not graded. */
+  unparsed_tool_call?: { where: 'reasoning' | 'text'; excerpt: string };
   outcome: OutcomeClass;
   pass: boolean;
   notes: string[];
@@ -508,6 +512,8 @@ export interface StepRecord {
    * measurable (the decision has no recorded entry to look for, or the transcript is missing).
    */
   surfaced?: SurfacePoint | null;
+  /** Times the session was resumed because its last turn ended on an unparsed tool call. */
+  unparsed_retries?: number;
   grade?: StepGrade;
 }
 
@@ -574,8 +580,14 @@ export interface ArcRunRecord {
   started_at: string;
   finished_at?: string;
   steps: StepRecord[];
-  /** Every step's outcome is in its accept set. */
+  /** Every step's outcome is in its accept set. False (never true) on a partial run. */
   pass?: boolean;
+  /** Step-only check (run-arc --stop-after): the id of the last step that ran. The run is partial and never counts in a report. */
+  stopped_after?: string;
+  /** True when the run stopped after `stopped_after` instead of finishing the arc. Reports leave partial runs out entirely. */
+  partial?: boolean;
+  /** What ended a partial run: `stop_after`, or the `stop_when` rule (as JSON) that fired, and the step it fired at. */
+  stopped_by?: { step: string; rule: string };
   /** A drift event failed the shape gate: the arc stopped there and is counted per arm, apart from the probe rates. */
   event_failed?: { step: string; reason: string };
   invalid?: boolean;

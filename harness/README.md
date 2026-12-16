@@ -61,6 +61,10 @@ The `agents-md` setup writes the whole file or nothing: when the rendered AGENTS
 
 The `tracker` and `memory` arms start a small stdio MCP server each ([src/arm-tools/tracker-mcp.ts](src/arm-tools/tracker-mcp.ts), [src/arm-tools/memory-mcp.ts](src/arm-tools/memory-mcp.ts), on [src/arm-tools/mcp-lite.ts](src/arm-tools/mcp-lite.ts)) through `--mcp-config`; both persist to a JSON file in the run directory.
 
+### Unparsed tool calls (OpenCode)
+
+Qwen via OpenCode sometimes writes a tool call as text in its reasoning or answer (`<tool_call>`, `<function=...>`, `<invoke name=`, `{"name": "kb_search", "arguments": {`) and the turn ends with nothing run. That is a model fault, so the step is marked invalid, not graded F. The driver keeps OpenCode's reasoning in `transcript*.jsonl` as `{"type":"opencode_thought","text":"..."}` events (ignored by the transcript parser); [src/unparsed-call.ts](src/unparsed-call.ts) reads the events after the last `tool_use` and flags call markup in them (bare tool names in prose never match; timeouts, stalls and errors are not turn ends). The step's grade gets `invalid: true`, `invalid_reason: "unparsed_tool_call"` and `unparsed_tool_call: {where, excerpt}`; the run is invalid with a matching `invalid_reason`, which the reports and the round's `invalid_runs` stop count like any invalid run. Before that, the session is resumed up to `--retry-unparsed-tool-call N` times (default 1, 0 disables) with the prompt `Continue.` from the same workspace; `unparsed_retries` on the step records it. Resume files share the `transcript-reply<N>.jsonl` numbering with the scripted user's replies.
+
 ## Permissions
 
 By default the agent runs with `--permission-mode bypassPermissions`: the workspace is disposable and nobody is there to answer prompts. Where that is not allowed, `--permissions accept-edits` auto-accepts file edits and allows only the tools listed in `--allowed-tools` plus the arm's `allowed_tools`; everything else is denied and the denial count is recorded (`permission_denials` in `agent.json`). Results under the two modes are not comparable; a report should say which was used.

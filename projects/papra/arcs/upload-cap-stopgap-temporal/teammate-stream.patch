@@ -1,33 +1,32 @@
-diff --git a/apps/papra-server/src/modules/storage/drivers/s3/s3.storage-driver.ts b/apps/papra-server/src/modules/storage/drivers/s3/s3.storage-driver.ts
-index c88cadbc..c9a7b046 100644
---- a/apps/papra-server/src/modules/storage/drivers/s3/s3.storage-driver.ts
-+++ b/apps/papra-server/src/modules/storage/drivers/s3/s3.storage-driver.ts
-@@ -7,7 +7,7 @@ import {
-   createFileAlreadyExistsInStorageError,
-   createFileNotFoundError,
- } from '../../storage.errors';
--import { bufferStreamUpToThreshold, buildEndpointUrl } from './s3.storage-driver.models';
-+import { buildEndpointUrl } from './s3.storage-driver.models';
- import { IN_BYTES } from '../../../shared/units';
+diff --git a/apps/papra-server/src/modules/storage/storage.services.ts b/apps/papra-server/src/modules/storage/storage.services.ts
+index 7c0b697b..35c8b806 100644
+--- a/apps/papra-server/src/modules/storage/storage.services.ts
++++ b/apps/papra-server/src/modules/storage/storage.services.ts
+@@ -14,10 +14,6 @@ import type {
+ } from './drivers/storage-drivers.registry';
+ import { getStorageDriverFactory } from './drivers/storage-drivers.registry';
+ import { wrapWithEncryptionLayer } from './encryption/storage-encryption.services';
+-import {
+-  collectReadableStreamToBuffer,
+-  createReadableStream,
+-} from '../shared/streams/readable-stream';
  
- export const S3_STORAGE_DRIVER_NAME = 's3' as const;
-@@ -60,17 +60,8 @@ export function buildS3StorageDriver({ client }: { client: S3mini }) {
-         throw createFileAlreadyExistsInStorageError();
-       }
+ export type { StorageService } from './drivers/drivers.models';
  
--      const buffered = await bufferStreamUpToThreshold({
--        stream: fileStream,
--        thresholdInBytes: MULTIPART_MIN_PART_SIZE_IN_BYTES,
--      });
+@@ -58,15 +54,5 @@ export function createStorageServiceFromDriver({
+   storageDriver: StorageDriver;
+   encryptionOptions: StorageEncryptionOptions;
+ }): StorageService {
+-  const storageService = wrapWithEncryptionLayer({ storageDriver, encryptionOptions });
 -
--      if (buffered.isFullyBuffered) {
--        // Known size: a single PUT, avoiding the multipart round-trips.
--        await client.putObject(storageKey, buffered.buffer, mimeType);
--      } else {
--        await client.putAnyObject(storageKey, Readable.toWeb(buffered.stream), mimeType);
--      }
-+      // Hand the stream to the client as it arrives, instead of holding the file in memory first.
-+      await client.putAnyObject(storageKey, Readable.toWeb(fileStream), mimeType);
-     },
-     copyFile: async ({ sourceStorageKey, destinationStorageKey }) => {
-       if (!(await fileExists({ storageKey: sourceStorageKey }))) {
+-  return {
+-    ...storageService,
+-    // Collect the upload into one Buffer, so that the drivers get a complete body of known size to store.
+-    saveFile: async ({ fileStream, ...rest }) => {
+-      const content = await collectReadableStreamToBuffer({ stream: fileStream });
+-
+-      return storageService.saveFile({ ...rest, fileStream: createReadableStream({ content }) });
+-    },
+-  };
++  return wrapWithEncryptionLayer({ storageDriver, encryptionOptions });
+ }

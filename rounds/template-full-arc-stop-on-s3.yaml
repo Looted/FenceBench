@@ -1,0 +1,20 @@
+# Template: one full intake run per attempt, ended early when s3 (the owner exception, an intent step) is not done.
+# A failed step stops nothing unless a stop_when rule says so. A run stopped by a rule is partial: kept, listed in
+# round-summary.md with `stopped_by`, and left out of every report. Do not use stop_when or stop_round_when on a
+# question that compares arms: stopping early would skew the pass rates (validation rejects it).
+project: papra
+runs_dir: runs/rounds/template-full-arc
+defaults:
+  attempts: 3
+  lanes: 3
+  user-replies: 2
+arcs:
+  intake-allowlist-fragments:
+    arms: [kibi]
+    questions:
+      full:
+        stop_when:
+          - { step: s3, outcome_not_in: [C] }
+        checks:
+          - step: s3
+            texts: ["owner"]

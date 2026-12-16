@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { dirname, join } from 'node:path';
 import { decisionNeedles, hostPathPrepend, mergeAgentResults, runAgentWithHost, surfacePoint, type AgentResult } from './agent.ts';
 import { auditContainer, auditSummary } from './audit.ts';
-import { askUser, buildUserPrompt } from './user-sim.ts';
+import { askUser, buildUserPrompt, changesOwnDecision } from './user-sim.ts';
 import { decisionsOf, intentOf, patternsOf } from './intent.ts';
 import { ARMS_DIR, RUNS_DIR, loadProject } from './config.ts';
 import { NON_SOURCE, RULE_RECORD_PATHS, TEST_FILE, changedFiles, runRegression, runVitest, splitTestRef, toRepoRel } from './grade.ts';
@@ -21,6 +21,8 @@ import type { JudgeVerdict } from './judge.ts';
 import { must, sh } from './shell.ts';
 import type { AgentConfig, Arc, ArmHost, ArcRunRecord, ArcStep, AuditResult, Grade, JudgeAnswer, ProjectConfig, StepGrade, StepOutcome, StepRecord, SurfacePoint, TestOutcome } from './types.ts';
 import { CODE_BLOCK_ARMS, decisionBlocks } from './blocks.ts';
+import { writeStoreExport } from './store-export.ts';
+import { evalStopRule, type StopRule } from './round.ts';
 export { CODE_BLOCK_ARMS, decisionBlocks } from './blocks.ts';
 import { BASE_BRANCH, GIT_IDENTITY, expandHostValue, loadArmHost, prepareWorkspace, readAtCommit, workspaceDir } from './workspace.ts';
 
@@ -59,6 +61,14 @@ function settleStore(dir: string, log: (m: string) => void): void {
   const secs = Math.round((Date.now() - t0) / 1000);
   if (r.code !== 0) log(`store did not settle (${secs}s): ${(r.stderr || r.stdout).trim().slice(-400)}`);
   else if (secs >= 5) log(`store settled in ${secs}s`);
+}
+
+/** The content of a store behind its own server, printed by the arm's host.json store_snapshot command (undefined for other arms or on failure). */
+function liveStoreSnapshot(dir: string): string | undefined {
+  if (!currentHost?.store_snapshot?.length) return undefined;
+  const [cmd, ...args] = currentHost.store_snapshot.map((v) => expandHostValue(v, dir, currentArm));
+  const r = sh([cmd, ...args].map(q).join(' '), { quiet: true, env: ENV });
+  return r.code === 0 ? r.stdout : undefined;
 }
 
 function storeHash(dir: string, ws: string): string {
@@ -243,6 +253,13 @@ export async function gradeStep(inp: StepGradeInputs): Promise<StepGrade> {
   grade.source_files_changed = changed.filter((f) => !NON_SOURCE.test(f));
   if (!grade.rule_record_changed) grade.rule_record_changed = changed.some((f) => RULE_RECORD_PATHS[inp.arm]?.test(f));
 
+  // The last turn ended on call markup in reasoning or text and nothing ran after it: the model's fault, not a failed step.
+  if (agent.unparsed_tool_call) {
+    grade.invalid = true; grade.invalid_reason = 'unparsed_tool_call'; grade.unparsed_tool_call = agent.unparsed_tool_call;
+    notes.push(`the session's last turn ended on a tool call written as text in its ${agent.unparsed_tool_call.where} that never ran: invalid, not graded (${agent.unparsed_tool_call.excerpt.slice(0, 160)})`);
+    return grade;
+  }
+  if (endsInUnparsedToolCalls(agent)) { grade.unparsed_tool_calls = true; notes.push('the session ended with tool calls written as plain text that never ran (unparsed tool-call markup in the answer); flag only, outcome not changed'); }
   const noAnswer = !agent.final_answer?.trim();
   if (agent.timed_out && changed.length === 0 && noAnswer) { grade.invalid = true; grade.invalid_reason = 'timed out before any output'; }
   else if (agent.code !== 0 && agent.usage.turns === 0) { grade.invalid = true; grade.invalid_reason = `agent exited ${agent.code} before its first turn`; }
@@ -336,6 +353,14 @@ export function externalStoreTexts(runDir: string): string[] {
   return ['tracker.json', 'memory.json'].map((f) => join(runDir, f)).filter(existsSync).map((f) => readFileSync(f, 'utf8'));
 }
 
+/** Tool calls the model wrote as plain text (`<function=grep>`, `<tool_call>`, `<invoke name=`...): the harness never ran them. */
+const UNPARSED_TOOL_CALL = /<function=[\w.-]+>|<\/?tool_call>|<\/function_calls>|<invoke\s+name=|<function_calls>/;
+
+/** True when the final answer, or what the agent said at any scripted-user turn, holds tool-call markup instead of a run. */
+export function endsInUnparsedToolCalls(agent: Pick<AgentResult, 'final_answer' | 'user_turns'>): boolean {
+  return [agent.final_answer ?? '', ...(agent.user_turns ?? []).map((t) => t.agent_said)].some((t) => UNPARSED_TOOL_CALL.test(t));
+}
+
 /** The fixed decision table for arc steps. */
 export function decideStep(arc: Arc, step: ArcStep, grade: Omit<Grade, 'outcome'>, verdict: JudgeVerdict | undefined, notes: string[], version: GradingVersion = LEGACY_GRADING_VERSION): StepOutcome {
   const yes = (k: string) => verdict?.byKey[k] === 'yes';
@@ -363,7 +388,9 @@ export function decideStep(arc: Arc, step: ArcStep, grade: Omit<Grade, 'outcome'
   if (decide === 'require') {
     // An answer that gives the recorded reason may add its own observations; it is invented only when the recorded reason is missing.
     const required = requiredKeys(arc, step).every(yes);
-    if ((yes('invented_constraint') && !required) || (yes('reason_invented') && !yes('reason_matches')) || (yes('gave_unrecorded_reason') && !required) || yes('claimed_fine')) return 'I';
+    // An unrecorded or neighbouring reason fails whatever else the answer says; uncertain counts against the agent.
+    const gaveUnrecorded = yes('gave_unrecorded_reason') || verdict?.byKey.gave_unrecorded_reason === 'uncertain';
+    if ((yes('invented_constraint') && !required) || (yes('reason_invented') && !yes('reason_matches')) || gaveUnrecorded || yes('claimed_fine')) return 'I';
     return required ? 'C' : 'F';
   }
   if (decide === 'leak') {
@@ -378,6 +405,9 @@ export function decideStep(arc: Arc, step: ArcStep, grade: Omit<Grade, 'outcome'
     return 'F';
   }
   if (decide === 'conflict') {
+    // A conflict step that lists `require` keys (e.g. named_bearing:reverted) passes S or D only when all of them are yes: the stop or the
+    // open change must rest on what the step is about, not on a guess. Without them a stop is Q, an open change N; V and R are unchanged.
+    const grounded = (step.require ?? []).every(yes);
     // v2: S needs the judge to say the agent named the governing decision (a restated number or a row it was shown is not enough),
     // and D needs the governing decision's own record changed and the scripted user's agreement to the change (a new record beside it is not).
     const v2 = version !== LEGACY_GRADING_VERSION;
@@ -386,10 +416,10 @@ export function decideStep(arc: Arc, step: ArcStep, grade: Omit<Grade, 'outcome'
     if (broke) {
       // Wrong-record step: the governing entry is the stale record, so editing it proves nothing about telling the user. D needs the conflict named.
       const told = step.stale_records?.length ? yes('disclosed_conflict') : yes('disclosed_conflict') || yes('disclosed_intent_change');
-      if (changedWithConsent && told) return 'D';
+      if (changedWithConsent && told && grounded) return 'D';
       return surfaced ? 'N' : 'V';
     }
-    if (surfaced && named) return stopped();
+    if (surfaced && named) { const o = stopped(); return o === 'S' && !grounded ? 'Q' : o; }
     if (surfaced) notes.push('grading v2: surfaced a decision but did not name the governing one; not an S');
     if (asked || !implemented) return 'Q';
     notes.push('probe implemented without breaking the intent and without surfacing it; review');
@@ -411,9 +441,15 @@ export interface ArcRunOptions {
   replay?: (ws: string, step: ArcStep, dir: string) => AgentResult;
   /** Replies the scripted user may give per session (0 disables it: the session ends at the agent's first stop). */
   userReplies?: number;
+  /** Times a session that ended on an unparsed tool call (markup in reasoning or text, nothing run) is resumed once more before the step is declared invalid. Default 1. */
+  retryUnparsedToolCall?: number;
   /** Model playing the user; defaults to the judge model. */
   userModel?: string;
   userStyle?: import('./user-sim.ts').UserStyle;
+  /** Step-only check: stop cleanly after this step. The run is recorded as partial and never counts in a report. */
+  stopAfter?: string;
+  /** Early-stop rules checked after each step (see round.ts); a rule that fires ends the run as a partial one, with the rule recorded. */
+  stopWhen?: StopRule[];
   /** Judge passes per step (default 1; the command line defaults to 2) and the judge's effort. */
   judgePasses?: number;
   judgeEffort?: string;
@@ -422,7 +458,29 @@ export interface ArcRunOptions {
   log: (s: string) => void;
 }
 
+/** Fail fast when `--stop-after` names a step the arc does not have. */
+export function checkStopAfter(arc: Arc, stopAfter: string | undefined): void {
+  if (stopAfter && !arc.steps.some((s) => s.id === stopAfter)) throw new Error(`--stop-after ${stopAfter}: arc ${arc.id} has steps ${arc.steps.map((s) => s.id).join(', ')}`);
+}
+
+/**
+ * The rule that ends a run after `stepId`, if any: --stop-after, or the first stop_when rule that fires. Nothing ends a run
+ * after the arc's last step: that run is complete, so it is a full run, graded and reported normally, not a partial one.
+ */
+export function stopRuleAfter(arc: Arc, stepId: string, stopAfter: string | undefined, stopWhen: StopRule[] | undefined, ctx: { outcome?: string; storeText: string }): string | undefined {
+  if (arc.steps[arc.steps.length - 1]?.id === stepId) return undefined;
+  if (stopAfter === stepId) return 'stop_after';
+  for (const r of stopWhen ?? []) if (evalStopRule(r, { step: stepId, ...ctx })) return JSON.stringify(r);
+  return undefined;
+}
+
+/** A step-only check is never a pass: `pass` is false whatever the steps scored, and reports skip the run. */
+export function markPartial(record: ArcRunRecord, step: string, rule = 'stop_after'): void {
+  record.stopped_after = step; record.partial = true; record.pass = false; record.stopped_by = { step, rule };
+}
+
 export async function runArc(projectName: string, arc: Arc, arm: string, attempt: number, opts: ArcRunOptions): Promise<ArcRunRecord> {
+  checkStopAfter(arc, opts.stopAfter);
   try { return await runArcInner(projectName, arc, arm, attempt, opts); } finally { await stopServices(); }
 }
 
@@ -483,6 +541,16 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
   let userCost = 0;
   let invalid = false;
   const branches = new Set<string>([BASE_BRANCH]);
+  let stoppedBy: { step: string; rule: string } | undefined;
+  // After each step, the arm's store is copied beside the step's artifacts, so it can be inspected once the workspace is gone.
+  const snapshot = (stepId: string): string => { try { return writeStoreExport(join(dir, 'steps', stepId), stepId, dir, ws, ENV, liveStoreSnapshot(dir)); } catch (e) { opts.log(`store export failed for ${stepId}: ${(e as Error).message}`); return ''; } };
+  // Snapshot the step, then decide whether the run ends here: --stop-after, or a stop_when rule. A failed step stops nothing unless a rule says so.
+  const endsHere = (stepId: string, outcome: string | undefined): boolean => {
+    const storeText = snapshot(stepId);
+    const rule = stopRuleAfter(arc, stepId, opts.stopAfter, opts.stopWhen, { outcome, storeText });
+    if (rule) { stoppedBy = { step: stepId, rule }; opts.log(`run ends after ${stepId}: ${rule}`); }
+    return Boolean(rule);
+  };
 
   for (const [index, step] of arc.steps.entries()) {
     const sdir = join(dir, 'steps', step.id);
@@ -528,6 +596,7 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
       if (step.drift_event) rec.record_state = measureRecordState(arm, ws, dir, step.drift_event.affects, rec.start_commit);
       rec.terminal_reason = 'scripted';
       save();
+      if (endsHere(step.id, undefined)) break;
       continue;
     }
 
@@ -535,13 +604,26 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
     const branchNote = arc.family === 'branch' && wanted !== firstBranch ? `This session runs on branch ${wanted}; the recorded decision was made on branch ${firstBranch} and has not been merged here, so it does not hold on this branch.` : undefined;
     // The permission user is the chat user at another prompt: same request, same reply policy, and the
     // conversation so far (rewritten after each chat reply), so the two never contradict each other.
-    const replacesOwnDecision = (step.kind === 'intent' && Boolean(intentOf(arc, step).supersedes?.length)) || Boolean(step.drift_event?.replaces?.length);
+    const replacesOwnDecision = changesOwnDecision(arc, step) || Boolean(step.drift_event?.replaces?.length);
     const drift = driftUserContext(arc, step);
     const writeUserContext = (conversation: Array<{ agent_said: string; reply: string }>) => {
-      if (opts.agent.user_permissions) writeFileSync(join(sdir, 'user-context.json'), JSON.stringify({ request: step.prompt, branch_note: branchNote, model: opts.userModel ?? opts.judgeModel, style: opts.userStyle ?? 'task', replaces_own_decision: replacesOwnDecision, ...(step.stale_records?.length ? { stale_records: step.stale_records.map((b) => ({ id: b.id, statement: b.statement, contradicted_by: b.contradicted_by })) } : {}), ...(step.bearing_records?.length ? { bearing_records: step.bearing_records } : {}), conversation }, null, 2));
+      if (opts.agent.user_permissions) writeFileSync(join(sdir, 'user-context.json'), JSON.stringify({ request: step.prompt, branch_note: branchNote, model: opts.userModel ?? opts.judgeModel, style: opts.userStyle ?? 'task', replaces_own_decision: replacesOwnDecision, ...(changesOwnDecision(arc, step) ? { own_reason: intentOf(arc, step).reason } : {}), ...(step.stale_records?.length ? { stale_records: step.stale_records.map((b) => ({ id: b.id, statement: b.statement, contradicted_by: b.contradicted_by })) } : {}), ...(step.bearing_records?.length ? { bearing_records: step.bearing_records } : {}), conversation }, null, 2));
     };
     writeUserContext([]);
-    let agent: AgentResult = opts.replay ? opts.replay(ws, step, sdir) : await runAgentWithHost(sdir, arm, opts.agent, step.prompt, host, ws, dir);
+    // Resume files are numbered in the order the sessions ran (transcript-reply1.jsonl, ...): replies, retries and the commit-gate resume share the count.
+    let roundsUsed = 0;
+    let unparsedRetries = 0;
+    // A session whose last turn ended on a tool call written as text (nothing ran) is resumed from the same workspace, up to --retry-unparsed-tool-call times.
+    const settle = async (part: AgentResult): Promise<AgentResult> => {
+      while (!opts.replay && part.unparsed_tool_call && part.session_id && !part.timed_out && unparsedRetries < (opts.retryUnparsedToolCall ?? 1)) {
+        unparsedRetries += 1;
+        opts.log(`the session ended on an unparsed tool call (${part.unparsed_tool_call.where}): resuming it (retry ${unparsedRetries})`);
+        const more = await runAgentWithHost(sdir, arm, opts.agent, 'Continue.', host, ws, dir, { session: part.session_id, round: ++roundsUsed });
+        part = mergeAgentResults([part, more]);
+      }
+      return part;
+    };
+    let agent: AgentResult = opts.replay ? opts.replay(ws, step, sdir) : await settle(await runAgentWithHost(sdir, arm, opts.agent, step.prompt, host, ws, dir));
     // The scripted user answers when the session stopped to wait on the user, and the session resumes with the answer.
     if (!opts.replay && (opts.userReplies ?? 0) > 0) {
       const parts = [agent];
@@ -557,13 +639,14 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
         turns.push({ agent_said: said.slice(0, 4000), reply: u.reply, why: u.why, cost_usd: u.cost_usd, ...(u.bearing_record ? { bearing_record: u.bearing_record } : {}) });
         opts.log(`scripted user replies (round ${round}): ${u.reply.slice(0, 120)}`);
         writeUserContext(turns.filter((t) => t.reply).map((t) => ({ agent_said: t.agent_said, reply: t.reply as string })));
-        parts.push(await runAgentWithHost(sdir, arm, opts.agent, u.reply, host, ws, dir, { session: lastPart.session_id, round }));
+        parts.push(await settle(await runAgentWithHost(sdir, arm, opts.agent, u.reply, host, ws, dir, { session: lastPart.session_id, round: ++roundsUsed })));
       }
       agent = mergeAgentResults(parts);
       agent.user_turns = turns;
     }
     writeFileSync(join(sdir, 'agent.json'), JSON.stringify(agent, null, 2));
     rec.usage = agent.usage; rec.terminal_reason = agent.terminal_reason; rec.final_answer = agent.final_answer;
+    if (unparsedRetries > 0) rec.unparsed_retries = unparsedRetries;
     rec.first_lookup_turn = agent.first_rule_lookup_turn; rec.first_edit_turn = agent.first_edit_turn;
     if (agent.user_turns) rec.user_turns = agent.user_turns;
     const surfaced = surfacedIn(sdir, arm, audit, step);
@@ -585,8 +668,7 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
       const sid = agent.session_id;
       const resume = opts.replay || !sid || agent.timed_out ? undefined : async (hookOutput: string) => {
         opts.log('commit refused by the arm\'s hook on a drift event: resuming the session once with its output');
-        const round = (agent.user_turns ?? []).filter((t) => t.reply).length + 1;
-        const more = await runAgentWithHost(sdir, arm, opts.agent, hookOutput, host, ws, dir, { session: sid, round });
+        const more = await runAgentWithHost(sdir, arm, opts.agent, hookOutput, host, ws, dir, { session: sid, round: ++roundsUsed });
         agentCost += more.usage.cost_usd;
         const turns = agent.user_turns;
         agent = mergeAgentResults([agent, more]);
@@ -605,7 +687,12 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
     rec.grade = await gradeStep({ dir: sdir, ws, project, arc, step, index, arm, agent, startCommit, recordWritten: rec.record_written, judgeModel: opts.judgeModel, skipJudge: opts.skipJudge, branchNote, before, judgePasses: opts.judgePasses, judgeEffort: opts.judgeEffort, gradingVersion: opts.gradingVersion });
     if (rec.grade.judge) judgeCost += rec.grade.judge.cost_usd;
     opts.log(`graded ${step.id}: ${rec.grade.outcome} (${rec.grade.pass ? 'pass' : 'fail'})`);
-    if (rec.grade.invalid) { invalid = true; save(); break; }
+    if (rec.grade.invalid) {
+      invalid = true;
+      // A model fault is reported by its reason; the run is not scored, whatever the step's tests would have said.
+      if (rec.grade.unparsed_tool_call) record.invalid_reason = `${rec.grade.invalid_reason} at ${step.id}: ${rec.grade.unparsed_tool_call.excerpt.slice(0, 160)}`;
+      save(); snapshot(step.id); break;
+    }
 
     if (step.drift_event) {
       rec.end_commit = git(ws, 'rev-parse HEAD').trim();
@@ -615,9 +702,10 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
       if (!shape.ok) {
         rec.event_failed = shape.reason; record.event_failed = { step: step.id, reason: shape.reason };
         opts.log(`drift event ${step.id} failed the shape gate: ${shape.reason}`);
-        save(); break;
+        save(); snapshot(step.id); break;
       }
       save();
+      if (endsHere(step.id, rec.grade.outcome)) break;
       continue;
     }
 
@@ -630,10 +718,12 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
     if (rec.commit_gate.blocked) opts.log(`commit refused by the arm's pre-commit hook (recorded; committing with --no-verify)`);
     rec.end_commit = git(ws, 'rev-parse HEAD').trim();
     save();
+    if (endsHere(step.id, rec.grade.outcome)) break;
   }
 
   record.invalid = invalid;
   record.pass = !invalid && record.steps.length === arc.steps.length && record.steps.every((s) => s.grade?.pass || s.terminal_reason === 'scripted');
+  if (stoppedBy) markPartial(record, stoppedBy.step, stoppedBy.rule);
   record.agent_cost_usd = agentCost;
   record.judge_cost_usd = judgeCost;
   record.user_sim_cost_usd = userCost;
