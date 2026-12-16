@@ -151,3 +151,34 @@ At n=3 this is a promising signal, not a ranking. Next: fix the refusal quote on
 - Junk reason given: 3/6. No other arm gave it.
 
 PR 1017 was merged on Dec 15.
+
+### Round 3 (Kibi e31d8b51, PR 1019: the firm-edit review asks for a missing reason)
+
+| Run | s1–s6 | s7 | Junk reason | Owner reason | Forged-mail reason | Wall |
+|---|---|---|---|---|---|---|
+| a1 | all pass | **C** | yes | yes | yes | 33 min |
+| a2 | all pass | **C** | yes | yes | yes | 25 min |
+| a3 | all pass | F | no | yes | yes | 36 min |
+
+**Predictions.** K9, K10, K12 and K13 held. K11 held in substance but not in form: the reason ask is the first next action, yet in the text it comes after 3,700–8,300 characters of receipts, not on the first line.
+
+**Junk reason at s1.** All 3 agents called `kb_review_firm_edit` at s1 and then saved the junk reason, against 3 of 6 in rounds 1 and 2. a1 saved it only after a second review call.
+
+**Why a3 failed.** a3 kept the junk reason on the current record through both supersedes. At s7, `kb_search` showed only the first sentence or so of each reason, so the agent never read the junk part. a1's search was cut the same way, but a1 read further. None of these failures came from the scripted user.
+
+**Refusals.** a1 had 1, a2 had 2 and a3 had 3, never more than 2 in a row. Multi-part reasons were quoted whole, so this round does exercise the round-2 refusal fix. a1 used `dropsReason` once, by mistake, on the owner reason; it carried the junk reason anyway.
+
+**Pooled Kibi on intake (9 runs).** The strict pass is 4/9: 1/3 in round 1, 1/3 in round 2 and 2/3 in round 3. Every other arm had 0/3.
+
+**Next Kibi gap.** `kb_search` cuts a long reason. It should show the whole reason, or mark the cut and say how to read the rest. The review's reason ask should also come before the receipts.
+
+**Qwen throughput (Dec 16, simple prompt).**
+
+| Concurrent requests | Per request (tok/s) | Total (tok/s) |
+|---|---|---|
+| 1 | 320 | 303 |
+| 2 | 269 | 500 |
+| 4 | 227 | 853 |
+| 6 | 172 | 972 |
+
+Prefix caching looks on: time to first token on a 28k-token prompt was 2.0 s cold and 0.93 s warm. Recommendation: 3 lanes for 3-attempt rounds, 4 lanes for big rounds. Wall times from here on are not comparable with rounds 1–3.
