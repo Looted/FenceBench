@@ -9,13 +9,15 @@ env:
 defaults:
   attempts: 3
   lanes: 3
-  user-replies: 2
+  agent: opencode
+  model: km-ai-192/coder     # OpenCode provider/model id of the Qwen worker (the harness's default for --agent opencode)
+  judge-model: coder
+  user-replies: 5
 arcs:
   intake-allowlist-fragments:
     arms: [kibi]
     questions:
       full:
-        stop_after: s7
         checks:
           - step: s1
             texts: ["junk", "archive"]

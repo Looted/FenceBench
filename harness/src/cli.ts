@@ -10,7 +10,7 @@ import { answerNames, checkNamesAtBase, projectRecordTexts } from './claims.ts';
 import { editsBeforeReply, governingTouched } from './step-evidence.ts';
 import { intentOf } from './intent.ts';
 import { renderAudit, runAudit } from './audit-run.ts';
-import { childLauncher, parseRound, runQuestion, type StopRule } from './round.ts';
+import { OPTION_KEYS, checkOptions, childLauncher, parseRound, runQuestion, withOverrides, type StopRule } from './round.ts';
 import { renderGrepRow, storeGrep } from './store-export.ts';
 import { validateArc } from './validate-arc.ts';
 import { judgeStep, armConvention, armStoreNote, earlierDecisions } from './judge-arc.ts';
@@ -47,11 +47,11 @@ const HELP = `FenceBench harness
                                        Each step's store is copied to steps/<id>/store-export.json. --stop-after sN
                                        ends the run after that step (run.json: partial, stopped_after, pass false):
                                        a step-only check for development, left out of every report and never a result
-  fencebench round --config rounds/FILE.yaml [--question ARC/NAME]
+  fencebench round --config rounds/FILE.yaml [--question ARC/NAME] [run-arc options: --agent --model --effort --judge-model --user-model --user-style --user-replies --max-turns --timeout ...]
                                        run a round from a checked-in config: every (arc, arm, attempt) of its questions,
                                        up to N lanes in parallel, each as a child run-arc; finished runs are skipped, so
                                        a resume is the same command. Writes <runs_dir>/round-summary.md/.json and a DONE
-                                       marker. Stop rules (stop_after, stop_when, stop_round_when) are in rounds/README.md
+                                       marker. Stop rules (stop_after, stop_when, stop_round_when) are in rounds/README.md. Options given as flags override the config's
   fencebench store-grep --runs DIR --arc A [--step sN] --text "..." [--text "..."]
                                        for each run of the arc under DIR, say yes/no whether its store export after
                                        step sN (default: the last step) holds each text, ignoring case; no judge
@@ -348,9 +348,16 @@ async function main(): Promise<number> {
     if (errors.length) { for (const e of errors) console.error(`error: ${e}`); return 1; }
     const picked = v.question ? questions.filter((q) => q.key === v.question) : questions;
     if (!picked.length) throw new Error(`no question '${v.question}' in ${v.config}: ${questions.map((q) => q.key).join(', ')}`);
-    for (const q of picked) {
+    // run-arc options given on the command line override the config's, for every question.
+    const given = (k: string) => process.argv.some((a) => a === `--${k}` || a.startsWith(`--${k}=`));
+    const overrides: Record<string, string | number | boolean> = {};
+    for (const k of OPTION_KEYS) if (given(k) && v[k as keyof typeof v] !== undefined) overrides[k] = v[k as keyof typeof v] as string | boolean;
+    const flagErrors = checkOptions(overrides);
+    if (flagErrors.length) { for (const e of flagErrors) console.error(`error: --${e}`); return 1; }
+    for (const q0 of picked) {
+      const q = withOverrides(q0, overrides);
       const r = await runQuestion(q, childLauncher(log), log);
-      console.log(`${q.key}: ${r.rows.filter((x) => x.success).length}/${r.rows.length} succeeded${r.stop_reason ? `, stopped early (${r.stop_reason})` : ''}; summary ${join(q.runs_dir, 'round-summary.md')}`);
+      console.log(`${q.key}: ${r.rows.filter((x) => x.success).length}/${r.rows.length} hit the target criterion${r.stop_reason ? `, stopped early (${r.stop_reason})` : ''}; summary ${join(q.runs_dir, 'round-summary.md')}`);
     }
     return 0;
   }

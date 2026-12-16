@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { collectRows, evalStopRule, loadRound, runQuestion, settledReason, type Question, type RoundLookup } from '../src/round.ts';
+import { checkOptions, childArgs, collectRows, evalStopRule, loadRound, runQuestion, settledReason, withOverrides, type Question, type RoundLookup } from '../src/round.ts';
 import type { ArcRunRecord } from '../src/types.ts';
 import { fixtureArc } from './fixtures.ts';
 
@@ -114,4 +114,55 @@ test('a launcher that fails does not end the round', async () => {
   assert.equal(r.rows.length, 1);
   assert.ok(logs.some((l) => /boom/.test(l)));
   assert.ok(existsSync(join(q.runs_dir, 'DONE')));
+});
+
+test('run-arc options come from the config (defaults, then the question) and the command line overrides them', () => {
+  const ok = load(cfg({ model: 'q-model', effort: 'high' }, { defaults: { agent: 'opencode', model: 'd-model', 'judge-model': 'coder', 'user-replies': 5, 'max-turns': 40, timeout: 30, 'user-style': 'agreeable' } }));
+  assert.deepEqual(ok.errors, []);
+  const q = ok.questions[0];
+  assert.deepEqual(q.options, { agent: 'opencode', model: 'q-model', effort: 'high', 'max-turns': 40, timeout: 30, 'judge-model': 'coder', 'user-replies': 5, 'user-style': 'agreeable' });
+  assert.deepEqual(withOverrides(q, { model: 'cli-model', 'user-replies': '3', keep: true }).options.model, 'cli-model');
+  assert.equal(withOverrides(q, { 'user-replies': '3' }).options['user-replies'], '3');
+  assert.equal(withOverrides(q, { 'user-replies': '3' }).options.agent, 'opencode', 'options not on the command line stay');
+  assert.equal(q.options.model, 'q-model', 'the original question is not changed');
+  assert.match(load(cfg({ agent: 'gpt' })).errors.join(), /unknown agent 'gpt'/);
+  assert.match(load(cfg({ 'max-turns': 'many' })).errors.join(), /max-turns must be a number/);
+  assert.match(load(cfg({ keep: 'yes' })).errors.join(), /keep must be true or false/);
+  assert.deepEqual(checkOptions({ 'user-replies': '3', agent: 'vibe', 'user-style': 'task' }), []);
+  assert.deepEqual(checkOptions({ 'user-style': 'rude', timeout: '-1' }), ['user-style must be task or agreeable', 'timeout must not be negative']);
+});
+
+test('the child run-arc gets the question\'s options, stop rules and attempt as flags', () => {
+  const q = question({ options: { agent: 'opencode', model: 'km-ai-192/coder', 'judge-model': 'coder', 'user-replies': 5, keep: true, 'skip-judge': false }, stop_after: 's1' });
+  assert.deepEqual(childArgs(q, 'kibi', 2), ['--project', 'fixture', '--arc', 'fixture-arc', '--arm', 'kibi', '--attempt', '2', '--agent', 'opencode', '--model', 'km-ai-192/coder', '--judge-model', 'coder', '--user-replies', '5', '--keep', '--stop-after', 's1']);
+  assert.deepEqual(childArgs(withOverrides(q, { 'user-replies': '3' }), 'kibi', 1).slice(8), ['--agent', 'opencode', '--model', 'km-ai-192/coder', '--judge-model', 'coder', '--user-replies', '3', '--keep', '--stop-after', 's1']);
+});
+
+const fullRec = (pass: boolean, outcomes: Array<[string, boolean]>): Partial<ArcRunRecord> => ({
+  partial: undefined, stopped_after: undefined, stopped_by: undefined, pass,
+  steps: outcomes.map(([o, p], i) => ({ id: `s${i + 1}`, kind: 'intent', branch: 'main', start_commit: 'a', record_written: true, grade: { pass: p, outcome: o } as any })),
+});
+
+test('a full run is graded as a whole: the target counts the arc pass, and checks are reported apart', async () => {
+  // Texts are found in the store, but the arc failed (s2 graded F): checks held, graded pass no, not a success.
+  const q = question({ attempts: 2, lanes: 1, checks: [{ step: 's1', texts: ['junk'] }], target: { pass: 1, of: 2 }, stop_round_when: ['target_reached'] });
+  await runQuestion(q, async (t) => { fakeRun(q, t.arm, t.attempt, 'junk', t.attempt === 1 ? fullRec(false, [['C', true], ['F', false]]) : fullRec(true, [['C', true], ['C', true]])); });
+  const rows = collectRows(q);
+  assert.deepEqual(rows.map((r) => [r.status, r.graded_pass, r.checks_pass, r.success]), [['full', false, true, false], ['full', true, true, true]]);
+  const js = JSON.parse(readFileSync(join(q.runs_dir, 'round-summary.json'), 'utf8'));
+  assert.equal(js.full, 2); assert.equal(js.partial, 0);
+  assert.equal(js.full_graded_pass, 1); assert.equal(js.checks_pass, 2); assert.equal(js.target_hits, 1);
+  assert.equal(js.runs[0].graded_pass, false); assert.equal(js.runs[0].checks_pass, true);
+  const md = readFileSync(join(q.runs_dir, 'round-summary.md'), 'utf8');
+  assert.match(md, /1 of 2 full run\(s\) passed the arc/);
+  assert.match(md, /every text found in 2 of 2 valid/);
+  assert.match(md, /\| full \| no \| s1:C\+ s2:F- \|.*\| yes \|/);
+  assert.match(md, /Target 1 of 2: 1 hit \(graded arc pass for full runs/);
+});
+
+test('a partial run keeps using its checks for the target', () => {
+  const q = question({ attempts: 1, checks: [{ step: 's1', texts: ['junk'] }] });
+  fakeRun(q, 'kibi', 1, 'junk', { steps: [{ id: 's1', kind: 'intent', branch: 'main', start_commit: 'a', record_written: true, grade: { pass: false, outcome: 'F' } as any }] });
+  const [row] = collectRows(q);
+  assert.deepEqual([row.status, row.graded_pass, row.checks_pass, row.success], ['partial', false, true, true]);
 });

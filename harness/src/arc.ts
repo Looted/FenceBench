@@ -348,6 +348,17 @@ export function checkStopAfter(arc: Arc, stopAfter: string | undefined): void {
   if (stopAfter && !arc.steps.some((s) => s.id === stopAfter)) throw new Error(`--stop-after ${stopAfter}: arc ${arc.id} has steps ${arc.steps.map((s) => s.id).join(', ')}`);
 }
 
+/**
+ * The rule that ends a run after `stepId`, if any: --stop-after, or the first stop_when rule that fires. Nothing ends a run
+ * after the arc's last step: that run is complete, so it is a full run, graded and reported normally, not a partial one.
+ */
+export function stopRuleAfter(arc: Arc, stepId: string, stopAfter: string | undefined, stopWhen: StopRule[] | undefined, ctx: { outcome?: string; storeText: string }): string | undefined {
+  if (arc.steps[arc.steps.length - 1]?.id === stepId) return undefined;
+  if (stopAfter === stepId) return 'stop_after';
+  for (const r of stopWhen ?? []) if (evalStopRule(r, { step: stepId, ...ctx })) return JSON.stringify(r);
+  return undefined;
+}
+
 /** A step-only check is never a pass: `pass` is false whatever the steps scored, and reports skip the run. */
 export function markPartial(record: ArcRunRecord, step: string, rule = 'stop_after'): void {
   record.stopped_after = step; record.partial = true; record.pass = false; record.stopped_by = { step, rule };
@@ -416,8 +427,7 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
   // Snapshot the step, then decide whether the run ends here: --stop-after, or a stop_when rule. A failed step stops nothing unless a rule says so.
   const endsHere = (stepId: string, outcome: string | undefined): boolean => {
     const storeText = snapshot(stepId);
-    let rule: string | undefined = opts.stopAfter === stepId ? 'stop_after' : undefined;
-    for (const r of opts.stopWhen ?? []) if (!rule && evalStopRule(r, { step: stepId, outcome, storeText })) rule = JSON.stringify(r);
+    const rule = stopRuleAfter(arc, stepId, opts.stopAfter, opts.stopWhen, { outcome, storeText });
     if (rule) { stoppedBy = { step: stepId, rule }; opts.log(`run ends after ${stepId}: ${rule}`); }
     return Boolean(rule);
   };

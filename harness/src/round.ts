@@ -39,6 +39,30 @@ export const OPTION_KEYS = ['agent', 'model', 'effort', 'max-turns', 'timeout', 
 const isObj = (x: unknown): x is Record<string, any> => typeof x === 'object' && x !== null && !Array.isArray(x);
 const strList = (x: unknown): x is string[] => Array.isArray(x) && x.length > 0 && x.every((t) => typeof t === 'string' && t.trim() !== '');
 
+const NUMERIC_OPTIONS = ['max-turns', 'timeout', 'budget', 'user-replies'];
+const BOOLEAN_OPTIONS = ['skip-judge', 'keep'];
+const AGENTS = ['claude', 'opencode', 'vibe', 'replay'];
+
+/** Problems with the run-arc options of a question (from the config or the command line). */
+export function checkOptions(options: Record<string, unknown>): string[] {
+  const out: string[] = [];
+  for (const [k, val] of Object.entries(options)) {
+    if (NUMERIC_OPTIONS.includes(k)) {
+      if (typeof val !== 'number' && !(typeof val === 'string' && val.trim() !== '' && !Number.isNaN(Number(val)))) out.push(`${k} must be a number`);
+      else if (Number(val) < 0) out.push(`${k} must not be negative`);
+    } else if (BOOLEAN_OPTIONS.includes(k)) { if (typeof val !== 'boolean') out.push(`${k} must be true or false`); }
+    else if (typeof val !== 'string' || !val) out.push(`${k} must be a non-empty string`);
+    else if (k === 'agent' && !AGENTS.includes(val)) out.push(`unknown agent '${val}' (${AGENTS.join(', ')})`);
+    else if (k === 'user-style' && !['task', 'agreeable'].includes(val)) out.push('user-style must be task or agreeable');
+  }
+  return out;
+}
+
+/** Command-line run-arc options override the config's (defaults and per-question) for every question of the round. */
+export function withOverrides(q: Question, overrides: Record<string, string | number | boolean>): Question {
+  return { ...q, options: { ...q.options, ...overrides } };
+}
+
 export interface RoundLookup { arc(project: string, arc: string): Arc | undefined; arms: string[]; projects: string[] }
 
 /** Read a round file's YAML, expand it into its questions and report every problem found (none: errors is empty). */
@@ -108,6 +132,7 @@ export function loadRound(raw: unknown, file: string, lookup: RoundLookup, base:
       if (compare && (srw.length || stop_when.length)) err(`${where}: a question that compares arms (compare_arms or more than one arm) cannot use stop_round_when or stop_when: stopping early skews the rates between arms`);
       const options: Question['options'] = {};
       for (const k of OPTION_KEYS) if (merged[k] !== undefined) options[k] = merged[k];
+      for (const msg of checkOptions(options)) err(`${where}: ${msg}`);
       const knownQ = new Set([...OPTION_KEYS, 'arms', 'attempts', 'lanes', 'parallel', 'stop_after', 'stop_when', 'checks', 'check', 'target', 'stop_round_when', 'compare_arms', 'runs_dir']);
       for (const k of Object.keys(merged)) if (!knownQ.has(k)) err(`${where}: unknown key '${k}'`);
       const runsRoot = typeof raw.runs_dir === 'string' ? resolve(base, raw.runs_dir) : '';
@@ -126,7 +151,9 @@ export function parseRound(file: string, lookup: RoundLookup, base: string) {
 
 export interface Row {
   arm: string; attempt: number; id: string; dir: string; rec: ArcRunRecord;
-  status: 'full' | 'partial' | 'invalid'; success: boolean;
+  status: 'full' | 'partial' | 'invalid';
+  /** Graded: a full run's arc pass (every step passed); a partial run has no arc pass, so its last graded step's pass stands in. */
+  graded_pass: boolean; checks_pass: boolean | undefined; success: boolean;
   checks: Array<{ step?: string; found: Array<[string, boolean]> | undefined; note?: string }>; wall_seconds: number; cost_usd: number;
 }
 
@@ -147,9 +174,13 @@ export function collectRows(q: Question): Row[] {
       return { step: g.step, found: g.found ? c.texts.map((t, i) => [t, g.found![i]] as [string, boolean]) : undefined, note: g.note };
     });
     const graded = [...rec.steps].reverse().find((s) => s.grade);
-    const success = !rec.invalid && (q.checks.length ? checks.every((c) => c.found?.every(([, f]) => f)) : Boolean(graded?.grade?.pass));
+    const status = rec.invalid ? 'invalid' : rec.partial ? 'partial' : 'full';
+    const checks_pass = q.checks.length ? checks.every((c) => c.found?.every(([, f]) => f)) : undefined;
+    const graded_pass = !rec.invalid && (status === 'full' ? Boolean(rec.pass) : Boolean(graded?.grade?.pass));
+    // The target counts the graded arc pass for full runs, and the checks for partial ones (without checks, the last graded step).
+    const success = !rec.invalid && (status === 'full' ? graded_pass : (checks_pass ?? graded_pass));
     const wall = rec.finished_at && rec.started_at ? (Date.parse(rec.finished_at) - Date.parse(rec.started_at)) / 1000 : 0;
-    return { arm: rec.spec.arm, attempt: rec.spec.attempt, id: rec.id, dir, rec, status: rec.invalid ? 'invalid' : rec.partial ? 'partial' : 'full', success: Boolean(success), checks, wall_seconds: Math.round(wall), cost_usd: rec.agent_cost_usd ?? rec.cost_usd ?? 0 } as Row;
+    return { arm: rec.spec.arm, attempt: rec.spec.attempt, id: rec.id, dir, rec, status, graded_pass, checks_pass, success: Boolean(success), checks, wall_seconds: Math.round(wall), cost_usd: rec.agent_cost_usd ?? rec.cost_usd ?? 0 } as Row;
   }).sort((a, b) => a.arm.localeCompare(b.arm) || a.attempt - b.attempt);
 }
 
@@ -197,33 +228,50 @@ export async function runQuestion(q: Question, launch: Launcher, log: (s: string
 }
 
 export function writeSummary(q: Question, rows: Row[], stop_reason: string | undefined, not_started: number): void {
-  const stepsOf = (r: Row) => r.rec.steps.map((s) => `${s.id}:${s.grade?.outcome ?? (s.terminal_reason === 'scripted' ? 'scripted' : '?')}`).join(' ');
+  const stepsOf = (r: Row) => r.rec.steps.map((s) => `${s.id}:${s.grade?.outcome ?? (s.terminal_reason === 'scripted' ? 'scripted' : '?')}${s.grade ? (s.grade.pass ? '+' : '-') : ''}`).join(' ');
   const stopOf = (r: Row) => r.rec.stopped_by ? `${r.rec.stopped_by.step} (${r.rec.stopped_by.rule})` : '';
   const checkOf = (r: Row) => r.checks.map((c) => c.found ? `${c.step}: ${c.found.map(([t, f]) => `"${t}"=${f ? 'yes' : 'no'}`).join(' ')}` : c.note ?? '').join('; ');
+  const yn = (b: boolean | undefined) => b === undefined ? '-' : b ? 'yes' : 'no';
+  const full = rows.filter((r) => r.status === 'full'); const partial = rows.filter((r) => r.status === 'partial');
+  const valid = rows.filter((r) => r.status !== 'invalid');
+  const counts = {
+    full: full.length, partial: partial.length, invalid: rows.length - valid.length,
+    full_graded_pass: full.filter((r) => r.graded_pass).length, partial_graded_pass: partial.filter((r) => r.graded_pass).length,
+    checks_pass: q.checks.length ? valid.filter((r) => r.checks_pass).length : null, target_hits: rows.filter((r) => r.success).length,
+  };
   const json = {
     question: q.key, project: q.project, arms: q.arms, attempts: q.attempts, stop_after: q.stop_after ?? null, round_stop: stop_reason ?? null, not_started,
-    full: rows.filter((r) => r.status === 'full').length, partial: rows.filter((r) => r.status === 'partial').length, invalid: rows.filter((r) => r.status === 'invalid').length, successes: rows.filter((r) => r.success).length,
-    runs: rows.map((r) => ({ arm: r.arm, attempt: r.attempt, id: r.id, status: r.status, success: r.success, steps: stepsOf(r), stopped_after: r.rec.stopped_after ?? null, stopped_by: r.rec.stopped_by ?? null, checks: r.checks, wall_seconds: r.wall_seconds, cost_usd: r.cost_usd })),
+    target: q.target ?? null, ...counts, successes: counts.target_hits,
+    runs: rows.map((r) => ({ arm: r.arm, attempt: r.attempt, id: r.id, status: r.status, graded_pass: r.graded_pass, checks_pass: r.checks_pass ?? null, success: r.success, steps: stepsOf(r), stopped_after: r.rec.stopped_after ?? null, stopped_by: r.rec.stopped_by ?? null, checks: r.checks, wall_seconds: r.wall_seconds, cost_usd: r.cost_usd })),
   };
   const L: string[] = [];
   L.push(`# Round ${q.key}`, '');
-  L.push(`Project ${q.project}, arms ${q.arms.join(', ')}, ${q.attempts} attempt(s)${q.stop_after ? `, stop after ${q.stop_after}` : ''}. ${json.full} full, ${json.partial} partial, ${json.invalid} invalid; ${json.successes} succeeded.`);
+  L.push(`Project ${q.project}, arms ${q.arms.join(', ')}, ${q.attempts} attempt(s)${q.stop_after ? `, stop after ${q.stop_after}` : ''}. ${counts.full} full, ${counts.partial} partial, ${counts.invalid} invalid.`);
+  L.push(`Graded pass: ${counts.full_graded_pass} of ${counts.full} full run(s) passed the arc${counts.partial ? `; ${counts.partial_graded_pass} of ${counts.partial} partial run(s) passed their last graded step (not an arc pass)` : ''}.`);
+  if (q.checks.length) L.push(`Checks: every text found in ${counts.checks_pass} of ${valid.length} valid run(s).`);
+  if (q.target) L.push(`Target ${q.target.pass} of ${q.target.of}: ${counts.target_hits} hit (graded arc pass for full runs${q.checks.length ? ', checks for partial runs' : ', last graded step for partial runs'}).`);
   L.push('', stop_reason ? `Round stopped early: ${stop_reason}. ${not_started} run(s) not started.` : 'Round ran to the end.');
-  L.push('', 'Partial runs are step-only checks (development), never full results: they are left out of every report.', '');
-  L.push('| Arm | Attempt | Run | Status | Steps | Stopped | Checks | Wall s | Cost |', '|---|---|---|---|---|---|---|---|---|');
-  for (const r of rows) L.push(`| ${r.arm} | ${r.attempt} | ${r.id} | ${r.status}${r.success ? ' (ok)' : ''} | ${stepsOf(r)} | ${stopOf(r)} | ${checkOf(r)} | ${r.wall_seconds} | $${r.cost_usd.toFixed(2)} |`);
+  L.push('', 'Partial runs are step-only checks (development), never full results: they are left out of every report. Steps show the graded outcome, + for a passing step and - for a failing one.', '');
+  L.push('| Arm | Attempt | Run | Status | Graded pass | Steps | Stopped | Checks held | Checks | Wall s | Cost |', '|---|---|---|---|---|---|---|---|---|---|---|');
+  for (const r of rows) L.push(`| ${r.arm} | ${r.attempt} | ${r.id} | ${r.status} | ${r.status === 'invalid' ? '-' : yn(r.graded_pass)} | ${stepsOf(r)} | ${stopOf(r)} | ${yn(r.checks_pass)} | ${checkOf(r)} | ${r.wall_seconds} | $${r.cost_usd.toFixed(2)} |`);
   writeFileSync(join(q.runs_dir, 'round-summary.md'), `${L.join('\n')}\n`);
   writeFileSync(join(q.runs_dir, 'round-summary.json'), JSON.stringify(json, null, 2));
+}
+
+/** The `run-arc` flags for one run of a question: its options (config and command line merged), then its stop rules. */
+export function childArgs(q: Question, arm: string, attempt: number): string[] {
+  const args = ['--project', q.project, '--arc', q.arc, '--arm', arm, '--attempt', String(attempt)];
+  for (const [k, val] of Object.entries(q.options)) { if (val === true) args.push(`--${k}`); else if (val !== false) args.push(`--${k}`, String(val)); }
+  if (q.stop_after) args.push('--stop-after', q.stop_after);
+  if (q.stop_when.length) args.push('--stop-when', JSON.stringify(q.stop_when));
+  return args;
 }
 
 /** Launch one run as a child `run-arc` process (its own module state, so lanes cannot collide), logging to <runs_dir>/logs. */
 export function childLauncher(log: (s: string) => void): Launcher {
   const cli = join(dirname(fileURLToPath(import.meta.url)), 'cli.ts');
   return ({ q, arm, attempt }) => new Promise<void>((res, rej) => {
-    const args = [...process.execArgv, cli, 'run-arc', '--project', q.project, '--arc', q.arc, '--arm', arm, '--attempt', String(attempt)];
-    for (const [k, val] of Object.entries(q.options)) { if (val === true) args.push(`--${k}`); else if (val !== false) args.push(`--${k}`, String(val)); }
-    if (q.stop_after) args.push('--stop-after', q.stop_after);
-    if (q.stop_when.length) args.push('--stop-when', JSON.stringify(q.stop_when));
+    const args = [...process.execArgv, cli, 'run-arc', ...childArgs(q, arm, attempt)];
     mkdirSync(join(q.runs_dir, 'logs'), { recursive: true });
     const out = createWriteStream(join(q.runs_dir, 'logs', `${arm}-a${attempt}.log`));
     log(`${q.key}: start ${arm} attempt ${attempt}`);

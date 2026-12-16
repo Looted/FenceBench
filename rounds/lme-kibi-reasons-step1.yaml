@@ -9,7 +9,10 @@ runs_dir: runs/rounds/lme-kibi-reasons-step1
 defaults:
   attempts: 10
   lanes: 3
-  user-replies: 2
+  agent: opencode
+  model: km-ai-192/coder     # OpenCode provider/model id of the Qwen worker (the harness's default for --agent opencode)
+  judge-model: coder
+  user-replies: 5
 arcs:
   intake-allowlist-fragments:
     arms: [kibi]

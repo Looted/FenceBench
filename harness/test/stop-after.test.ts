@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { checkStopAfter, markPartial, runArc } from '../src/arc.ts';
+import { checkStopAfter, markPartial, runArc, stopRuleAfter } from '../src/arc.ts';
 import { summarizeArcs } from '../src/report-arcs.ts';
 import { renderGrepRow, storeGrep } from '../src/store-export.ts';
 import type { ArcRunRecord } from '../src/types.ts';
@@ -73,4 +73,21 @@ test('a stop_when stop records which rule ended the run, and the run is still pa
   assert.deepEqual(r.stopped_by, { step: 's3', rule: '{"step":"s3","outcome_not_in":["C"]}' });
   assert.equal(r.partial, true);
   assert.equal(r.stopped_after, 's3');
+});
+
+test('a stop after the arc\'s last step is no stop: the run stays a full run', () => {
+  const arc = fixtureArc();
+  const last = arc.steps[arc.steps.length - 1].id;
+  const ctx = { outcome: 'F', storeText: 'junk' };
+  assert.equal(stopRuleAfter(arc, 's1', 's1', undefined, ctx), 'stop_after');
+  assert.equal(stopRuleAfter(arc, 's1', last, undefined, ctx), undefined, 'stop_after names another step');
+  assert.equal(stopRuleAfter(arc, last, last, undefined, ctx), undefined, 'stop_after = last step: nothing to stop');
+  const rule = { step: 's1', outcome_not_in: ['C'] };
+  assert.equal(stopRuleAfter(arc, 's1', undefined, [rule], ctx), JSON.stringify(rule));
+  assert.equal(stopRuleAfter(arc, 's1', undefined, [{ step: last, outcome_not_in: ['C'] }], ctx), undefined);
+  assert.equal(stopRuleAfter(arc, last, undefined, [{ step: last, outcome_not_in: ['C'] }], ctx), undefined, 'a rule at the last step ends nothing either');
+  // Without a stop, the record is never marked partial and keeps its graded pass.
+  const r = record();
+  assert.equal(r.partial, undefined);
+  assert.equal(r.pass, true);
 });
