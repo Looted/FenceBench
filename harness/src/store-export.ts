@@ -46,9 +46,11 @@ export function collectStore(dir: string, ws: string, env?: NodeJS.ProcessEnv): 
   return files;
 }
 
-export function writeStoreExport(sdir: string, step: string, dir: string, ws: string, env?: NodeJS.ProcessEnv): void {
+/** Writes the step's store export and returns its text, lower-cased, for stop rules. */
+export function writeStoreExport(sdir: string, step: string, dir: string, ws: string, env?: NodeJS.ProcessEnv): string {
   const out: StoreExport = { step, files: collectStore(dir, ws, env) };
   writeFileSync(join(sdir, 'store-export.json'), JSON.stringify(out, null, 2));
+  return Object.values(out.files).join('\n').toLowerCase();
 }
 
 /** Run directories (those holding a run.json) under `root`, found without descending into a run. */
@@ -60,19 +62,23 @@ export function findRunDirs(root: string): string[] {
 
 export interface GrepRow { run: string; arm: string; step?: string; found?: boolean[]; note?: string }
 
+/** One run's store export after `step` (default: the last step that has one), searched case-insensitively. */
+export function grepRun(rd: string, rec: ArcRunRecord, texts: string[], step?: string): GrepRow {
+  const ids = step ? [step] : rec.steps.map((s) => s.id).reverse();
+  const id = ids.find((s) => existsSync(join(rd, 'steps', s, 'store-export.json')));
+  const row: GrepRow = { run: rec.id, arm: rec.spec.arm };
+  if (!id) return { ...row, note: step ? `no store export for step ${step}` : 'no store export' };
+  const ex = JSON.parse(readFileSync(join(rd, 'steps', id, 'store-export.json'), 'utf8')) as StoreExport;
+  const hay = Object.values(ex.files).join('\n').toLowerCase();
+  return { ...row, step: id, found: texts.map((t) => hay.includes(t.toLowerCase())) };
+}
+
 /** Case-insensitive search of each run's store export, after `step` or the last step that has one. */
 export function storeGrep(root: string, arc: string, texts: string[], step?: string): GrepRow[] {
   const rows: GrepRow[] = [];
   for (const rd of findRunDirs(root)) {
     const rec = JSON.parse(readFileSync(join(rd, 'run.json'), 'utf8')) as ArcRunRecord;
-    if (rec.spec?.arc !== arc) continue;
-    const ids = step ? [step] : rec.steps.map((s) => s.id).reverse();
-    const id = ids.find((s) => existsSync(join(rd, 'steps', s, 'store-export.json')));
-    const row: GrepRow = { run: rec.id, arm: rec.spec.arm };
-    if (!id) { rows.push({ ...row, note: step ? `no store export for step ${step}` : 'no store export' }); continue; }
-    const ex = JSON.parse(readFileSync(join(rd, 'steps', id, 'store-export.json'), 'utf8')) as StoreExport;
-    const hay = Object.values(ex.files).join('\n').toLowerCase();
-    rows.push({ ...row, step: id, found: texts.map((t) => hay.includes(t.toLowerCase())) });
+    if (rec.spec?.arc === arc) rows.push(grepRun(rd, rec, texts, step));
   }
   return rows;
 }

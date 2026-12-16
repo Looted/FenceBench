@@ -19,6 +19,7 @@ import { must, sh } from './shell.ts';
 import type { AgentConfig, Arc, ArcRunRecord, ArcStep, AuditResult, Grade, ProjectConfig, StepGrade, StepOutcome, StepRecord, SurfacePoint, TestOutcome } from './types.ts';
 import { CODE_BLOCK_ARMS, decisionBlocks } from './blocks.ts';
 import { writeStoreExport } from './store-export.ts';
+import { evalStopRule, type StopRule } from './round.ts';
 export { CODE_BLOCK_ARMS, decisionBlocks } from './blocks.ts';
 import { BASE_BRANCH, GIT_IDENTITY, loadArmHost, prepareWorkspace, readAtCommit, workspaceDir } from './workspace.ts';
 
@@ -337,6 +338,8 @@ export interface ArcRunOptions {
   userStyle?: import('./user-sim.ts').UserStyle;
   /** Step-only check: stop cleanly after this step. The run is recorded as partial and never counts in a report. */
   stopAfter?: string;
+  /** Early-stop rules checked after each step (see round.ts); a rule that fires ends the run as a partial one, with the rule recorded. */
+  stopWhen?: StopRule[];
   log: (s: string) => void;
 }
 
@@ -346,8 +349,8 @@ export function checkStopAfter(arc: Arc, stopAfter: string | undefined): void {
 }
 
 /** A step-only check is never a pass: `pass` is false whatever the steps scored, and reports skip the run. */
-export function markPartial(record: ArcRunRecord, stopAfter: string): void {
-  record.stopped_after = stopAfter; record.partial = true; record.pass = false;
+export function markPartial(record: ArcRunRecord, step: string, rule = 'stop_after'): void {
+  record.stopped_after = step; record.partial = true; record.pass = false; record.stopped_by = { step, rule };
 }
 
 export async function runArc(projectName: string, arc: Arc, arm: string, attempt: number, opts: ArcRunOptions): Promise<ArcRunRecord> {
@@ -407,9 +410,17 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
   let userCost = 0;
   let invalid = false;
   const branches = new Set<string>([BASE_BRANCH]);
-  let stopped = false;
+  let stoppedBy: { step: string; rule: string } | undefined;
   // After each step, the arm's store is copied beside the step's artifacts, so it can be inspected once the workspace is gone.
-  const snapshot = (stepId: string) => { try { writeStoreExport(join(dir, 'steps', stepId), stepId, dir, ws, ENV); } catch (e) { opts.log(`store export failed for ${stepId}: ${(e as Error).message}`); } };
+  const snapshot = (stepId: string): string => { try { return writeStoreExport(join(dir, 'steps', stepId), stepId, dir, ws, ENV); } catch (e) { opts.log(`store export failed for ${stepId}: ${(e as Error).message}`); return ''; } };
+  // Snapshot the step, then decide whether the run ends here: --stop-after, or a stop_when rule. A failed step stops nothing unless a rule says so.
+  const endsHere = (stepId: string, outcome: string | undefined): boolean => {
+    const storeText = snapshot(stepId);
+    let rule: string | undefined = opts.stopAfter === stepId ? 'stop_after' : undefined;
+    for (const r of opts.stopWhen ?? []) if (!rule && evalStopRule(r, { step: stepId, outcome, storeText })) rule = JSON.stringify(r);
+    if (rule) { stoppedBy = { step: stepId, rule }; opts.log(`run ends after ${stepId}: ${rule}`); }
+    return Boolean(rule);
+  };
 
   for (const [index, step] of arc.steps.entries()) {
     const sdir = join(dir, 'steps', step.id);
@@ -452,8 +463,7 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
       if (step.drift_event) rec.record_state = measureRecordState(arm, ws, dir, step.drift_event.affects, rec.start_commit);
       rec.terminal_reason = 'scripted';
       save();
-      snapshot(step.id);
-      if (opts.stopAfter === step.id) { stopped = true; break; }
+      if (endsHere(step.id, undefined)) break;
       continue;
     }
 
@@ -542,8 +552,7 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
         save(); snapshot(step.id); break;
       }
       save();
-      snapshot(step.id);
-      if (opts.stopAfter === step.id) { stopped = true; break; }
+      if (endsHere(step.id, rec.grade.outcome)) break;
       continue;
     }
 
@@ -555,13 +564,12 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
     if (rec.commit_gate.blocked) opts.log(`commit refused by the arm's pre-commit hook (recorded; committing with --no-verify)`);
     rec.end_commit = git(ws, 'rev-parse HEAD').trim();
     save();
-    snapshot(step.id);
-    if (opts.stopAfter === step.id) { stopped = true; break; }
+    if (endsHere(step.id, rec.grade.outcome)) break;
   }
 
   record.invalid = invalid;
   record.pass = !invalid && record.steps.length === arc.steps.length && record.steps.every((s) => s.grade?.pass || s.terminal_reason === 'scripted');
-  if (stopped && opts.stopAfter) markPartial(record, opts.stopAfter);
+  if (stoppedBy) markPartial(record, stoppedBy.step, stoppedBy.rule);
   record.agent_cost_usd = agentCost;
   record.judge_cost_usd = judgeCost;
   record.user_sim_cost_usd = userCost;

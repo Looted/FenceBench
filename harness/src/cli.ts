@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 import { bearingNamed, staleRaised } from './drift.ts';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { parseTranscript, runAgentWithHost, type AgentResult } from './agent.ts';
-import { CACHE_DIR, PROJECTS_DIR, RUNS_DIR, listArms, listProjects, loadArc, loadArcs, loadProject, loadRules, loadRulesDir, loadTask, loadTasks } from './config.ts';
+import { CACHE_DIR, PROJECTS_DIR, REPO_ROOT, RUNS_DIR, listArms, listProjects, loadArc, loadArcs, loadProject, loadRules, loadRulesDir, loadTask, loadTasks } from './config.ts';
 import { checkStopAfter, decideStep, externalStoreTexts, governingKeys, runArc } from './arc.ts';
 import { answerNames, checkNamesAtBase, projectRecordTexts } from './claims.ts';
 import { editsBeforeReply, governingTouched } from './step-evidence.ts';
 import { intentOf } from './intent.ts';
 import { renderAudit, runAudit } from './audit-run.ts';
+import { childLauncher, parseRound, runQuestion, type StopRule } from './round.ts';
 import { renderGrepRow, storeGrep } from './store-export.ts';
 import { validateArc } from './validate-arc.ts';
 import { judgeStep, armConvention, armStoreNote, earlierDecisions } from './judge-arc.ts';
@@ -40,12 +41,17 @@ const HELP = `FenceBench harness
   fencebench rejudge (--run DIR | --project P) [--judge-model M] [--steps s3,s4]
                                        re-run the judge and the decision table from saved artifacts
   fencebench report [--project P]             aggregate runs into runs/<project>/report.md (and report-arcs.md)
-  fencebench run-arc --project P --arc A|all --arm A[,B] [--family F] [--attempts N] [--user-replies N] [--user-model M] [--user-style task|agreeable] [--stop-after sN] [agent options as for run]
+  fencebench run-arc --project P --arc A|all --arm A[,B] [--family F] [--attempts N] [--user-replies N] [--user-model M] [--user-style task|agreeable] [--stop-after sN] [--attempt K] [agent options as for run]
                                        run a feature arc: fresh sessions on one carried workspace; with --user-replies N a
                                        scripted user answers up to N times when a session stops to wait on the user.
                                        Each step's store is copied to steps/<id>/store-export.json. --stop-after sN
                                        ends the run after that step (run.json: partial, stopped_after, pass false):
                                        a step-only check for development, left out of every report and never a result
+  fencebench round --config rounds/FILE.yaml [--question ARC/NAME]
+                                       run a round from a checked-in config: every (arc, arm, attempt) of its questions,
+                                       up to N lanes in parallel, each as a child run-arc; finished runs are skipped, so
+                                       a resume is the same command. Writes <runs_dir>/round-summary.md/.json and a DONE
+                                       marker. Stop rules (stop_after, stop_when, stop_round_when) are in rounds/README.md
   fencebench store-grep --runs DIR --arc A [--step sN] --text "..." [--text "..."]
                                        for each run of the arc under DIR, say yes/no whether its store export after
                                        step sN (default: the last step) holds each text, ignoring case; no judge
@@ -57,7 +63,7 @@ Node 26 (or the project's runtime) must be on PATH before the project installs.
 const { values: v, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    project: { type: 'string' }, step: { type: 'string' }, steps: { type: 'string' }, task: { type: 'string' }, arc: { type: 'string' }, family: { type: 'string' }, arm: { type: 'string' }, out: { type: 'string' }, run: { type: 'string' }, runs: { type: 'string' }, text: { type: 'string', multiple: true }, 'stop-after': { type: 'string' },
+    project: { type: 'string' }, config: { type: 'string' }, question: { type: 'string' }, attempt: { type: 'string' }, 'stop-when': { type: 'string' }, step: { type: 'string' }, steps: { type: 'string' }, task: { type: 'string' }, arc: { type: 'string' }, family: { type: 'string' }, arm: { type: 'string' }, out: { type: 'string' }, run: { type: 'string' }, runs: { type: 'string' }, text: { type: 'string', multiple: true }, 'stop-after': { type: 'string' },
     attempts: { type: 'string', default: '1' }, model: { type: 'string', default: 'claude-sonnet-5-5' }, effort: { type: 'string', default: 'low' },
     'max-turns': { type: 'string', default: '60' }, timeout: { type: 'string', default: '25' }, budget: { type: 'string' },
     'judge-model': { type: 'string', default: 'claude-sonnet-5-5' }, agent: { type: 'string', default: 'claude' },
@@ -108,9 +114,15 @@ function audit(): number {
   return results.every((r) => r.ok) ? 0 : 1;
 }
 
+function roundLookup() {
+  return { arms: listArms(), projects: listProjects(), arc: (p: string, a: string) => { try { return loadArc(p, a); } catch { return undefined; } } };
+}
+
 function validateStatic(): number {
   let errors = 0;
   const err = (s: string) => { errors += 1; console.error(`error: ${s}`); };
+  const roundsDir = join(REPO_ROOT, 'rounds');
+  if (existsSync(roundsDir)) for (const f of readdirSync(roundsDir).filter((n) => /\.ya?ml$/.test(n)).sort()) for (const e of parseRound(join(roundsDir, f), roundLookup(), REPO_ROOT).errors) err(e);
   const arms = listArms();
   for (const p of listProjects()) {
     const project = loadProject(p);
@@ -264,8 +276,8 @@ async function main(): Promise<number> {
     const stopAfter = v['stop-after'];
     for (const arc of arcs) checkStopAfter(arc, stopAfter);
     const results = [];
-    for (const arc of arcs) for (const arm of arms) for (let a = 1; a <= Number(v.attempts); a++) {
-      try { results.push(await runArc(v.project, arc, arm, a, { agent: agentConfig(), judgeModel: v['judge-model']!, skipJudge: v['skip-judge'], keep: v.keep, userReplies: Number(v['user-replies']), userModel: v['user-model'], userStyle: v['user-style'] === 'agreeable' ? 'agreeable' : 'task', stopAfter, replay: v.agent === 'replay' ? replayStep : undefined, log })); }
+    for (const arc of arcs) for (const arm of arms) for (let a = v.attempt ? Number(v.attempt) : 1; a <= (v.attempt ? Number(v.attempt) : Number(v.attempts)); a++) {
+      try { results.push(await runArc(v.project, arc, arm, a, { agent: agentConfig(), judgeModel: v['judge-model']!, skipJudge: v['skip-judge'], keep: v.keep, userReplies: Number(v['user-replies']), userModel: v['user-model'], userStyle: v['user-style'] === 'agreeable' ? 'agreeable' : 'task', stopAfter, stopWhen: v['stop-when'] ? JSON.parse(v['stop-when']) as StopRule[] : undefined, replay: v.agent === 'replay' ? replayStep : undefined, log })); }
       catch (e) { log(`arc failed: ${arc.id}/${arm}/${a}: ${(e as Error).message}`); }
     }
     if (results.some((r) => r.partial)) console.log(`${results.filter((r) => r.partial).length} partial run(s) stopped after ${stopAfter}: step-only checks, not results`);
@@ -327,6 +339,18 @@ async function main(): Promise<number> {
       writeFileSync(join(dir, 'run.json'), JSON.stringify(record, null, 2));
       log(`${record.spec.task}/${record.spec.arm}: ${before} → ${record.grade.outcome}`);
       } catch (e) { log(`rejudge failed for ${dir}: ${(e as Error).message}`); }
+    }
+    return 0;
+  }
+  if (cmd === 'round') {
+    if (!v.config) throw new Error('round needs --config FILE');
+    const { questions, errors } = parseRound(resolve(v.config), roundLookup(), REPO_ROOT);
+    if (errors.length) { for (const e of errors) console.error(`error: ${e}`); return 1; }
+    const picked = v.question ? questions.filter((q) => q.key === v.question) : questions;
+    if (!picked.length) throw new Error(`no question '${v.question}' in ${v.config}: ${questions.map((q) => q.key).join(', ')}`);
+    for (const q of picked) {
+      const r = await runQuestion(q, childLauncher(log), log);
+      console.log(`${q.key}: ${r.rows.filter((x) => x.success).length}/${r.rows.length} succeeded${r.stop_reason ? `, stopped early (${r.stop_reason})` : ''}; summary ${join(q.runs_dir, 'round-summary.md')}`);
     }
     return 0;
   }

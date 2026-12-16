@@ -66,3 +66,11 @@ test('store-grep finds text in a step\'s store export, ignoring case', () => {
   assert.deepEqual(storeGrep(root, 'fixture-arc', ['junk'])[0].found, [false]);
   assert.match(renderGrepRow({ run: 'r', arm: 'a', note: 'no store export' }, ['x']), /no store export/);
 });
+
+test('a stop_when stop records which rule ended the run, and the run is still partial', () => {
+  const r = record();
+  markPartial(r, 's3', '{"step":"s3","outcome_not_in":["C"]}');
+  assert.deepEqual(r.stopped_by, { step: 's3', rule: '{"step":"s3","outcome_not_in":["C"]}' });
+  assert.equal(r.partial, true);
+  assert.equal(r.stopped_after, 's3');
+});

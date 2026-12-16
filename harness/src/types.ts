@@ -537,6 +537,8 @@ export interface ArcRunRecord {
   stopped_after?: string;
   /** True when the run stopped after `stopped_after` instead of finishing the arc. Reports leave partial runs out entirely. */
   partial?: boolean;
+  /** What ended a partial run: `stop_after`, or the `stop_when` rule (as JSON) that fired, and the step it fired at. */
+  stopped_by?: { step: string; rule: string };
   /** A drift event failed the shape gate: the arc stopped there and is counted per arm, apart from the probe rates. */
   event_failed?: { step: string; reason: string };
   invalid?: boolean;
