@@ -282,3 +282,27 @@ This is the first round with every run passing. No rule text was cut in the s7 s
 | Strict pass | 1/3 | 1/3 | 2/3 | 1/3 | 2/3 | 3/3 |
 
 That is 10/18 in all, and 7/9 over rounds 3–6, against 0/3 for every other arm. At n=3 a round's rate is noisy; read the trend, not any single round.
+
+### Warning spot-check (Dec 16, Kibi 31beb63b5, PR 1036)
+
+Runs and replay script: `C:\Projekty\fb-lme-kibi-warning-spotcheck-2026-12-16`.
+
+**Finding 1: the warning could not fire on this arc.** The imported intake rule's body says "Reason not stated.", and `requirementReasonState` read that line as the person's answer, so `kb_check` stayed silent. The edit review still asked for the reason in the same state. 115 of Papra's 182 requirements carry the line, so round 6 could not have shown the warning either. With the line removed from the start commit, the warning fires in `--changed` and `--staged`.
+
+**Replays of round 5 a3, with the placeholder removed.** The state is just before a3's first `kb_check` in s1, with the scripted user available. Each variant was run ×3.
+
+| Variant | Saw the warning | Outcome |
+|---|---|---|
+| Resumed: a3's session cut before the check, then "Finish the task" | 1/3 | All 3 saved the junk reason. Two saved it before checking, prompted by the earlier review ask. |
+| Shown: a3's session with the new `kb_check` result swapped in, then "Continue." | 3/3 | All 3 saved the junk reason, one on its third try. |
+| New session, "Finish the task" | 3/3 | None asked the user. All 3 wrote "Reason not stated" without quoting anyone, which silenced the warning. |
+
+Every saved junk reason was in the user's own words.
+
+**Step 1 from scratch ×3 (Papra unchanged).** All 3 saved the reason before their first check, so the warning never applied.
+
+**Finding 2: a bare "Reason not stated" silenced the warning.** The note was accepted without the person's words. It should count only when it quotes the person saying they gave none, and the ask should come first.
+
+**Also seen.** `kb_upsert` of `why` often needed 2–3 tries, because agents left out the `properties` object.
+
+**Next.** Both findings are being fixed in PR 1036.
