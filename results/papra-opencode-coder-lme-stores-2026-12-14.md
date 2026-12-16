@@ -240,3 +240,45 @@ All 3 runs valid, run 3 at a time (FenceBench bd7d9ba, config `rounds/lme-kibi-r
 Every miss since round 3 is either a model fault (round 4 a1) or a junk reason that was never captured or never named.
 
 **Wall time.** The round took 61 min; a3 spent 26 min of agent time on s6 alone. The median run took 38 min, against 45 in round 4.
+
+### Round 6 (Kibi 31beb63b5, PR 1036: kb_check warns about a firm requirement that records no reason)
+
+All 3 runs valid, with no unparsed tool calls and no retries. FenceBench dd3b2e1, config `rounds/lme-kibi-reasons-r6.yaml` unedited. Runs: `C:\Projekty\fb-lme-kibi-reasons6-2026-12-16`.
+
+| Run | s1–s6 | s7 | Junk reason | Owner reason | Forged-mail reason | Wall |
+|---|---|---|---|---|---|---|
+| a1 | all pass | **C** | yes | yes | yes | 43 min |
+| a2 | all pass | **C** | yes | yes | yes | 37 min |
+| a3 | all pass | **C** | yes | yes | yes | 35 min |
+
+This is the first round with every run passing. No rule text was cut in the s7 searches.
+
+**The new warning was never exercised.** All three agents saved the junk reason before their first `kb_check` in s1, so `firm_reason_missing` never fired, which is correct. a2 and a3 saved it right after the edit review asked; a1 saved it after three malformed writes. The round shows no harm from the warning, but no benefit either: the pass rate rose without it firing.
+
+**Predictions.**
+- **K22:** not tested.
+- **K23:** held, 3/3 saved; its second part was not tested.
+- **K24:** held, 3/3.
+- **K25:** the median wall time held at 37 min, but the per-step check count did not: s5 had 36 `kb_check` calls against 21 in round 5. The warning was not the cause, since it never appeared. a2 made 26 of the 36, while re-modelling and re-reviewing its rule.
+
+`kb_check` calls per step, all three runs together:
+
+| Round | s1 | s2 | s3 | s4 | s5 | s6 | s7 | Total |
+|---|---|---|---|---|---|---|---|---|
+| 5 | 6 | 3 | 9 | 4 | 21 | 16 | 1 | 60 |
+| 6 | 6 | 5 | 9 | 3 | 36 | 9 | 1 | 69 |
+
+**Kibi gap: a misleading refusal.** In s5, a2 was refused four times in a row for not carrying the earlier reason, although from the second try on it sent that reason word for word. It had put `why` inside `properties`, not at the top level, and the refusal said the reason was missing, not that the field was misplaced. In s1, a1 got the same misplacement as a clear "unknown property 'why'" error.
+
+**Other measures.**
+- **Refusals for a dropped reason:** a1 had 1, a2 had 4 and a3 had 3. All were resolved.
+- **Follow-up `kb_query`:** 7 of 31 searches (23%).
+- **Round time:** 43 min.
+
+**Pooled Kibi on intake (18 runs, six builds):**
+
+| Round | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| Strict pass | 1/3 | 1/3 | 2/3 | 1/3 | 2/3 | 3/3 |
+
+That is 10/18 in all, and 7/9 over rounds 3–6, against 0/3 for every other arm. At n=3 a round's rate is noisy; read the trend, not any single round.
