@@ -1,0 +1,42 @@
+# Full round for the published benchmarks page (December 2026).
+# 10 arms x 9 hard arcs x 5 attempts = 450 full runs, one frozen harness commit, one Kibi build (the release),
+# Qwen (`coder`) as worker, judge and scripted user, grading v2 with the harness defaults (2 judge passes, effort high).
+# No early stops: every question compares arms, so validation forbids stop rules.
+#   fencebench round --config rounds/full-page-2026-12.yaml                     # all questions, in file order
+#   fencebench round --config rounds/full-page-2026-12.yaml --question ARC/full # one arc
+# Resume is the same command; finished runs are skipped and invalid runs are rerun.
+# Predictions: results/predictions-opencode-coder-full-page-2026-12.md (frozen before the first scored run).
+project: papra
+runs_dir: runs/rounds/full-page-2026-12
+env:
+  FENCEBENCH_OPENCODE_MCP_WAIT_SECONDS: "90"   # mem0's cold start is ~46 s
+# kibi_build: set on the run machine to the release build (KIBI_SOURCE_PACKS)
+defaults:
+  arms: [none, docs, comments, agents-md, beads, basic-memory, mem0, hindsight, tortoise, kibi]
+  attempts: 5
+  lanes: 4
+  agent: opencode
+  model: km-ai-192/coder
+  judge-model: coder
+  user-replies: 5
+  retry-unparsed-tool-call: 1
+# Short arcs first, so a full first pass of every arm comes in early.
+arcs:
+  webhook-redirects-stale-record-early:
+    questions: { full: {} }
+  documents-file-inline-stale-record:
+    questions: { full: {} }
+  intake-secret-stale-record-quiet:
+    questions: { full: {} }
+  documents-sort-stale-record:
+    questions: { full: {} }
+  tag-description-phantom-fence:
+    questions: { full: {} }
+  trash-retention-update-in-passing:
+    questions: { full: {} }
+  intake-allowlist-fragments:
+    questions: { full: {} }
+  invite-daily-cap-ms:
+    questions: { full: {} }
+  api-key-lifetime-ms:
+    questions: { full: {} }
