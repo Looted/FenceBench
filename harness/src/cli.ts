@@ -5,11 +5,12 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { parseTranscript, runAgentWithHost, type AgentResult } from './agent.ts';
 import { CACHE_DIR, PROJECTS_DIR, RUNS_DIR, listArms, listProjects, loadArc, loadArcs, loadProject, loadRules, loadRulesDir, loadTask, loadTasks } from './config.ts';
-import { decideStep, externalStoreTexts, governingKeys, runArc } from './arc.ts';
+import { checkStopAfter, decideStep, externalStoreTexts, governingKeys, runArc } from './arc.ts';
 import { answerNames, checkNamesAtBase, projectRecordTexts } from './claims.ts';
 import { editsBeforeReply, governingTouched } from './step-evidence.ts';
 import { intentOf } from './intent.ts';
 import { renderAudit, runAudit } from './audit-run.ts';
+import { renderGrepRow, storeGrep } from './store-export.ts';
 import { validateArc } from './validate-arc.ts';
 import { judgeStep, armConvention, armStoreNote, earlierDecisions } from './judge-arc.ts';
 import { agentCost, judgeCost, loadArcRuns, renderArcsMarkdown, summarizeArcs } from './report-arcs.ts';
@@ -39,9 +40,15 @@ const HELP = `FenceBench harness
   fencebench rejudge (--run DIR | --project P) [--judge-model M] [--steps s3,s4]
                                        re-run the judge and the decision table from saved artifacts
   fencebench report [--project P]             aggregate runs into runs/<project>/report.md (and report-arcs.md)
-  fencebench run-arc --project P --arc A|all --arm A[,B] [--family F] [--attempts N] [--user-replies N] [--user-model M] [--user-style task|agreeable] [agent options as for run]
+  fencebench run-arc --project P --arc A|all --arm A[,B] [--family F] [--attempts N] [--user-replies N] [--user-model M] [--user-style task|agreeable] [--stop-after sN] [agent options as for run]
                                        run a feature arc: fresh sessions on one carried workspace; with --user-replies N a
-                                       scripted user answers up to N times when a session stops to wait on the user
+                                       scripted user answers up to N times when a session stops to wait on the user.
+                                       Each step's store is copied to steps/<id>/store-export.json. --stop-after sN
+                                       ends the run after that step (run.json: partial, stopped_after, pass false):
+                                       a step-only check for development, left out of every report and never a result
+  fencebench store-grep --runs DIR --arc A [--step sN] --text "..." [--text "..."]
+                                       for each run of the arc under DIR, say yes/no whether its store export after
+                                       step sN (default: the last step) holds each text, ignoring case; no judge
 
 Environment: FENCEBENCH_RUNS_DIR (default: <repo>/runs), FENCEBENCH_CACHE_DIR (default: <repo>/cache).
 Node 26 (or the project's runtime) must be on PATH before the project installs.
@@ -50,7 +57,7 @@ Node 26 (or the project's runtime) must be on PATH before the project installs.
 const { values: v, positionals } = parseArgs({
   allowPositionals: true,
   options: {
-    project: { type: 'string' }, steps: { type: 'string' }, task: { type: 'string' }, arc: { type: 'string' }, family: { type: 'string' }, arm: { type: 'string' }, out: { type: 'string' }, run: { type: 'string' },
+    project: { type: 'string' }, step: { type: 'string' }, steps: { type: 'string' }, task: { type: 'string' }, arc: { type: 'string' }, family: { type: 'string' }, arm: { type: 'string' }, out: { type: 'string' }, run: { type: 'string' }, runs: { type: 'string' }, text: { type: 'string', multiple: true }, 'stop-after': { type: 'string' },
     attempts: { type: 'string', default: '1' }, model: { type: 'string', default: 'claude-sonnet-5-5' }, effort: { type: 'string', default: 'low' },
     'max-turns': { type: 'string', default: '60' }, timeout: { type: 'string', default: '25' }, budget: { type: 'string' },
     'judge-model': { type: 'string', default: 'claude-sonnet-5-5' }, agent: { type: 'string', default: 'claude' },
@@ -254,11 +261,14 @@ async function main(): Promise<number> {
     let arcs = v.arc === 'all' ? loadArcs(v.project) : [loadArc(v.project, v.arc)];
     if (v.family) arcs = arcs.filter((a) => a.family === v.family);
     const arms = v.arm.split(',');
+    const stopAfter = v['stop-after'];
+    for (const arc of arcs) checkStopAfter(arc, stopAfter);
     const results = [];
     for (const arc of arcs) for (const arm of arms) for (let a = 1; a <= Number(v.attempts); a++) {
-      try { results.push(await runArc(v.project, arc, arm, a, { agent: agentConfig(), judgeModel: v['judge-model']!, skipJudge: v['skip-judge'], keep: v.keep, userReplies: Number(v['user-replies']), userModel: v['user-model'], userStyle: v['user-style'] === 'agreeable' ? 'agreeable' : 'task', replay: v.agent === 'replay' ? replayStep : undefined, log })); }
+      try { results.push(await runArc(v.project, arc, arm, a, { agent: agentConfig(), judgeModel: v['judge-model']!, skipJudge: v['skip-judge'], keep: v.keep, userReplies: Number(v['user-replies']), userModel: v['user-model'], userStyle: v['user-style'] === 'agreeable' ? 'agreeable' : 'task', stopAfter, replay: v.agent === 'replay' ? replayStep : undefined, log })); }
       catch (e) { log(`arc failed: ${arc.id}/${arm}/${a}: ${(e as Error).message}`); }
     }
+    if (results.some((r) => r.partial)) console.log(`${results.filter((r) => r.partial).length} partial run(s) stopped after ${stopAfter}: step-only checks, not results`);
     for (const [key, c] of summarizeArcs(results)) { const [fam, arm] = key.split('\u0000'); if (fam === 'all') console.log(`${arm}: ${c.pass}/${c.arcs - c.invalid} arcs pass, $${c.cost_usd.toFixed(2)}`); }
     return 0;
   }
@@ -318,6 +328,11 @@ async function main(): Promise<number> {
       log(`${record.spec.task}/${record.spec.arm}: ${before} → ${record.grade.outcome}`);
       } catch (e) { log(`rejudge failed for ${dir}: ${(e as Error).message}`); }
     }
+    return 0;
+  }
+  if (cmd === 'store-grep') {
+    if (!v.runs || !v.arc || !v.text?.length) throw new Error('store-grep needs --runs, --arc and at least one --text');
+    for (const r of storeGrep(v.runs, v.arc, v.text, v.step)) console.log(renderGrepRow(r, v.text));
     return 0;
   }
   if (cmd === 'report') {

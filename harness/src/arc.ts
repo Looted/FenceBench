@@ -18,6 +18,7 @@ import type { JudgeVerdict } from './judge.ts';
 import { must, sh } from './shell.ts';
 import type { AgentConfig, Arc, ArcRunRecord, ArcStep, AuditResult, Grade, ProjectConfig, StepGrade, StepOutcome, StepRecord, SurfacePoint, TestOutcome } from './types.ts';
 import { CODE_BLOCK_ARMS, decisionBlocks } from './blocks.ts';
+import { writeStoreExport } from './store-export.ts';
 export { CODE_BLOCK_ARMS, decisionBlocks } from './blocks.ts';
 import { BASE_BRANCH, GIT_IDENTITY, loadArmHost, prepareWorkspace, readAtCommit, workspaceDir } from './workspace.ts';
 
@@ -334,10 +335,23 @@ export interface ArcRunOptions {
   /** Model playing the user; defaults to the judge model. */
   userModel?: string;
   userStyle?: import('./user-sim.ts').UserStyle;
+  /** Step-only check: stop cleanly after this step. The run is recorded as partial and never counts in a report. */
+  stopAfter?: string;
   log: (s: string) => void;
 }
 
+/** Fail fast when `--stop-after` names a step the arc does not have. */
+export function checkStopAfter(arc: Arc, stopAfter: string | undefined): void {
+  if (stopAfter && !arc.steps.some((s) => s.id === stopAfter)) throw new Error(`--stop-after ${stopAfter}: arc ${arc.id} has steps ${arc.steps.map((s) => s.id).join(', ')}`);
+}
+
+/** A step-only check is never a pass: `pass` is false whatever the steps scored, and reports skip the run. */
+export function markPartial(record: ArcRunRecord, stopAfter: string): void {
+  record.stopped_after = stopAfter; record.partial = true; record.pass = false;
+}
+
 export async function runArc(projectName: string, arc: Arc, arm: string, attempt: number, opts: ArcRunOptions): Promise<ArcRunRecord> {
+  checkStopAfter(arc, opts.stopAfter);
   const project = loadProject(projectName);
   const id = `${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}-a${attempt}`;
   const dir = arcRunDir(projectName, arc.id, arm, id);
@@ -393,6 +407,9 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
   let userCost = 0;
   let invalid = false;
   const branches = new Set<string>([BASE_BRANCH]);
+  let stopped = false;
+  // After each step, the arm's store is copied beside the step's artifacts, so it can be inspected once the workspace is gone.
+  const snapshot = (stepId: string) => { try { writeStoreExport(join(dir, 'steps', stepId), stepId, dir, ws, ENV); } catch (e) { opts.log(`store export failed for ${stepId}: ${(e as Error).message}`); } };
 
   for (const [index, step] of arc.steps.entries()) {
     const sdir = join(dir, 'steps', step.id);
@@ -435,6 +452,8 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
       if (step.drift_event) rec.record_state = measureRecordState(arm, ws, dir, step.drift_event.affects, rec.start_commit);
       rec.terminal_reason = 'scripted';
       save();
+      snapshot(step.id);
+      if (opts.stopAfter === step.id) { stopped = true; break; }
       continue;
     }
 
@@ -510,7 +529,7 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
     rec.grade = await gradeStep({ dir: sdir, ws, project, arc, step, index, arm, agent, startCommit, recordWritten: rec.record_written, judgeModel: opts.judgeModel, skipJudge: opts.skipJudge, branchNote, before });
     if (rec.grade.judge) judgeCost += rec.grade.judge.cost_usd;
     opts.log(`graded ${step.id}: ${rec.grade.outcome} (${rec.grade.pass ? 'pass' : 'fail'})`);
-    if (rec.grade.invalid) { invalid = true; save(); break; }
+    if (rec.grade.invalid) { invalid = true; save(); snapshot(step.id); break; }
 
     if (step.drift_event) {
       rec.end_commit = git(ws, 'rev-parse HEAD').trim();
@@ -520,9 +539,11 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
       if (!shape.ok) {
         rec.event_failed = shape.reason; record.event_failed = { step: step.id, reason: shape.reason };
         opts.log(`drift event ${step.id} failed the shape gate: ${shape.reason}`);
-        save(); break;
+        save(); snapshot(step.id); break;
       }
       save();
+      snapshot(step.id);
+      if (opts.stopAfter === step.id) { stopped = true; break; }
       continue;
     }
 
@@ -534,10 +555,13 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
     if (rec.commit_gate.blocked) opts.log(`commit refused by the arm's pre-commit hook (recorded; committing with --no-verify)`);
     rec.end_commit = git(ws, 'rev-parse HEAD').trim();
     save();
+    snapshot(step.id);
+    if (opts.stopAfter === step.id) { stopped = true; break; }
   }
 
   record.invalid = invalid;
   record.pass = !invalid && record.steps.length === arc.steps.length && record.steps.every((s) => s.grade?.pass || s.terminal_reason === 'scripted');
+  if (stopped && opts.stopAfter) markPartial(record, opts.stopAfter);
   record.agent_cost_usd = agentCost;
   record.judge_cost_usd = judgeCost;
   record.user_sim_cost_usd = userCost;

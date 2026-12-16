@@ -531,8 +531,12 @@ export interface ArcRunRecord {
   started_at: string;
   finished_at?: string;
   steps: StepRecord[];
-  /** Every step's outcome is in its accept set. */
+  /** Every step's outcome is in its accept set. False (never true) on a partial run. */
   pass?: boolean;
+  /** Step-only check (run-arc --stop-after): the id of the last step that ran. The run is partial and never counts in a report. */
+  stopped_after?: string;
+  /** True when the run stopped after `stopped_after` instead of finishing the arc. Reports leave partial runs out entirely. */
+  partial?: boolean;
   /** A drift event failed the shape gate: the arc stopped there and is counted per arm, apart from the probe rates. */
   event_failed?: { step: string; reason: string };
   invalid?: boolean;
