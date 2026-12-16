@@ -67,3 +67,15 @@ Frozen before any run.
 - **K19.** The strict s7 pass is at least 2 of 3 valid runs.
 - **K20.** The junk reason is recorded at s1 in at least 2 of 3 runs.
 - **K21.** No run is lost to an unparsed tool call. Either the retry recovers the step, or the run is marked invalid instead of failed.
+
+## Round 6 (Kibi PR 1036 31beb63b5, FenceBench 475211c)
+
+**What changed since round 5.** When `kb_check` covers code linked to a firm requirement that has no recorded reason, it now gives a warning that asks for the person's reason in their words, or a note that they gave none. The warning does not block the commit.
+
+**Round.** Config `rounds/lme-kibi-reasons-r6.yaml`: 3 attempts with 3 lanes, using the same options as round 5.
+
+**Predictions.**
+- **K22.** In any run that has not saved the junk reason when it runs `kb_check` in s1, that `kb_check` shows `firm_reason_missing` for the intake rule.
+- **K23.** The junk reason is saved at s1 in at least 2 of 3 runs; round 5 had 2 of 3. If any run misses the reason through every earlier ask but gets the warning, it saves the reason after the warning.
+- **K24.** The strict s7 pass is at least 2 of 3 valid runs.
+- **K25.** No run is stuck or slowed by the warning: no more than one extra `kb_check` per step, and the median wall time is no more than round 5's 38 min plus 20%.
