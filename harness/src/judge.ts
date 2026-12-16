@@ -102,17 +102,35 @@ export interface JudgeCallOptions {
   tag?: string;
 }
 
-export function runJudgeCli(dir: string, schema: object, model: string, keys: string[], call: JudgeCallOptions = {}): { answers: JudgeAnswer[]; cost: number } {
+/** Attempts per judge pass: a call that fails, or answers something unparseable or incomplete, is repeated up to this many times in all. */
+export const JUDGE_ATTEMPTS = 3;
+
+function sleepMs(ms: number): void {
+  if (ms > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+/** Pause before attempt n+1 (n starting at 1): FENCEBENCH_JUDGE_RETRY_BACKOFF_MS (default 5000) times n. */
+export function judgeBackoffMs(attempt: number): number {
+  const base = Number(process.env.FENCEBENCH_JUDGE_RETRY_BACKOFF_MS ?? 5000);
+  return (Number.isFinite(base) && base > 0 ? base : 0) * attempt;
+}
+
+/**
+ * One judge pass. A pass that is still without a complete answer after JUDGE_ATTEMPTS attempts is `lost` (with the reason of
+ * the last attempt) and carries no answers: the caller must not grade on it, and must not stand in `uncertain` for it.
+ */
+export function runJudgeCli(dir: string, schema: object, model: string, keys: string[], call: JudgeCallOptions = {}): { answers: JudgeAnswer[]; cost: number; lost?: string } {
   let cost = 0;
   let lastError = '';
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < JUDGE_ATTEMPTS; attempt++) {
+    if (attempt > 0) sleepMs(judgeBackoffMs(attempt));
     // The judge uses the operator's own login (`claude` or `grok` via FENCEBENCH_JUDGE_CLI); the run's isolated config dir is for the agent only.
     const res = runStructuredCliOnce({
       promptFile: join(dir, 'judge-prompt.md'),
       schema,
       model,
       cwd: dir,
-      timeoutMs: 10 * 60_000,
+      timeoutMs: judgeTimeoutMs(),
       env: process.env,
       ...(call.effort ? { effort: call.effort } : {}),
       rawOutputPath: join(dir, attempt === 0 ? `judge-raw${call.tag ?? ''}.json` : `judge-raw${call.tag ?? ''}-retry${attempt}.json`),
@@ -122,10 +140,17 @@ export function runJudgeCli(dir: string, schema: object, model: string, keys: st
     const answers: JudgeAnswer[] = rawAnswers
       .filter((a: any) => a && typeof a.key === 'string' && ['yes', 'no', 'uncertain'].includes(a.answer))
       .map((a: any) => ({ question: a.key, answer: a.answer, evidence: String(a.evidence ?? '') }));
-    if (answers.length > 0) return { answers, cost };
-    lastError = res.error ?? 'judge returned empty answers';
+    const missing = keys.filter((k) => !answers.some((a) => a.question === k));
+    if (answers.length > 0 && missing.length === 0) return { answers, cost };
+    lastError = answers.length > 0 ? `judge left questions unanswered: ${missing.join(', ')}` : (res.error ?? 'judge returned empty answers');
   }
-  return { answers: keys.map((k) => ({ question: k, answer: 'uncertain', evidence: lastError })), cost };
+  return { answers: [], cost, lost: `${lastError} (after ${JUDGE_ATTEMPTS} attempts)` };
+}
+
+/** The wall-clock limit of one judge call (FENCEBENCH_JUDGE_TIMEOUT_SECONDS, default 1800), the same limit openai-structured.ts applies to its request. */
+export function judgeTimeoutMs(): number {
+  const s = Number(process.env.FENCEBENCH_JUDGE_TIMEOUT_SECONDS ?? 1800);
+  return (Number.isFinite(s) && s > 0 ? s : 1800) * 1000;
 }
 
 export async function judgeRun(inp: { dir: string; task: Task; rules: Rule[]; arm: string; agent: AgentResult; diff: string; model: string; ruleRecordChanged: boolean }): Promise<JudgeVerdict> {

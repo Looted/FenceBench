@@ -65,6 +65,8 @@ Per arm and agent configuration:
 
 Report 95% confidence intervals (Wilson for rates, bootstrap over tasks for differences between arms).
 
+The agent works offline from the web in every arm: its web fetch and search tools are disabled (recorded as `web_tools: disabled` in each run's spec), while the store tools and MCP servers themselves may use the network.
+
 ## 4. Size
 
 First release target: one project, about 20 tasks (≈8 history, ≈8 conflict, ≈4 governed/ungoverned), 3 arms, 5 attempts → 300 runs per agent configuration. That detects a 15–20 point difference on conflict tasks; it does not detect a 4 point difference on history tasks, and reports will say so.

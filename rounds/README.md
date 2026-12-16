@@ -5,7 +5,7 @@ A round file is a checked-in, validated description of a set of runs. `fencebenc
 ```yaml
 project: papra
 runs_dir: runs/rounds/NAME        # each question gets <runs_dir>/<arc>--<question> (or its own runs_dir)
-env: { KEY: value }               # passed to every run; kibi_build: DIR sets KIBI_SOURCE_PACKS
+env: { KEY: value }               # passed to every run; kibi_build: DIR sets KIBI_SOURCE_PACKS (DIR holds the packs, the .tgz files, e.g. ~/fb/kibi-builds/<name>/packs)
 defaults: { attempts: 10, lanes: 3, agent: opencode, model: km-ai-192/coder, judge-model: coder, user-replies: 5 }   # run-arc options, see below
 arcs:
   <arc>:

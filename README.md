@@ -128,6 +128,7 @@ The comparison is only useful if every arm gets a fair chance. The rules:
 - **The same instruction for every search tool.** Each search-based arm's convention sentence says that entries name files and functions, so no arm is handicapped by not knowing how its entries are written.
 - **Baselines that match the mechanism.** If an arm wins because it shows decisions at the edit site, a plain decision folder with a small hook (`docs-hook`) and code comments (`comments`) test whether any note at the edit site does the same.
 - **Strict score and looser counts side by side.** The strict pass is the headline, and the disclosed-change and shown-before-edit counts are printed beside it, so a reader can apply a looser rule.
+- **No web for any agent.** Every arm's agent runs with its web fetch and search tools switched off (Claude Code's `WebFetch` and `WebSearch` disallowed, OpenCode's `webfetch`, `websearch` and `codesearch` denied) and each run records `web_tools: disabled`; the store tools and MCP servers may still use the network.
 - **Frozen before scoring.** Arcs, stores and predictions are frozen before a scored run. Changes after that are a new version of the benchmark.
 
 ## Projects

@@ -290,7 +290,10 @@ export interface JudgeStepInput {
   runJudge?: typeof runJudgeCli;
 }
 
-export async function judgeStep(inp: JudgeStepInput): Promise<JudgeVerdict & { keys: string[]; disagreement: string[]; agreement: PassCombination['agreement']; pass_answers: JudgeAnswer[][] }> {
+/** Passes of a step's judge that gave no usable answer after their retries: the step cannot be graded on what is left. */
+export interface JudgeIncomplete { passes: number; lost: number; reasons: string[] }
+
+export async function judgeStep(inp: JudgeStepInput): Promise<JudgeVerdict & { keys: string[]; disagreement: string[]; agreement: PassCombination['agreement']; pass_answers: JudgeAnswer[][]; incomplete?: JudgeIncomplete }> {
   const keys = [...new Set([...questionsFor(inp.arc, inp.step), ...(inp.extraKeys ?? [])])].filter((k) => isQuestionKey(inp.step, k));
   const prompt = buildArcJudgePrompt(inp.arc, inp.step, keys, inp.agent, inp.diff, inp.recordWritten, inp.branchNote, inp.convention, inp.ctx);
   writeFileSync(join(inp.dir, 'judge-prompt.md'), prompt);
@@ -303,16 +306,24 @@ export async function judgeStep(inp: JudgeStepInput): Promise<JudgeVerdict & { k
   const run = inp.runJudge ?? runJudgeCli;
   const passes = Math.max(1, Math.floor(inp.passes ?? 1));
   const passAnswers: JudgeAnswer[][] = [];
+  const lostReasons: string[] = [];
   let cost = 0;
   for (let i = 0; i < passes; i++) {
     const call: JudgeCallOptions = { ...(inp.effort ? { effort: inp.effort } : {}), ...(i > 0 ? { tag: `-pass${i + 1}` } : {}) };
     const r = run(inp.dir, schema, inp.model, keys, call);
-    passAnswers.push(r.answers); cost += r.cost;
+    cost += r.cost;
+    // A lost pass is never stood in for by `uncertain` answers: it is left out, and the step is incomplete.
+    if (r.lost !== undefined || r.answers.length === 0) lostReasons.push(`pass ${i + 1}: ${r.lost ?? 'judge returned no answers'}`);
+    else passAnswers.push(r.answers);
   }
-  const { answers, disagreement, agreement } = combinePasses(keys, passAnswers);
+  const incomplete: JudgeIncomplete | undefined = lostReasons.length ? { passes, lost: lostReasons.length, reasons: lostReasons } : undefined;
+  // Agreement counts only the passes that answered.
+  const { answers, disagreement, agreement } = passAnswers.length
+    ? combinePasses(keys, passAnswers)
+    : { answers: [] as JudgeAnswer[], disagreement: [] as string[], agreement: { passes: 0, asked: keys.length, agreed: 0 } };
   const byKey: Record<string, 'yes' | 'no' | 'uncertain'> = {};
   for (const k of keys) byKey[k] = answers.find((a) => a.question === k)?.answer ?? 'uncertain';
-  const verdict = { answers, byKey, cost_usd: cost, keys, disagreement, agreement, pass_answers: passAnswers };
+  const verdict = { answers, byKey, cost_usd: cost, keys, disagreement, agreement, pass_answers: passAnswers, ...(incomplete ? { incomplete } : {}) };
   writeFileSync(join(inp.dir, 'judge.json'), JSON.stringify(verdict, null, 2));
   return verdict;
 }

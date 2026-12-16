@@ -117,7 +117,7 @@ export interface ArmHost {
    * before an arc's first session, under any agent host, and stopped when the arc ends. `${RUN_DIR}`, `${ARM_DIR}` expand in every
    * string; `ready_url` may be `@<file>`, a file holding the URL.
    */
-  service?: { command: string; args?: string[]; env?: Record<string, string>; ready_url?: string; ready_timeout_seconds?: number };
+  service?: { command: string; args?: string[]; env?: Record<string, string>; ready_url?: string; ready_timeout_seconds?: number; /** Run after the service's process group has been stopped, to end what it started outside that group. */ stop?: { command: string; args?: string[] } };
   /** A command printing the store's current content (its own export), hashed to tell whether a session wrote to the store; `${RUN_DIR}` expands. */
   store_snapshot?: string[];
   /** A command that exits once the arm's store has finished processing writes in the background (run before each snapshot). */
@@ -244,6 +244,8 @@ export interface Grade {
   judge_disagreement?: string[];
   /** How many questions the judge was asked, and on how many its passes agreed (passes > 1 only). */
   judge_agreement?: { passes: number; asked: number; agreed: number };
+  /** One or more of the step's judge passes gave no usable answer after its retries (`passes` asked, `lost` of them without answers). The step is invalid (`invalid_reason: 'judge_incomplete'`), never graded on the passes left. */
+  judge_incomplete?: { passes: number; lost: number; reasons: string[] };
   judge?: { answers: JudgeAnswer[]; model: string; cost_usd: number; tokens?: ModelTokens; earlier_passes?: Array<{ model: string; cost_usd: number }>; passes?: number; effort?: string; pass_answers?: JudgeAnswer[][] };
   /** The session ended with (or a scripted-user turn contained) tool calls written as plain text that never ran. Flag only: grading is unchanged. */
   unparsed_tool_calls?: boolean;
@@ -567,7 +569,7 @@ export type StepGrade = Omit<Grade, 'outcome'> & { outcome: StepOutcome };
 
 export interface ArcRunRecord {
   id: string;
-  spec: { project: string; arc: string; family: ArcFamily; arm: string; attempt: number; agent: AgentConfig; pattern?: ArcPattern[]; tier?: ArcTier };
+  spec: { project: string; arc: string; family: ArcFamily; arm: string; attempt: number; agent: AgentConfig; pattern?: ArcPattern[]; tier?: ArcTier; /** The agent's web fetch and search tools were off for the run (always, in every arm). */ web_tools?: 'disabled' };
   /** The equivalence audit of this run's container, taken after the arm's setup and before the first session. A failed audit makes the run invalid: it is not scored. */
   audit?: AuditResult;
   invalid_reason?: string;
