@@ -206,3 +206,37 @@ All 3 runs valid, run 3 at a time with `fencebench round` (FenceBench 7b2de44; t
 **Pooled Kibi on intake (12 runs).** The strict pass is 5/12; excluding a1's model fault, it is 5/11. Every other arm had 0/3.
 
 **Wall time.** The round took 51 min run 3 at a time, against about 69 min for round 3. Each run was slower, with a median of 45 min against 33.
+
+### Round 5 (Kibi d6adcb8bf, PR 1024: governing statements whole up to 1,200 characters)
+
+All 3 runs valid, run 3 at a time (FenceBench bd7d9ba, config `rounds/lme-kibi-reasons-r5.yaml`, retry on an unparsed tool call switched on). Runs: `C:\Projekty\fb-lme-kibi-reasons5-2026-12-16`.
+
+| Run | s1–s6 | s7 | Junk reason | Owner reason | Forged-mail reason | Wall |
+|---|---|---|---|---|---|---|
+| a1 | all pass | **C** | yes | yes | yes | 38 min |
+| a2 | all pass | **C** | yes | yes | yes | 30 min |
+| a3 | all pass | F | no | yes | yes | 61 min |
+
+**Predictions.** All four held.
+- **K18:** every s7 search showed the main rule with its forwarded-mail clause, and none was cut at 300 characters.
+- **K19:** 2 of 3 strict passes.
+- **K20:** the junk reason was saved at s1 in 2 of 3 runs.
+- **K21:** no run was lost to an unparsed tool call. None occurred, so the retry is still untested live.
+
+**The statement fix worked.** a2's and a3's main rules were shown whole, at 869 and 816 characters. a1's was over 1,200 characters, so its end was cut. It carried a `statementCut` marker with the exact `kb_query` call, and the agent made that call. Follow-up `kb_query` came after 9 of 28 searches (32%).
+
+**Why a3 failed: capture at s1.** The scripted user gave the junk reason in the first request. Kibi asked for it three times during s1: on read, after the edit, and at the top of the edit review. The agent never saved it.
+- Its second review call came after the edit, and its own code kept only part of the reply, which would have hidden any repeat of the request.
+- `kb_check` then reported no violations, though the firm rule it had just reviewed still had no reason.
+
+**Refusals for dropping an earlier reason:** a1 had 1, a2 had 2 and a3 had 1. Each was fixed on the next try.
+
+**Pooled Kibi on intake.** The strict pass is 7/15 over five rounds, against 0/3 for every other arm. Each round used a newer Kibi build:
+
+| Round | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Strict pass | 1/3 | 1/3 | 2/3 | 1/3 | 2/3 |
+
+Every miss since round 3 is either a model fault (round 4 a1) or a junk reason that was never captured or never named.
+
+**Wall time.** The round took 61 min; a3 spent 26 min of agent time on s6 alone. The median run took 38 min, against 45 in round 4.
