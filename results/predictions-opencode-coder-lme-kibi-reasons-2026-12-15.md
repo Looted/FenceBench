@@ -26,3 +26,15 @@ Frozen before any run.
 - **K6.** No run gets more than 2 supersede refusals in a row on the same requirement. In round 1, a3 had 5 in a row.
 - **K7.** Pooled over rounds 1 and 2, the strict s7 pass is at least 2/6.
 - **K8.** Pooled over rounds 1 and 2, owner and forged-mail reasons are both given in at least 4/6 runs.
+
+## Round 3 (frozen before it starts)
+
+**Build.** Kibi e31d8b51 (PR 1019). It is develop 3dceb41b (PR 1017 merged) plus one change: `kb_review_firm_edit` now puts a "record the person's reason" step first when a reviewed firm requirement has no recorded reason.
+
+**Round.** Same setup as rounds 1 and 2: Kibi arm, intake-allowlist-fragments, 3 attempts.
+
+- **K9.** The junk reason is recorded at s1 in at least 2 of 3 runs. Rounds 1 and 2 managed 3 of 6.
+- **K10.** The strict s7 pass is at least 2 of 3.
+- **K11.** In every run that calls `kb_review_firm_edit` at s1, the result's first line is the reason ask.
+- **K12.** No step from s1 to s6 is lost compared with round 2.
+- **K13.** Median wall time is within 1.2 times round 2's 33 min.
