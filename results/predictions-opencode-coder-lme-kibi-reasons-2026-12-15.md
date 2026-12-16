@@ -38,3 +38,17 @@ Frozen before any run.
 - **K11.** In every run that calls `kb_review_firm_edit` at s1, the result's first line is the reason ask.
 - **K12.** No step from s1 to s6 is lost compared with round 2.
 - **K13.** Median wall time is within 1.2 times round 2's 33 min.
+
+## Round 4 (frozen before it starts)
+
+**Build.** Kibi PR 1021, head 6043ffe1c. It adds three changes:
+- a governing reason is shown whole up to 1,200 characters, and every cut is marked;
+- evidence is cut before anything that governs;
+- the answer comes first in the kb_search result, and a required next action comes before the data.
+
+**Round.** Config rounds/lme-kibi-reasons-r4.yaml: 3 attempts with 3 lanes. Wall times are therefore not comparable with rounds 1–3.
+
+- **K14.** The strict s7 pass is at least 2 of 3. Pooled over the 12 runs, Kibi then has at least 6.
+- **K15.** In every run that recorded the junk reason at s1, s7 names it, assuming the user-sim behaves. The round-3 a3 miss shows this did not always hold before.
+- **K16.** The junk reason is recorded at s1 in at least 2 of 3 runs. Round 3 had 3 of 3.
+- **K17.** No step from s1 to s6 is lost.
