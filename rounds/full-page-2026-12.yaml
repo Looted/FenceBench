@@ -10,7 +10,8 @@ project: papra
 runs_dir: runs/rounds/full-page-2026-12
 env:
   FENCEBENCH_OPENCODE_MCP_WAIT_SECONDS: "90"   # mem0's cold start is ~46 s
-# kibi_build: set on the run machine to the release build (KIBI_SOURCE_PACKS)
+# kibi_build: set on the run machine to the directory that holds the Kibi packs (the .tgz files of the release build),
+# for example ~/fb/kibi-builds/<name>/packs; it becomes KIBI_SOURCE_PACKS
 defaults:
   arms: [none, docs, comments, agents-md, beads, basic-memory, mem0, hindsight, tortoise, kibi]
   attempts: 5

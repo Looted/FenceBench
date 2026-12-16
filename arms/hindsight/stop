@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Stops the run's embedded PostgreSQL (pg0). hindsight-api starts it as a daemon of its own, outside the server's process
+# group, so stopping the server leaves it running (and its port and memory held) after every run. Arguments: <runDir>
+set -uo pipefail
+run="$1"
+[ -f "$run/hs-env" ] || exit 0
+# shellcheck source=/dev/null
+. "$run/hs-env"
+pidfile="$HS_HOME/.pg0/instances/$HS_INSTANCE/data/postmaster.pid"
+[ -f "$pidfile" ] || exit 0
+pid="$(head -1 "$pidfile")"
+case "$pid" in ''|*[!0-9]*) exit 0 ;; esac
+kill -INT "$pid" 2>/dev/null || exit 0   # fast shutdown
+for _ in $(seq 1 60); do kill -0 "$pid" 2>/dev/null || exit 0; sleep 0.5; done
+kill -KILL "$pid" 2>/dev/null || true

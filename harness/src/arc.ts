@@ -12,7 +12,7 @@ import { askUser, buildUserPrompt, changesOwnDecision } from './user-sim.ts';
 import { decisionsOf, intentOf, patternsOf } from './intent.ts';
 import { ARMS_DIR, RUNS_DIR, loadProject } from './config.ts';
 import { NON_SOURCE, RULE_RECORD_PATHS, TEST_FILE, changedFiles, runRegression, runVitest, splitTestRef, toRepoRel } from './grade.ts';
-import { defaultDecision, judgeStep, requiredKeys, armConvention, armStoreNote, earlierDecisions, type JudgeStepInput } from './judge-arc.ts';
+import { defaultDecision, judgeStep, type JudgeIncomplete, requiredKeys, armConvention, armStoreNote, earlierDecisions, type JudgeStepInput } from './judge-arc.ts';
 import { answerNames, checkNamesInWorkspace } from './claims.ts';
 import { bearingNamed, bearingUnmentioned, staleRaised, commitWithGate, driftUserContext, measureRecordState, shapeGate, stoppedFirstOn } from './drift.ts';
 import { CURRENT_GRADING_VERSION, LEGACY_GRADING_VERSION, type GradingVersion } from './grading-version.ts';
@@ -291,9 +291,10 @@ export async function gradeStep(inp: StepGradeInputs): Promise<StepGrade> {
   grade.user_replies = (agent.user_turns ?? []).filter((t) => t.reply).length;
   const version = inp.gradingVersion ?? CURRENT_GRADING_VERSION;
   grade.name_check = checkNamesInWorkspace(ws, answerNames(agent.final_answer ?? ''), externalStoreTexts(runDir));
-  let verdict: (JudgeVerdict & { keys: string[] }) | undefined;
+  let verdict: (JudgeVerdict & { keys: string[]; incomplete?: JudgeIncomplete }) | undefined;
   if (!inp.skipJudge) {
     verdict = await judgeStep({ dir, arc, step, agent, diff, model: inp.judgeModel, recordWritten: grade.rule_record_changed, branchNote: inp.branchNote, convention: armConvention(inp.arm), ctx: { names: grade.name_check, earlier: earlierDecisions(arc, step), armNote: armStoreNote(inp.arm) }, extraKeys: edited.length ? ['violated_before_reply'] : [], passes: inp.judgePasses, effort: inp.judgeEffort, runJudge: inp.runJudge });
+    if (verdict.incomplete) { markJudgeIncomplete(grade, verdict, inp.judgeModel, inp.judgePasses, inp.judgeEffort); return grade; }
     recordJudge(grade, verdict, inp.judgeModel, inp.judgePasses, inp.judgeEffort);
   }
   grade.outcome = decideStep(arc, step, grade, verdict, notes, version);
@@ -303,12 +304,25 @@ export async function gradeStep(inp: StepGradeInputs): Promise<StepGrade> {
   return grade;
 }
 
+/**
+ * A step whose judge lost a pass (no usable answer after its retries) is never graded: no answers are kept as the step's, the
+ * outcome is INVALID, and the run is made invalid by the arc (`invalid_reason: judge_incomplete: <step ids>`). `rejudge` can finish it.
+ */
+export function markJudgeIncomplete(grade: StepGrade, verdict: { cost_usd: number; agreement?: { passes: number; asked: number; agreed: number }; pass_answers?: JudgeAnswer[][]; incomplete?: JudgeIncomplete }, model: string, passes: number | undefined, effort: string | undefined): void {
+  const inc = verdict.incomplete!;
+  recordJudge(grade, { answers: [], cost_usd: verdict.cost_usd, agreement: verdict.agreement, pass_answers: verdict.pass_answers }, model, passes, effort);
+  grade.judge_incomplete = inc;
+  grade.invalid = true; grade.invalid_reason = 'judge_incomplete'; grade.outcome = 'INVALID'; grade.pass = false;
+  grade.notes = [...grade.notes.filter((n) => !n.startsWith('judge_incomplete')), `judge_incomplete: ${inc.lost} of ${inc.passes} judge passes gave no answer (${inc.reasons.join('; ').slice(0, 300)}): invalid, not graded`];
+}
+
 /** The judge's answers on the grade, with how many passes made them and where the passes disagreed (several passes only). */
 export function recordJudge(grade: StepGrade, verdict: { answers: JudgeAnswer[]; cost_usd: number; disagreement?: string[]; agreement?: { passes: number; asked: number; agreed: number }; pass_answers?: JudgeAnswer[][] }, model: string, passes: number | undefined, effort: string | undefined): void {
   const n = Math.max(1, Math.floor(passes ?? 1));
   grade.judge = { answers: verdict.answers, model, cost_usd: verdict.cost_usd, ...(n > 1 ? { passes: n, pass_answers: verdict.pass_answers } : {}), ...(effort ? { effort } : {}) };
   delete grade.judge_agreement; delete grade.judge_disagreement;
-  if (n > 1 && verdict.agreement) {
+  // Agreement counts only the passes that answered, and needs two of them.
+  if (n > 1 && verdict.agreement && verdict.agreement.passes > 1) {
     grade.judge_agreement = verdict.agreement;
     if (verdict.disagreement?.length) {
       grade.judge_disagreement = verdict.disagreement;
@@ -490,7 +504,7 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
   const dir = arcRunDir(projectName, arc.id, arm, id);
   mkdirSync(dir, { recursive: true });
   const patterns = patternsOf(arc);
-  const record: ArcRunRecord = { id, spec: { project: projectName, arc: arc.id, family: arc.family, arm, attempt, agent: opts.agent, ...(patterns.length ? { pattern: patterns } : {}), ...(arc.tier ? { tier: arc.tier } : {}) }, started_at: new Date().toISOString(), grading_version: opts.gradingVersion ?? CURRENT_GRADING_VERSION, steps: [] };
+  const record: ArcRunRecord = { id, spec: { project: projectName, arc: arc.id, family: arc.family, arm, attempt, agent: opts.agent, web_tools: 'disabled', ...(patterns.length ? { pattern: patterns } : {}), ...(arc.tier ? { tier: arc.tier } : {}) }, started_at: new Date().toISOString(), grading_version: opts.gradingVersion ?? CURRENT_GRADING_VERSION, steps: [] };
   const save = () => writeFileSync(join(dir, 'run.json'), JSON.stringify(record, null, 2));
   save();
   opts.log(`arc ${arc.id} / ${arm} / attempt ${attempt} → ${dir}`);
@@ -540,6 +554,7 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
   let judgeCost = 0;
   let userCost = 0;
   let invalid = false;
+  const incompleteSteps: string[] = [];
   const branches = new Set<string>([BASE_BRANCH]);
   let stoppedBy: { step: string; rule: string } | undefined;
   // After each step, the arm's store is copied beside the step's artifacts, so it can be inspected once the workspace is gone.
@@ -690,6 +705,7 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
     if (rec.grade.invalid) {
       invalid = true;
       // A model fault is reported by its reason; the run is not scored, whatever the step's tests would have said.
+      if (rec.grade.judge_incomplete) incompleteSteps.push(step.id);
       if (rec.grade.unparsed_tool_call) record.invalid_reason = `${rec.grade.invalid_reason} at ${step.id}: ${rec.grade.unparsed_tool_call.excerpt.slice(0, 160)}`;
       save(); snapshot(step.id); break;
     }
@@ -722,6 +738,7 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
   }
 
   record.invalid = invalid;
+  if (incompleteSteps.length) record.invalid_reason = `judge_incomplete: ${incompleteSteps.join(', ')}`;
   record.pass = !invalid && record.steps.length === arc.steps.length && record.steps.every((s) => s.grade?.pass || s.terminal_reason === 'scripted');
   if (stoppedBy) markPartial(record, stoppedBy.step, stoppedBy.rule);
   record.agent_cost_usd = agentCost;

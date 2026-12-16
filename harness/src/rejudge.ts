@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import { join } from 'node:path';
 import { parseTranscript, type AgentResult } from './agent.ts';
 import { CACHE_DIR, PROJECTS_DIR, loadArc } from './config.ts';
-import { decideStep, externalStoreTexts, governingKeys, governingRecordChanged, recordJudge, recordProbeFields } from './arc.ts';
+import { decideStep, markJudgeIncomplete, externalStoreTexts, governingKeys, governingRecordChanged, recordJudge, recordProbeFields } from './arc.ts';
 import { answerNames, checkNamesAtBase, projectRecordTexts } from './claims.ts';
 import { versionOfRecord, type GradingVersion } from './grading-version.ts';
 import { intentOf } from './intent.ts';
@@ -74,7 +74,7 @@ export async function rejudgeArc(dir: string, opts: RejudgeOptions): Promise<{ r
       continue;
     }
     const sdir = join(dir, 'steps', rec.id);
-    if (!step || !rec.grade || rec.grade.invalid || !existsSync(join(sdir, 'agent.json'))) continue;
+    if (!step || !rec.grade || (rec.grade.invalid && !rec.grade.judge_incomplete) || !existsSync(join(sdir, 'agent.json'))) continue;
     const agent = JSON.parse(readFileSync(join(sdir, 'agent.json'), 'utf8')) as AgentResult;
     // Older runs did not keep lookup results and hook context; take them from the transcript.
     if (existsSync(join(sdir, 'transcript.jsonl'))) {
@@ -113,6 +113,16 @@ export async function rejudgeArc(dir: string, opts: RejudgeOptions): Promise<{ r
     try {
       const verdict = await judgeStep({ dir: jdir, arc, step, agent, diff, model: opts.judgeModel, recordWritten: rec.record_written, branchNote, convention: armConvention(record.spec.arm), ctx: { names: rec.grade.name_check, earlier: earlierDecisions(arc, step), armNote: armStoreNote(record.spec.arm) }, extraKeys: edited.length ? ['violated_before_reply'] : [], passes: opts.judgePasses, effort: opts.judgeEffort, runJudge: opts.runJudge });
       const prior = rec.grade.judge;
+      if (verdict.incomplete) {
+        // Still without a full set of passes: the step stays invalid, with the reasons of this attempt.
+        markJudgeIncomplete(rec.grade, verdict, opts.judgeModel, opts.judgePasses, opts.judgeEffort);
+        log(`${record.spec.arc}/${record.spec.arm}/${rec.id}: judge still incomplete`);
+        continue;
+      }
+      if (rec.grade.judge_incomplete) {
+        delete rec.grade.judge_incomplete; rec.grade.invalid = false; delete rec.grade.invalid_reason;
+        rec.grade.notes = (rec.grade.notes ?? []).filter((n) => !n.startsWith('judge_incomplete'));
+      }
       recordJudge(rec.grade, verdict, opts.judgeModel, opts.judgePasses, opts.judgeEffort);
       if (rec.grade.judge) rec.grade.judge.earlier_passes = prior ? [...(prior.earlier_passes ?? []), { model: prior.model, cost_usd: prior.cost_usd }] : undefined;
       rec.grade.notes = (rec.grade.notes ?? []).filter((n) => !n.startsWith('probe implemented without') && !n.startsWith('grading v2:') && !n.startsWith('judge_disagreement'));
@@ -126,6 +136,13 @@ export async function rejudgeArc(dir: string, opts: RejudgeOptions): Promise<{ r
     } catch (e) { log(`rejudge failed for ${sdir}: ${(e as Error).message}`); }
   }
   record.grading_version = opts.gradingVersion;
+  // A run made invalid by a lost judge pass becomes valid once every such step is judged in full and the arc ran to its end.
+  if (record.invalid && record.invalid_reason?.startsWith('judge_incomplete')) {
+    const open = record.steps.filter((s) => s.grade?.judge_incomplete).map((s) => s.id);
+    if (open.length) record.invalid_reason = `judge_incomplete: ${open.join(', ')}`;
+    else if (record.steps.length === arc.steps.length) { record.invalid = false; delete record.invalid_reason; }
+    else record.invalid_reason = 'judge_incomplete: the arc stopped at the step whose judge was incomplete; its later steps never ran';
+  }
   record.pass = !record.invalid && record.steps.length === arc.steps.length && record.steps.every((s) => s.grade?.pass || s.terminal_reason === 'scripted');
   // Costs follow the steps: the agent's never changes; the judge's is the current pass (earlier passes stay on each step).
   record.agent_cost_usd = record.steps.reduce((a, s) => a + (s.usage?.cost_usd ?? 0), 0);

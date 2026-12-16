@@ -85,6 +85,9 @@ export function buildEnv(dir: string, arm: string, host: ArmHost, hostDir = dir,
   return withKibiTelemetry(env);
 }
 
+/** Claude Code's tools that reach the web; disallowed for every arm. */
+export const CLAUDE_WEB_TOOLS = ['WebFetch', 'WebSearch'];
+
 export function buildArgs(agent: AgentConfig, dir: string, arm: string, host: ArmHost, prompt: string, hostDir = dir, resume?: string): string[] {
   const args = [
     '-p',
@@ -107,7 +110,8 @@ export function buildArgs(agent: AgentConfig, dir: string, arm: string, host: Ar
   if (agent.effort) args.push('--effort', agent.effort);
   // Headless, the AskUserQuestion tool is denied and the agent goes on without an answer. With it off, an
   // agent that wants to ask ends its turn with the question, and the scripted user answers in every arm.
-  args.push('--disallowedTools', 'AskUserQuestion');
+  // The agent works offline from the web in every arm: its web tools are off (store tools and MCP servers may still use the network).
+  args.push('--disallowedTools', ['AskUserQuestion', ...CLAUDE_WEB_TOOLS].join(','));
   if (agent.max_budget_usd) args.push('--max-budget-usd', String(agent.max_budget_usd));
   for (const p of host.plugin_dirs ?? []) {
     const expanded = expandHostValue(p, hostDir, arm);

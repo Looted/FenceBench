@@ -11,7 +11,13 @@
       "${RUN_DIR}"
     ],
     "ready_url": "@${RUN_DIR}/hs-ready-url",
-    "ready_timeout_seconds": 300
+    "ready_timeout_seconds": 300,
+    "stop": {
+      "command": "${ARM_DIR}/stop",
+      "args": [
+        "${RUN_DIR}"
+      ]
+    }
   },
   "store_snapshot": [
     "${ARM_DIR}/export",

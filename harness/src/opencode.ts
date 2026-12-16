@@ -243,6 +243,9 @@ function buildProviderConfig(agent: AgentConfig): Record<string, any> | undefine
   };
 }
 
+/** OpenCode's tools that reach the web; denied for every arm, so no arm's agent can look anything up outside its workspace and store. */
+export const OPENCODE_WEB_TOOLS = ['webfetch', 'websearch', 'codesearch'];
+
 /**
  * Prepare a fresh, isolated OpenCode home for one session:
  * - Isolated HOME + XDG_* dirs so operator's ~/.claude/CLAUDE.md, ~/.agents/skills, ~/.config/opencode never leak.
@@ -297,7 +300,11 @@ export function prepareOpencodeHome(home: string, ws: string, arm: string, host:
     permission: {
       '*': 'allow',
       question: 'deny',
+      // The agent works offline from the web in every arm (the store tools and MCP servers may still use the network).
+      ...Object.fromEntries(OPENCODE_WEB_TOOLS.map((t) => [t, 'deny'])),
     },
+    // The same tools switched off in the older `tools` form, which OpenCode 1 reads and 2 ignores.
+    tools: Object.fromEntries(OPENCODE_WEB_TOOLS.map((t) => [t, false])),
     mcp,
     ...overlayExtra,
     ...(providers ? { providers } : {}),
