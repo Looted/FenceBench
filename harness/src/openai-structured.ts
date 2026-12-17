@@ -5,7 +5,8 @@
  *
  * The answer is streamed (`stream: true`, server-sent events) over node:http(s), which has no header or idle timeout of its
  * own: a long reasoning generation at high effort sends no response headers for minutes when not streamed, and Node's fetch
- * (undici) gives up after 300 s without them. The one limit is FENCEBENCH_JUDGE_TIMEOUT_SECONDS (default 1800) for the whole call.
+ * (undici) gives up after 300 s without them. Limits: FENCEBENCH_JUDGE_TIMEOUT_SECONDS (default 1800) for the whole call, and
+ * FENCEBENCH_JUDGE_IDLE_SECONDS (default 300) without any byte from the endpoint, which ends a hung call early so its retry starts.
  * An endpoint that ignores `stream` and answers with plain JSON is read as before.
  */
 import { readFileSync } from 'node:fs';
@@ -44,17 +45,36 @@ export function accumulateChat(text: string): ChatAccumulator {
   return acc;
 }
 
-function post(url: URL, headers: Record<string, string>, body: string, timeoutMs: number): Promise<{ status: number; text: string }> {
+/** Seconds from an environment variable, or the fallback when it is unset or not a positive number. */
+export function envSeconds(name: string, fallback: number): number {
+  const n = Number(process.env[name] ?? fallback);
+  return Number.isFinite(n) && n > 0 ? n : fallback;
+}
+
+/**
+ * POST and read the whole body. Two limits: `timeoutMs` for the whole call, and `idleMs` without a single byte from the
+ * endpoint (before the headers or between chunks). A hung call is given up on after the idle limit, so its retry starts
+ * minutes earlier instead of waiting out the whole-call limit.
+ */
+export function post(url: URL, headers: Record<string, string>, body: string, timeoutMs: number, idleMs = timeoutMs): Promise<{ status: number; text: string }> {
   return new Promise((resolve, reject) => {
     const lib = url.protocol === 'https:' ? https : http;
+    let idle: ReturnType<typeof setTimeout> | undefined;
+    const clear = () => { clearTimeout(timer); clearTimeout(idle); };
     const req = lib.request(url, { method: 'POST', headers: { ...headers, 'content-length': String(Buffer.byteLength(body)) } }, (res) => {
+      armIdle();
       const parts: Buffer[] = [];
-      res.on('data', (c: Buffer) => parts.push(c));
-      res.on('end', () => { clearTimeout(timer); resolve({ status: res.statusCode ?? 0, text: Buffer.concat(parts).toString('utf8') }); });
-      res.on('error', (e) => { clearTimeout(timer); reject(e); });
+      res.on('data', (c: Buffer) => { parts.push(c); armIdle(); });
+      res.on('end', () => { clear(); resolve({ status: res.statusCode ?? 0, text: Buffer.concat(parts).toString('utf8') }); });
+      res.on('error', (e) => { clear(); reject(e); });
     });
+    function armIdle() {
+      clearTimeout(idle);
+      idle = setTimeout(() => req.destroy(new Error(`no data from the endpoint for ${Math.round(idleMs / 1000)} s`)), idleMs);
+    }
     const timer = setTimeout(() => req.destroy(new Error(`no complete answer within ${Math.round(timeoutMs / 1000)} s`)), timeoutMs);
-    req.on('error', (e) => { clearTimeout(timer); reject(e); });
+    armIdle();
+    req.on('error', (e) => { clear(); reject(e); });
     req.end(body);
   });
 }
@@ -64,13 +84,13 @@ async function main(): Promise<void> {
   const base = process.env.FENCEBENCH_JUDGE_BASE_URL?.replace(/\/$/, '');
   if (!base) return print({ type: 'error', message: 'FENCEBENCH_JUDGE_BASE_URL is not set' });
   const key = process.env[process.env.FENCEBENCH_JUDGE_API_KEY_ENV ?? 'OPENAI_API_KEY'];
-  const seconds = Number(process.env.FENCEBENCH_JUDGE_TIMEOUT_SECONDS ?? 1800);
-  const timeoutMs = (Number.isFinite(seconds) && seconds > 0 ? seconds : 1800) * 1000;
+  const timeoutMs = envSeconds('FENCEBENCH_JUDGE_TIMEOUT_SECONDS', 1800) * 1000;
+  const idleMs = Math.min(envSeconds('FENCEBENCH_JUDGE_IDLE_SECONDS', 300) * 1000, timeoutMs);
   const body = JSON.stringify({
     model, temperature: Number(process.env.FENCEBENCH_JUDGE_TEMPERATURE ?? 0), stream: true, stream_options: { include_usage: true },
     ...(effort ? { reasoning_effort: effort } : {}), messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }],
   });
-  const r = await post(new URL(`${base}/chat/completions`), { 'content-type': 'application/json', accept: 'text/event-stream, application/json', ...(key ? { authorization: `Bearer ${key}` } : {}) }, body, timeoutMs);
+  const r = await post(new URL(`${base}/chat/completions`), { 'content-type': 'application/json', accept: 'text/event-stream, application/json', ...(key ? { authorization: `Bearer ${key}` } : {}) }, body, timeoutMs, idleMs);
   if (r.status < 200 || r.status >= 300) {
     let err: unknown = r.text;
     try { const j = JSON.parse(r.text); err = j?.error ?? j; } catch { /* keep the text */ }

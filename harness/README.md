@@ -71,7 +71,7 @@ A fault of the infrastructure is never graded as the agent's behaviour. The step
 
 | `invalid_reason` | When |
 | --- | --- |
-| `judge_incomplete` | a judge pass had no usable answer after 3 attempts (`FENCEBENCH_JUDGE_TIMEOUT_SECONDS`, default 1800, per call; `rejudge` can finish it) |
+| `judge_incomplete` | a judge pass had no usable answer after 3 attempts (`FENCEBENCH_JUDGE_TIMEOUT_SECONDS`, default 1800, per call, and `FENCEBENCH_JUDGE_IDLE_SECONDS`, default 300, without any data from the endpoint; both also apply to the scripted user; `rejudge` can finish it) |
 | `user_sim_lost` | the scripted user's reply (or a permission answer) had no usable answer after 3 attempts with backoff. The call is the judge's streamed call with its own limit, `FENCEBENCH_USER_TIMEOUT_SECONDS` (default 1800); attempts back off by `FENCEBENCH_JUDGE_RETRY_BACKOFF_MS`. It works for every `FENCEBENCH_JUDGE_CLI` (claude, grok, openai) |
 | `agent_stalled` | the session was ended by the harness or the host without the agent finishing: the model stream produced no output for `FENCEBENCH_AGENT_IDLE_SECONDS` (default 900) with no tool call open, or the host crashed or hung without a result and a final answer |
 | `unparsed_tool_call` | see above |
