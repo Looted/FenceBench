@@ -65,6 +65,19 @@ The `tracker` and `memory` arms start a small stdio MCP server each ([src/arm-to
 
 Qwen via OpenCode sometimes writes a tool call as text in its reasoning or answer (`<tool_call>`, `<function=...>`, `<invoke name=`, `{"name": "kb_search", "arguments": {`) and the turn ends with nothing run. That is a model fault, so the step is marked invalid, not graded F. The driver keeps OpenCode's reasoning in `transcript*.jsonl` as `{"type":"opencode_thought","text":"..."}` events (ignored by the transcript parser); [src/unparsed-call.ts](src/unparsed-call.ts) reads the events after the last `tool_use` and flags call markup in them (bare tool names in prose never match; timeouts, stalls and errors are not turn ends). The step's grade gets `invalid: true`, `invalid_reason: "unparsed_tool_call"` and `unparsed_tool_call: {where, excerpt}`; the run is invalid with a matching `invalid_reason`, which the reports and the round's `invalid_runs` stop count like any invalid run. Before that, the session is resumed up to `--retry-unparsed-tool-call N` times (default 1, 0 disables) with the prompt `Continue.` from the same workspace; `unparsed_retries` on the step records it. Resume files share the `transcript-reply<N>.jsonl` numbering with the scripted user's replies.
 
+### Infrastructure faults: invalid runs, not graded
+
+A fault of the infrastructure is never graded as the agent's behaviour. The step gets `invalid: true` and the reason below, the run is invalid with a matching `invalid_reason` (`<reason> at <step>: ...`), and the round runner reruns it like any invalid run.
+
+| `invalid_reason` | When |
+| --- | --- |
+| `judge_incomplete` | a judge pass had no usable answer after 3 attempts (`FENCEBENCH_JUDGE_TIMEOUT_SECONDS`, default 1800, per call, and `FENCEBENCH_JUDGE_IDLE_SECONDS`, default 300, without any data from the endpoint; both also apply to the scripted user; `rejudge` can finish it) |
+| `user_sim_lost` | the scripted user's reply (or a permission answer) had no usable answer after 3 attempts with backoff. The call is the judge's streamed call with its own limit, `FENCEBENCH_USER_TIMEOUT_SECONDS` (default 1800); attempts back off by `FENCEBENCH_JUDGE_RETRY_BACKOFF_MS`. It works for every `FENCEBENCH_JUDGE_CLI` (claude, grok, openai) |
+| `agent_stalled` | the session was ended by the harness or the host without the agent finishing: the model stream produced no output for `FENCEBENCH_AGENT_IDLE_SECONDS` (default 900) with no tool call open, or the host crashed or hung without a result and a final answer |
+| `unparsed_tool_call` | see above |
+
+`agent_stalled` is decided on the signal "no stdout from the host for the idle limit while no tool call is open": OpenCode's ACP stream (message and reasoning chunks count) and Claude Code's stream-json output. A tool call in flight (a long test run) is work, not silence, so a slow but working agent, or one that keeps emitting tokens, never trips it. OpenCode resumes a stalled session once with `Continue.` (as before) and only a session still stalled after that is invalid. A session that reached `--timeout` (`terminal_reason: timeout`) or its turn limit is the agent's behaviour and is graded as before. `FENCEBENCH_OPENCODE_STALL_MINUTES` still sets the idle limit when the new variable is absent. The vibe host has no idle detection.
+
 ## Permissions
 
 By default the agent runs with `--permission-mode bypassPermissions`: the workspace is disposable and nobody is there to answer prompts. Where that is not allowed, `--permissions accept-edits` auto-accepts file edits and allows only the tools listed in `--allowed-tools` plus the arm's `allowed_tools`; everything else is denied and the denial count is recorded (`permission_denials` in `agent.json`). Results under the two modes are not comparable; a report should say which was used.

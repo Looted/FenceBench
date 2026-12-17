@@ -105,7 +105,7 @@ export interface JudgeCallOptions {
 /** Attempts per judge pass: a call that fails, or answers something unparseable or incomplete, is repeated up to this many times in all. */
 export const JUDGE_ATTEMPTS = 3;
 
-function sleepMs(ms: number): void {
+export function sleepMs(ms: number): void {
   if (ms > 0) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 }
 

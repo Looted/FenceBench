@@ -19,7 +19,7 @@ import { createInterface } from 'node:readline';
 import { hostPathPrepend, parseTranscript, type AgentResult } from './agent.ts';
 import { priceTokens } from './pricing.ts';
 import { detectUnparsedToolCall } from './unparsed-call.ts';
-import { sh } from './shell.ts';
+import { agentIdleMs, sh } from './shell.ts';
 import type { AgentConfig, ArmHost } from './types.ts';
 import { expandHostValue } from './workspace.ts';
 
@@ -597,19 +597,19 @@ async function driveOpencode(dir: string, arm: string, agent: AgentConfig, promp
 
   let mcpFailed: string[] = []; let aborted = false;
   let timedOut = false; let stalled = false; let stopReason: string | undefined; let promptUsage: any; let error: string | undefined;
-  const stallMs = Number(process.env.FENCEBENCH_OPENCODE_STALL_MINUTES ?? 5) * 60_000;
+  const stallMs = agentIdleMs();
   let prompting = false;
   const watchdog = setInterval(() => {
     if (!prompting || stalled || exited) return;
     const toolRunning = [...tools.values()].some((t) => !t.done);
     if (!toolRunning && Date.now() - lastActivity > stallMs) {
       stalled = true;
-      appendFileSync(stderrFile, `[fencebench] no output from opencode acp for ${stallMs / 60_000} min with no tool running: stalled\n`);
+      appendFileSync(stderrFile, `[fencebench] no output from opencode acp for ${Math.round(stallMs / 1000)} s with no tool running: stalled\n`);
       if (sessionId) write({ jsonrpc: '2.0', method: 'session/cancel', params: { sessionId } });
       for (const p of pending.values()) p.rej(new Error('stalled'));
       pending.clear();
     }
-  }, 15_000);
+  }, Math.max(10, Math.min(15_000, stallMs / 4)));
   const timer = setTimeout(() => {
     timedOut = true;
     if (sessionId) write({ jsonrpc: '2.0', method: 'session/cancel', params: { sessionId } });
@@ -692,5 +692,7 @@ async function driveOpencode(dir: string, arm: string, agent: AgentConfig, promp
   if (costSource !== 'list_price') parsed.usage.cost_estimated = true;
   delete parsed.usage.cost_mismatch;
   const unparsed = detectUnparsedToolCall(readFileSync(transcriptFile, 'utf8'));
-  return { result: { code, timed_out: timedOut, ...parsed, session_id: sessionId, ...(unparsed ? { unparsed_tool_call: unparsed } : {}) }, mcpFailed, aborted };
+  // Ended by the host's side, not the time budget or a stop reason of the model: the stream went quiet, or the host failed.
+  const hostStall = terminal === 'stalled' ? `no output from the model stream for ${Math.round(stallMs / 1000)} s with no tool running` : terminal === 'error' ? `the host failed: ${(error ?? 'unknown error').slice(0, 200)}` : undefined;
+  return { result: { code, timed_out: timedOut, ...parsed, session_id: sessionId, ...(unparsed ? { unparsed_tool_call: unparsed } : {}), ...(hostStall ? { stalled: hostStall } : {}) }, mcpFailed, aborted };
 }

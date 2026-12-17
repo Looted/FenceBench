@@ -249,6 +249,10 @@ export interface Grade {
   judge?: { answers: JudgeAnswer[]; model: string; cost_usd: number; tokens?: ModelTokens; earlier_passes?: Array<{ model: string; cost_usd: number }>; passes?: number; effort?: string; pass_answers?: JudgeAnswer[][] };
   /** The session ended with (or a scripted-user turn contained) tool calls written as plain text that never ran. Flag only: grading is unchanged. */
   unparsed_tool_calls?: boolean;
+  /** The host ended the session without the agent finishing it: no output from the model stream for FENCEBENCH_AGENT_IDLE_SECONDS, or the host crashed or hung without a final answer. The step is invalid (`invalid_reason: 'agent_stalled'`), not graded. */
+  agent_stalled?: { reason: string };
+  /** The scripted user's reply (or a permission answer) was lost after its retries: the step is invalid (`invalid_reason: 'user_sim_lost'`), not graded as if the user had said nothing. */
+  user_sim_lost?: { reason: string };
   /** The session's last turn ended on a tool call written as text that never ran: the step is invalid (`invalid_reason: 'unparsed_tool_call'`), not graded. */
   unparsed_tool_call?: { where: 'reasoning' | 'text'; excerpt: string };
   outcome: OutcomeClass;

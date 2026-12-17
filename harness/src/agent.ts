@@ -3,7 +3,7 @@ import { STORE_TOOL } from './store-tools.ts';
 import { homedir } from 'node:os';
 import { join, isAbsolute } from 'node:path';
 import { ARMS_DIR, HARNESS_DIR } from './config.ts';
-import { stream } from './shell.ts';
+import { agentIdleMs, stream } from './shell.ts';
 import { KIBI_TELEMETRY_ENV, withKibiTelemetry } from './telemetry.ts';
 import { priceTokens } from './pricing.ts';
 import type { AgentConfig, ArmHost, ModelTokens, SurfacePoint, Usage } from './types.ts';
@@ -31,6 +31,46 @@ export interface AgentResult {
   evidence?: Array<{ turn: number; kind: 'lookup' | 'hook'; name: string; text: string }>;
   /** The session's last turn ended on a tool call written as text (in reasoning or the answer) that the host never ran: a model fault, the step is invalid. */
   unparsed_tool_call?: { where: 'reasoning' | 'text'; excerpt: string };
+  /**
+   * The harness ended the session, or the host did, without the agent finishing it, and not for a budget: no output from the model
+   * stream for FENCEBENCH_AGENT_IDLE_SECONDS with no tool running (the endpoint stalled), or the host crashed or hung without a final
+   * answer. An infrastructure fault, not the agent's behaviour: the step is invalid (`agent_stalled`), not graded. A session cut off by
+   * `--timeout` (the time budget) is not this: the agent kept working.
+   */
+  stalled?: string;
+  /** The scripted user's reply, or a permission answer, was lost after its retries; the step is invalid (`user_sim_lost`). */
+  user_sim_lost?: string;
+}
+
+/**
+ * Follows a Claude Code stream-json transcript as it arrives and says whether a tool call is open (a `tool_use` without its
+ * `tool_result` yet): a long test run or build is a quiet stretch with work going on, not a stall.
+ */
+export class ToolBusyTracker {
+  private buf = '';
+  private open = new Set<string>();
+  feed(chunk: string): void {
+    this.buf += chunk;
+    const lines = this.buf.split('\n');
+    this.buf = lines.pop() ?? '';
+    for (const line of lines) {
+      let ev: any; try { ev = JSON.parse(line); } catch { continue; }
+      const content = ev?.message?.content;
+      if (!Array.isArray(content)) continue;
+      for (const b of content) {
+        if (ev.type === 'assistant' && b?.type === 'tool_use' && typeof b.id === 'string') this.open.add(b.id);
+        if (ev.type === 'user' && b?.type === 'tool_result') this.open.delete(String(b.tool_use_id));
+      }
+    }
+  }
+  get busy(): boolean { return this.open.size > 0; }
+}
+
+/** Whether a Claude Code session died on the host's side: no result event, killed or crashed after it had started, not by the time budget and not by the idle limit (which is reported on its own). */
+export function claudeHostStall(r: { code: number | null; timed_out: boolean; idle_stalled?: boolean }, parsed: { terminal_reason?: string; final_answer?: string }): string | undefined {
+  if (r.idle_stalled) return undefined;
+  if (!r.timed_out && parsed.terminal_reason === 'killed_without_result' && !parsed.final_answer?.trim()) return `the host ended without a result and without a final answer (exit ${r.code})`;
+  return undefined;
 }
 
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
@@ -144,16 +184,20 @@ export async function runAgentWithHost(dir: string, arm: string, agent: AgentCon
     writeFileSync(join(dir, 'user-mcp.json'), JSON.stringify({ mcpServers: { approvals: { command: process.execPath, args: [join(HARNESS_DIR, 'src', 'arm-tools', 'user-approver.ts'), '--dir', dir] } } }, null, 2));
   }
   writeFileSync(join(dir, `agent-command${sfx}.json`), JSON.stringify({ cmd: 'claude', args, env_overrides: { ...(host.env ?? {}), ...KIBI_TELEMETRY_ENV } }, null, 2));
+  const tracker = new ToolBusyTracker();
   const r = await stream('claude', args, {
     cwd: ws,
     env,
     stdoutFile: join(dir, `transcript${sfx}.jsonl`),
     stderrFile: join(dir, `agent-stderr${sfx}.log`),
     timeoutMs: agent.timeout_minutes * 60_000,
+    idle: { ms: agentIdleMs(), busy: () => tracker.busy, onStdout: (c) => tracker.feed(c) },
   });
   const parsed = parseTranscript(readFileSync(join(dir, `transcript${sfx}.jsonl`), 'utf8'));
   parsed.usage.wall_seconds = Math.round(r.duration_ms / 1000);
-  return { code: r.code, timed_out: r.timed_out, ...parsed };
+  const stalled = r.idle_stalled ? `no output from the model stream for ${Math.round(agentIdleMs() / 1000)} s with no tool running` : claudeHostStall(r, parsed);
+  if (r.idle_stalled) parsed.terminal_reason = 'stalled';
+  return { code: r.code, timed_out: r.timed_out, ...parsed, ...(stalled ? { stalled } : {}) };
 }
 
 /**
@@ -438,6 +482,7 @@ export function mergeAgentResults(parts: AgentResult[]): AgentResult {
   out.code = last.code; out.terminal_reason = last.terminal_reason; out.final_answer = last.final_answer;
   // Only the last part's ending counts: a resumed session that went on to act is not a turn that ended on the call.
   if (last.unparsed_tool_call) out.unparsed_tool_call = last.unparsed_tool_call; else delete out.unparsed_tool_call;
+  if (last.stalled) out.stalled = last.stalled; else delete out.stalled;
   out.evidence = out.evidence!.slice(0, 60);
   return out;
 }

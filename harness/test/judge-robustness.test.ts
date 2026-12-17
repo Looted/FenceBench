@@ -212,6 +212,19 @@ test('the endpoint call streams: the answer arrives in chunks and is returned in
       await once(child, 'close');
       assert.match(JSON.parse(o).message, /no complete answer within/);
     } finally { slow.closeAllConnections(); slow.close(); }
+    // a call that goes quiet is given up on after FENCEBENCH_JUDGE_IDLE_SECONDS, well before the overall limit
+    const hung = createServer((_req, res) => { res.writeHead(200, { 'content-type': 'text/event-stream' }); res.write(sse({ choices: [{ delta: { reasoning_content: 'a' } }] }).replace('data: [DONE]\n\n', '')); });
+    hung.listen(0, '127.0.0.1');
+    await once(hung, 'listening');
+    try {
+      const started = Date.now();
+      const child = spawn(process.execPath, [join(import.meta.dirname, '..', 'src', 'openai-structured.ts')], { env: { ...process.env, FENCEBENCH_JUDGE_BASE_URL: `http://127.0.0.1:${(hung.address() as AddressInfo).port}/v1`, FENCEBENCH_JUDGE_TIMEOUT_SECONDS: '30', FENCEBENCH_JUDGE_IDLE_SECONDS: '0.5' } });
+      let o = ''; child.stdout.on('data', (d) => { o += d; });
+      child.stdin.end(JSON.stringify({ model: 'coder', system: 's', prompt: 'p' }));
+      await once(child, 'close');
+      assert.match(JSON.parse(o).message, /no data from the endpoint for/);
+      assert.ok(Date.now() - started < 10_000);
+    } finally { hung.closeAllConnections(); hung.close(); }
   } finally { server.closeAllConnections(); server.close(); }
 });
 
