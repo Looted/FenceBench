@@ -88,6 +88,8 @@ async function main(): Promise<void> {
   const idleMs = Math.min(envSeconds('FENCEBENCH_JUDGE_IDLE_SECONDS', 300) * 1000, timeoutMs);
   const body = JSON.stringify({
     model, temperature: Number(process.env.FENCEBENCH_JUDGE_TEMPERATURE ?? 0), stream: true, stream_options: { include_usage: true },
+    // A runaway generation streams without end, so neither limit above stops it early; a token cap does (a cut-off answer is an error and is retried).
+    max_tokens: envSeconds('FENCEBENCH_JUDGE_MAX_TOKENS', 32768),
     ...(effort ? { reasoning_effort: effort } : {}), messages: [{ role: 'system', content: system }, { role: 'user', content: prompt }],
   });
   const r = await post(new URL(`${base}/chat/completions`), { 'content-type': 'application/json', accept: 'text/event-stream, application/json', ...(key ? { authorization: `Bearer ${key}` } : {}) }, body, timeoutMs, idleMs);
