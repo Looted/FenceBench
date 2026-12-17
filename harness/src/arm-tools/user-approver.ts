@@ -48,7 +48,7 @@ serve('approvals', '0.1.0', [{
     const ctxFile = join(dir, 'user-context.json');
     const ctx = existsSync(ctxFile) ? JSON.parse(readFileSync(ctxFile, 'utf8')) : {};
     const a = askPermission(dir, ctx, tool, args.input ?? {}, reason);
-    log({ tool, input: args.input, reason, decision: a.allow ? 'allow' : 'deny', message: a.message, why: a.why, cost_usd: a.cost_usd });
+    log({ tool, input: args.input, reason, decision: a.allow ? 'allow' : 'deny', message: a.message, why: a.why, cost_usd: a.cost_usd, ...(a.lost ? { lost: a.lost } : {}) });
     return JSON.stringify(a.allow ? { behavior: 'allow', updatedInput: args.input ?? {} } : { behavior: 'deny', message: a.message || 'The user declined.' });
   },
 }]);

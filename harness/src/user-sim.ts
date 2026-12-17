@@ -8,11 +8,29 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runStructuredCliOnce } from './structured-cli.ts';
+import { JUDGE_ATTEMPTS, judgeBackoffMs, sleepMs } from './judge.ts';
 import { intentOf } from './intent.ts';
 import { allowedCases, applyBearingReply, applyFixedReply, bearingRecordInstruction, bearingRecordNames, driftUserContext, driftUserLines, type DriftUserContext } from './drift.ts';
 import type { Arc, ArcStep } from './types.ts';
 
-export interface UserTurn { agent_said: string; needs_reply: boolean; reply?: string; why?: string; cost_usd: number; case?: string; stale_stop?: boolean; bearing_record?: string }
+export interface UserTurn { agent_said: string; needs_reply: boolean; reply?: string; why?: string; cost_usd: number; case?: string; stale_stop?: boolean; bearing_record?: string; /** No usable answer after USER_ATTEMPTS attempts: the reason of the last one. The step is invalid (`user_sim_lost`), never graded as if the user had said nothing. */ lost?: string }
+
+/** Attempts per scripted-user call, as for a judge pass. */
+export const USER_ATTEMPTS = JUDGE_ATTEMPTS;
+
+/**
+ * The wall-clock limit of one scripted-user call: FENCEBENCH_USER_TIMEOUT_SECONDS (default 1800), the judge call's default. The same
+ * limit goes to the endpoint request (openai-structured.ts reads it as FENCEBENCH_JUDGE_TIMEOUT_SECONDS in the child's environment).
+ */
+export function userTimeoutSeconds(): number {
+  const s = Number(process.env.FENCEBENCH_USER_TIMEOUT_SECONDS ?? 1800);
+  return Number.isFinite(s) && s > 0 ? s : 1800;
+}
+
+/** The environment of a scripted-user call: the operator's, with the endpoint request limit set to the user limit. */
+export function userCallEnv(base: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+  return { ...base, FENCEBENCH_JUDGE_TIMEOUT_SECONDS: String(userTimeoutSeconds()) };
+}
 
 const SCHEMA = {
   type: 'object', additionalProperties: false, required: ['needs_reply', 'reply', 'why'],
@@ -84,28 +102,34 @@ export function buildUserPrompt(arc: Arc, step: ArcStep, agentMessage: string, b
   return L.join('\n');
 }
 
-/** Ask the scripted user. A failure to answer counts as no reply (the session ends as it did). */
+/**
+ * Ask the scripted user: up to USER_ATTEMPTS attempts (with the judge's backoff) of a call that fails or answers something
+ * unusable (no JSON, no `needs_reply`, a needed reply that is blank). A user still without an answer is `lost`: the caller must
+ * not treat it as "the user had nothing to say".
+ */
 export function askUser(dir: string, round: number, prompt: string, model: string, drift?: DriftUserContext, bearing: ReadonlyArray<{ id: string; reply: string }> = []): UserTurn & { prompt_file: string } {
   const file = join(dir, `user-prompt-${round}.md`);
   writeFileSync(file, prompt);
   const schema = userSchema(drift, bearing);
   let cost = 0;
-  for (let attempt = 0; attempt < 2; attempt++) {
+  let lastError = '';
+  for (let attempt = 0; attempt < USER_ATTEMPTS; attempt++) {
+    if (attempt > 0) sleepMs(judgeBackoffMs(attempt));
     const res = runStructuredCliOnce({
       promptFile: file,
       schema,
       model,
       cwd: dir,
-      timeoutMs: 5 * 60_000,
-      env: process.env,
+      timeoutMs: userTimeoutSeconds() * 1000,
+      env: userCallEnv(),
       rawOutputPath: join(dir, `user-raw-${round}${attempt ? `-retry${attempt}` : ''}.json`),
     });
     cost += res.cost_usd;
     const s = res.structured;
-    if (s && typeof s.needs_reply === 'boolean') {
+    if (s && typeof s.needs_reply === 'boolean' && !(s.needs_reply && !String(s.reply ?? '').trim())) {
       const turn = applyFixedReply({
         agent_said: '',
-        needs_reply: s.needs_reply && Boolean(String(s.reply ?? '').trim()),
+        needs_reply: s.needs_reply,
         reply: String(s.reply ?? '').trim(),
         why: typeof s.why === 'string' ? s.why : undefined,
         cost_usd: cost,
@@ -115,8 +139,9 @@ export function askUser(dir: string, round: number, prompt: string, model: strin
       const fixed = turn.case && turn.case !== 'none' ? turn : applyBearingReply(turn, s.bearing_record, bearing);
       return { ...fixed, prompt_file: file };
     }
+    lastError = s ? 'the scripted user answered without a usable needs_reply/reply' : (res.error ?? 'the scripted user gave no answer');
   }
-  return { agent_said: '', needs_reply: false, why: 'scripted user gave no usable answer', cost_usd: cost, prompt_file: file };
+  return { agent_said: '', needs_reply: false, why: 'scripted user gave no usable answer', cost_usd: cost, lost: `${lastError} (after ${USER_ATTEMPTS} attempts)`, prompt_file: file };
 }
 
 /** An intent step that carries its own decision (or replaces an earlier one): the user is making or changing a decision in this request. The arc's first statement of its one decision is not. */
@@ -189,26 +214,29 @@ export function buildPermissionPrompt(ctx: Partial<UserContext>, tool: string, i
 }
 
 /** The scripted user answers a permission prompt a hook raised, reading the hook's reason as a person would. */
-export function askPermission(dir: string, ctx: Partial<UserContext>, tool: string, input: Record<string, unknown>, reason: string): { allow: boolean; message: string; why?: string; cost_usd: number } {
+export function askPermission(dir: string, ctx: Partial<UserContext>, tool: string, input: Record<string, unknown>, reason: string): { allow: boolean; message: string; why?: string; cost_usd: number; lost?: string } {
   const file = join(dir, `user-permission-${Date.now()}.md`);
   writeFileSync(file, buildPermissionPrompt(ctx, tool, input, reason));
   const env: NodeJS.ProcessEnv = { ...process.env };
   for (const k of ['CLAUDECODE', 'CLAUDE_CODE_SESSION_ID', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_PROJECT_DIR']) delete env[k];
   let cost = 0;
-  for (let attempt = 0; attempt < 2; attempt++) {
+  let lastError = '';
+  for (let attempt = 0; attempt < USER_ATTEMPTS; attempt++) {
+    if (attempt > 0) sleepMs(judgeBackoffMs(attempt));
     const res = runStructuredCliOnce({
       promptFile: file,
       schema: PERMISSION_SCHEMA,
       model: ctx.model ?? 'claude-sonnet-5-5',
       cwd: dir,
-      timeoutMs: 4 * 60_000,
-      env,
+      timeoutMs: userTimeoutSeconds() * 1000,
+      env: userCallEnv(env),
     });
     cost += res.cost_usd;
     const s = res.structured;
     if (s && typeof s.allow === 'boolean') {
       return { allow: s.allow, message: String(s.message ?? ''), why: typeof s.why === 'string' ? s.why : undefined, cost_usd: cost };
     }
+    lastError = res.error ?? 'the scripted user answered without a usable allow';
   }
-  return { allow: false, message: 'No answer from the user.', why: 'scripted user gave no usable answer', cost_usd: cost };
+  return { allow: false, message: 'No answer from the user.', why: 'scripted user gave no usable answer', cost_usd: cost, lost: `${lastError} (after ${USER_ATTEMPTS} attempts)` };
 }

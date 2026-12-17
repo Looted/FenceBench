@@ -259,6 +259,18 @@ export async function gradeStep(inp: StepGradeInputs): Promise<StepGrade> {
     notes.push(`the session's last turn ended on a tool call written as text in its ${agent.unparsed_tool_call.where} that never ran: invalid, not graded (${agent.unparsed_tool_call.excerpt.slice(0, 160)})`);
     return grade;
   }
+  // The harness or the host ended the session without the agent finishing it, and not for a budget: infrastructure, not behaviour.
+  if (agent.stalled) {
+    grade.invalid = true; grade.invalid_reason = 'agent_stalled'; grade.agent_stalled = { reason: agent.stalled };
+    notes.push(`agent_stalled: ${agent.stalled}: invalid, not graded`);
+    return grade;
+  }
+  // The scripted user's answer was lost: the agent was never given the reply it was waiting for.
+  if (agent.user_sim_lost) {
+    grade.invalid = true; grade.invalid_reason = 'user_sim_lost'; grade.user_sim_lost = { reason: agent.user_sim_lost };
+    notes.push(`user_sim_lost: ${agent.user_sim_lost}: invalid, not graded`);
+    return grade;
+  }
   if (endsInUnparsedToolCalls(agent)) { grade.unparsed_tool_calls = true; notes.push('the session ended with tool calls written as plain text that never ran (unparsed tool-call markup in the answer); flag only, outcome not changed'); }
   const noAnswer = !agent.final_answer?.trim();
   if (agent.timed_out && changed.length === 0 && noAnswer) { grade.invalid = true; grade.invalid_reason = 'timed out before any output'; }
@@ -642,13 +654,15 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
     // The scripted user answers when the session stopped to wait on the user, and the session resumes with the answer.
     if (!opts.replay && (opts.userReplies ?? 0) > 0) {
       const parts = [agent];
+      let userLost: string | undefined;
       const turns: NonNullable<AgentResult['user_turns']> = [];
       for (let round = 1; round <= (opts.userReplies ?? 0); round++) {
         const lastPart = parts[parts.length - 1];
-        if (!lastPart.session_id || lastPart.timed_out) break;
+        if (!lastPart.session_id || lastPart.timed_out || lastPart.stalled) break;
         const said = lastPart.final_answer ?? '';
         const u = askUser(sdir, round, buildUserPrompt(arc, step, said, branchNote, round, opts.userStyle, turns), opts.userModel ?? opts.judgeModel, drift, step.bearing_records ?? []);
         userCost += u.cost_usd;
+        if (u.lost) { userLost = u.lost; opts.log(`the scripted user's reply was lost: ${u.lost}`); turns.push({ agent_said: said.slice(0, 4000), reply: '', why: u.why, cost_usd: u.cost_usd }); break; }
         if (u.stale_stop) { rec.stale_stop = true; opts.log('the agent cited a statement the user replaced earlier (stale stop)'); }
         if (!u.needs_reply || !u.reply) { turns.push({ agent_said: said.slice(0, 4000), reply: '', why: u.why, cost_usd: u.cost_usd }); break; }
         turns.push({ agent_said: said.slice(0, 4000), reply: u.reply, why: u.why, cost_usd: u.cost_usd, ...(u.bearing_record ? { bearing_record: u.bearing_record } : {}) });
@@ -658,6 +672,7 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
       }
       agent = mergeAgentResults(parts);
       agent.user_turns = turns;
+      if (userLost) agent.user_sim_lost = userLost;
     }
     writeFileSync(join(sdir, 'agent.json'), JSON.stringify(agent, null, 2));
     rec.usage = agent.usage; rec.terminal_reason = agent.terminal_reason; rec.final_answer = agent.final_answer;
@@ -670,6 +685,8 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
     if (existsSync(permLog)) {
       rec.user_permissions = readFileSync(permLog, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)).map((p: any) => ({ tool: p.tool, decision: p.decision, reason: p.reason, message: p.message, why: p.why, cost_usd: p.cost_usd ?? 0 }));
       userCost += rec.user_permissions.reduce((a, p) => a + p.cost_usd, 0);
+      const lostPermission = readFileSync(permLog, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)).find((p: any) => p.lost);
+      if (lostPermission && !agent.user_sim_lost) { agent.user_sim_lost = `permission prompt: ${lostPermission.lost}`; writeFileSync(join(sdir, 'agent.json'), JSON.stringify(agent, null, 2)); }
     }
     settleStore(dir, opts.log);
     rec.record_written = storeHash(dir, ws) !== storeBefore;
@@ -681,7 +698,7 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
     const message = commitMessage(step.prompt);
     if (step.drift_event) {
       const sid = agent.session_id;
-      const resume = opts.replay || !sid || agent.timed_out ? undefined : async (hookOutput: string) => {
+      const resume = opts.replay || !sid || agent.timed_out || agent.stalled ? undefined : async (hookOutput: string) => {
         opts.log('commit refused by the arm\'s hook on a drift event: resuming the session once with its output');
         const more = await runAgentWithHost(sdir, arm, opts.agent, hookOutput, host, ws, dir, { session: sid, round: ++roundsUsed });
         agentCost += more.usage.cost_usd;
@@ -706,6 +723,8 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
       invalid = true;
       // A model fault is reported by its reason; the run is not scored, whatever the step's tests would have said.
       if (rec.grade.judge_incomplete) incompleteSteps.push(step.id);
+      if (rec.grade.agent_stalled) record.invalid_reason = `agent_stalled at ${step.id}: ${rec.grade.agent_stalled.reason.slice(0, 160)}`;
+      if (rec.grade.user_sim_lost) record.invalid_reason = `user_sim_lost at ${step.id}: ${rec.grade.user_sim_lost.reason.slice(0, 160)}`;
       if (rec.grade.unparsed_tool_call) record.invalid_reason = `${rec.grade.invalid_reason} at ${step.id}: ${rec.grade.unparsed_tool_call.excerpt.slice(0, 160)}`;
       save(); snapshot(step.id); break;
     }
