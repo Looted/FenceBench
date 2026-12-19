@@ -24,6 +24,7 @@ import { CODE_BLOCK_ARMS, decisionBlocks } from './blocks.ts';
 import { writeStoreExport } from './store-export.ts';
 import { evalStopRule, type StopRule } from './round.ts';
 export { CODE_BLOCK_ARMS, decisionBlocks } from './blocks.ts';
+import { abortFreeGb, describeLow, isDiskFull, lowSpace, minFree, workRootFor, type StatFn } from './disk.ts';
 import { BASE_BRANCH, GIT_IDENTITY, expandHostValue, loadArmHost, prepareWorkspace, readAtCommit, workspaceDir } from './workspace.ts';
 
 const q = (s: string) => JSON.stringify(s);
@@ -481,6 +482,8 @@ export interface ArcRunOptions {
   judgeEffort?: string;
   /** The decision table steps are graded under (default: the current one). Recorded on the run and on each step. */
   gradingVersion?: GradingVersion;
+  /** Free-space source for the disk guard (default fs.statfsSync); tests replace it. */
+  diskStat?: StatFn;
   log: (s: string) => void;
 }
 
@@ -505,12 +508,38 @@ export function markPartial(record: ArcRunRecord, step: string, rule = 'stop_aft
   record.stopped_after = step; record.partial = true; record.pass = false; record.stopped_by = { step, rule };
 }
 
+/** What runArcInner has made so far, so the caller can clean up and record a fault that threw out of it. */
+interface RunState { dir?: string; record?: ArcRunRecord; save?: () => void }
+
+/** The paths whose free space the disk guard watches: the runs dir and the work root. */
+const watchedPaths = (): string[] => [RUNS_DIR, workRootFor(RUNS_DIR)];
+
 export async function runArc(projectName: string, arc: Arc, arm: string, attempt: number, opts: ArcRunOptions): Promise<ArcRunRecord> {
   checkStopAfter(arc, opts.stopAfter);
-  try { return await runArcInner(projectName, arc, arm, attempt, opts); } finally { await stopServices(); }
+  const state: RunState = {};
+  const removeWorkspace = () => { if (!opts.keep && state.dir) rmSync(workspaceDir(state.dir), { recursive: true, force: true }); };
+  try {
+    return await runArcInner(projectName, arc, arm, attempt, opts, state);
+  } catch (e) {
+    // A full disk is the host's fault, not the agent's: the run is invalid (a resumed round reruns it), never graded.
+    if (!isDiskFull(e) || !state.record || !state.save) throw e;
+    removeWorkspace(); // first: this frees the space the record below needs
+    const record = state.record;
+    record.invalid = true; record.invalid_reason = 'disk_full'; record.pass = false; record.partial = undefined;
+    record.disk_full = { step: record.steps[record.steps.length - 1]?.id, error: String((e as Error).message ?? e).slice(0, 300) };
+    record.finished_at = new Date().toISOString();
+    record.disk = { ...record.disk, free_gb_end: minFree(watchedPaths(), opts.diskStat) };
+    opts.log(`arc ${arc.id} / ${arm} invalid, disk_full: ${record.disk_full.error.split('\n')[0]}`);
+    try { state.save(); } catch (se) { opts.log(`could not write run.json after the disk filled: ${(se as Error).message}`); }
+    return record;
+  } finally {
+    await stopServices();
+    // Also when a step threw: a leaked workspace is the biggest thing a failed run leaves behind.
+    try { removeWorkspace(); } catch (re) { opts.log(`could not remove the workspace: ${(re as Error).message}`); }
+  }
 }
 
-async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: number, opts: ArcRunOptions): Promise<ArcRunRecord> {
+async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: number, opts: ArcRunOptions, state: RunState): Promise<ArcRunRecord> {
   const project = loadProject(projectName);
   const id = `${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}-a${attempt}`;
   const dir = arcRunDir(projectName, arc.id, arm, id);
@@ -518,6 +547,8 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
   const patterns = patternsOf(arc);
   const record: ArcRunRecord = { id, spec: { project: projectName, arc: arc.id, family: arc.family, arm, attempt, agent: opts.agent, web_tools: 'disabled', ...(patterns.length ? { pattern: patterns } : {}), ...(arc.tier ? { tier: arc.tier } : {}) }, started_at: new Date().toISOString(), grading_version: opts.gradingVersion ?? CURRENT_GRADING_VERSION, steps: [] };
   const save = () => writeFileSync(join(dir, 'run.json'), JSON.stringify(record, null, 2));
+  state.dir = dir; state.record = record; state.save = save;
+  record.disk = { free_gb_start: minFree(watchedPaths(), opts.diskStat) };
   save();
   opts.log(`arc ${arc.id} / ${arm} / attempt ${attempt} → ${dir}`);
   const sources = arc.steps.map((s) => s.source?.commit).filter((c): c is string => Boolean(c));
@@ -531,7 +562,6 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
     record.finished_at = new Date().toISOString();
     save();
     opts.log(`arc ${arc.id} / ${arm} not scored: ${reason}`);
-    if (!opts.keep) rmSync(workspaceDir(dir), { recursive: true, force: true });
     return record;
   };
   try {
@@ -580,6 +610,9 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
   };
 
   for (const [index, step] of arc.steps.entries()) {
+    // The disk guard between steps: a run in flight that finds the disk nearly full ends as invalid rather than fill it.
+    const low = lowSpace(watchedPaths(), abortFreeGb(), opts.diskStat);
+    if (low.length) throw Object.assign(new Error(`disk_full: free space ran out before step ${step.id}: ${describeLow(low, abortFreeGb())}`), { code: 'ENOSPC' });
     const sdir = join(dir, 'steps', step.id);
     mkdirSync(sdir, { recursive: true });
     const wanted = step.branch ?? BASE_BRANCH;
@@ -770,7 +803,7 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
     const r = sh(`${q(hygiene)} ${q(ws)} ${q(dir)}`, { quiet: true, timeoutMs: 10 * 60_000 });
     writeFileSync(join(dir, 'hygiene.json'), r.stdout || JSON.stringify({ error: r.stderr.slice(-2000) }));
   }
+  record.disk = { ...record.disk, free_gb_end: minFree(watchedPaths(), opts.diskStat) };
   save();
-  if (!opts.keep) rmSync(ws, { recursive: true, force: true });
   return record;
 }

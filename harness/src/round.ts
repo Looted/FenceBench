@@ -200,31 +200,37 @@ export function settledReason(q: Question, rows: Row[]): string | undefined {
 export interface Task { q: Question; arm: string; attempt: number }
 export type Launcher = (t: Task) => Promise<void>;
 
-/** Run every (arm, attempt) not already finished, up to `lanes` at a time, until the round-stop rules settle the answer. Then write the summary and DONE. */
-export async function runQuestion(q: Question, launch: Launcher, log: (s: string) => void = () => {}): Promise<{ stop_reason?: string; not_started: number; rows: Row[] }> {
+/**
+ * Run every (arm, attempt) not already finished, up to `lanes` at a time, until the round-stop rules settle the answer. Then write the summary and DONE.
+ * `guard` runs before each run starts (the free-space check: it may wait, or answer 'exit' to start nothing more; runs in flight finish, no DONE is written, `disk_full` is set).
+ */
+export async function runQuestion(q: Question, launch: Launcher, log: (s: string) => void = () => {}, guard?: () => Promise<'ok' | 'exit'>): Promise<{ stop_reason?: string; not_started: number; rows: Row[]; disk_full?: boolean }> {
   mkdirSync(q.runs_dir, { recursive: true });
   const done = new Set(collectRows(q).filter((r) => r.status !== 'invalid').map((r) => `${r.arm}\u0000${r.attempt}`));
   const pending: Task[] = [];
   for (let attempt = 1; attempt <= q.attempts; attempt++) for (const arm of q.arms) if (!done.has(`${arm}\u0000${attempt}`)) pending.push({ q, arm, attempt });
   if (done.size) log(`${q.key}: ${done.size} run(s) already finished, skipped`);
-  let next = 0; let stop_reason: string | undefined;
+  let next = 0; let stop_reason: string | undefined; let diskExit = false; let skipped = 0;
   const running = new Set<Promise<void>>();
   const fill = () => {
-    while (running.size < q.lanes && next < pending.length && !stop_reason) {
+    while (running.size < q.lanes && next < pending.length && !stop_reason && !diskExit) {
       stop_reason = settledReason(q, collectRows(q));
       if (stop_reason) { log(`${q.key}: no new runs, ${stop_reason}`); break; }
       const t = pending[next++];
-      const p: Promise<void> = launch(t).catch((e) => log(`${q.key}: ${t.arm}/a${t.attempt} failed: ${(e as Error).message}`)).finally(() => { running.delete(p); });
+      const start = async () => { if (guard && (await guard()) === 'exit') { diskExit = true; skipped++; return; } await launch(t); };
+      const p: Promise<void> = start().catch((e) => log(`${q.key}: ${t.arm}/a${t.attempt} failed: ${(e as Error).message}`)).finally(() => { running.delete(p); });
       running.add(p);
     }
   };
   fill();
   while (running.size) { await Promise.race(running); fill(); }
   const rows = collectRows(q);
-  const not_started = pending.length - next;
+  const not_started = pending.length - next + skipped;
+  if (diskExit) stop_reason = stop_reason ?? 'disk_full: not enough free space, runs not started';
   writeSummary(q, rows, stop_reason, not_started);
-  writeFileSync(join(q.runs_dir, 'DONE'), `${new Date().toISOString()}\n`);
-  return { stop_reason, not_started, rows };
+  // A round cut short by a full disk is not done: no DONE marker, a resume (the same command) runs what is missing.
+  if (!diskExit) writeFileSync(join(q.runs_dir, 'DONE'), `${new Date().toISOString()}\n`);
+  return { stop_reason, not_started, rows, ...(diskExit ? { disk_full: true } : {}) };
 }
 
 export function writeSummary(q: Question, rows: Row[], stop_reason: string | undefined, not_started: number): void {

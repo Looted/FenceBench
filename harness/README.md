@@ -75,8 +75,22 @@ A fault of the infrastructure is never graded as the agent's behaviour. The step
 | `user_sim_lost` | the scripted user's reply (or a permission answer) had no usable answer after 3 attempts with backoff. The call is the judge's streamed call with its own limit, `FENCEBENCH_USER_TIMEOUT_SECONDS` (default 1800); attempts back off by `FENCEBENCH_JUDGE_RETRY_BACKOFF_MS`. It works for every `FENCEBENCH_JUDGE_CLI` (claude, grok, openai) |
 | `agent_stalled` | the session was ended by the harness or the host without the agent finishing: the model stream produced no output for `FENCEBENCH_AGENT_IDLE_SECONDS` (default 900) with no tool call open, or the host crashed or hung without a result and a final answer |
 | `unparsed_tool_call` | see above |
+| `disk_full` | a step failed with ENOSPC ("No space left on device"), or free space fell below `FENCEBENCH_ABORT_FREE_GB` before a step. The run is invalid with `invalid_reason: "disk_full"` (and `disk_full: {step, error}`), its workspace is removed first, and a resumed round reruns it |
 
 `agent_stalled` is decided on the signal "no stdout from the host for the idle limit while no tool call is open": OpenCode's ACP stream (message and reasoning chunks count) and Claude Code's stream-json output. A tool call in flight (a long test run) is work, not silence, so a slow but working agent, or one that keeps emitting tokens, never trips it. OpenCode resumes a stalled session once with `Continue.` (as before) and only a session still stalled after that is invalid. A session that reached `--timeout` (`terminal_reason: timeout`) or its turn limit is the agent's behaviour and is graded as before. `FENCEBENCH_OPENCODE_STALL_MINUTES` still sets the idle limit when the new variable is absent. The vibe host has no idle detection.
+
+#### Disk guard
+
+A full host disk can keep the VM or WSL distribution from starting at all, so the harness stops starting work well before that. Free space (`fs.statfsSync`) is checked on the runs dir and the work root (`FENCEBENCH_WORK_ROOT`, else `<runs>/_w`). `run.json` records `disk.free_gb_start` and `disk.free_gb_end` (the smaller of the two).
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `FENCEBENCH_MIN_FREE_GB` | 30 | `fencebench round` starts no new run while either path has less free space. It logs the path and the free GB, then polls. Runs in flight continue |
+| `FENCEBENCH_DISK_WAIT_SECONDS` | 300 | the poll interval while waiting |
+| `FENCEBENCH_DISK_FULL_EXIT` | unset | `1`: do not wait; start nothing more, let runs in flight finish, write no `DONE` marker and exit with code 3. The same command resumes the round |
+| `FENCEBENCH_ABORT_FREE_GB` | 5 | a run in flight that finds less than this before a step ends as invalid `disk_full` (freeing its workspace) instead of filling the disk |
+
+Workspaces are removed in a `finally` (unless `--keep`), so a run that throws no longer leaks one. `fencebench disk` prints the sizes of the work root and the runs dir and the free space where they live; run it now and then during a long round.
 
 ## Permissions
 
