@@ -200,6 +200,7 @@ test('the endpoint call streams: the answer arrives in chunks and is returned in
     const out = await run({});
     assert.equal(body.stream, true);
     assert.equal(body.reasoning_effort, 'xhigh');
+    assert.equal(body.max_tokens, 32768);
     assert.deepEqual(out, { type: 'result', result: '{"ok":true}', model: 'coder', usage: { completion_tokens: 9 }, total_cost_usd: 0 });
     // the overall limit is FENCEBENCH_JUDGE_TIMEOUT_SECONDS
     const slow = createServer((_req, res) => { res.writeHead(200, { 'content-type': 'text/event-stream' }); res.write(': keep-alive\n\n'); });
