@@ -2,7 +2,7 @@
 
 Predictions: `results/predictions-opencode-coder-downstream-rare-2026-12-18.md` (frozen at 067a9b60).
 
-**Data loss:** all 16 runs finished and were scored (Dec 18, 16:06 to 19:52 Warsaw; every job exited 0; the disk guard never fired). The runs directory was later removed during another round's disk-full cleanup on Dec 19, so transcripts, run.json files and step diffs are lost. Only the lane logs survive. They give each step's grade and agent time. P1, P3 and P5 need transcripts and cannot be scored.
+**Data loss:** all 16 runs finished and were scored (Dec 18, 16:06 to 19:52 Warsaw; every job exited 0; the disk guard never fired). The runs directory was later deleted on Dec 19 in an owner-approved D: cleanup of Dec 14-18 run folders, so transcripts, run.json files and step diffs are lost. Only the lane logs survive. They give each step's grade and agent time. P1, P3 and P5 need transcripts and cannot be scored.
 
 Builds:
 - `kibi-dev` (bench-dev1218) = develop 5658c40bc
