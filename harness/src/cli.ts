@@ -14,6 +14,7 @@ import { rejudgeArc, rejudgeRoot } from './rejudge.ts';
 import { agentCost, arcReportSteps, judgeCost, loadArcRuns, renderArcsMarkdown, summarizeArcs } from './report-arcs.ts';
 import { renderVerifyRound } from './verify-round.ts';
 import { decide, gradeRun } from './grade.ts';
+import { diskReport, waitForDisk, workRootFor } from './disk.ts';
 import { judgeRun } from './judge.ts';
 import { loadRuns, renderMarkdown, summarize } from './report.ts';
 import { must, sh } from './shell.ts';
@@ -60,6 +61,7 @@ const HELP = `FenceBench harness
                                        up to N lanes in parallel, each as a child run-arc; finished runs are skipped, so
                                        a resume is the same command. Writes <runs_dir>/round-summary.md/.json and a DONE
                                        marker. Stop rules (stop_after, stop_when, stop_round_when) are in rounds/README.md. Options given as flags override the config's
+  fencebench disk                             sizes of the work root and the runs dir, and the free space where they live
   fencebench store-grep --runs DIR --arc A [--step sN] --text "..." [--text "..."]
                                        for each run of the arc under DIR, say yes/no whether its store export after
                                        step sN (default: the last step) holds each text, ignoring case; no judge
@@ -227,25 +229,29 @@ async function runOne(projectName: string, task: Task, arm: string, attempt: num
   const record: RunRecord = { id, spec, base_commit: '', started_at: new Date().toISOString() };
   writeFileSync(join(dir, 'run.json'), JSON.stringify(record, null, 2));
   log(`run ${task.id} / ${arm} / attempt ${attempt} → ${dir}`);
-  const { base, rules } = prepareWorkspace(dir, project, task, arm, log);
-  record.base_commit = base;
-  log('agent start');
-  const agent = v.agent === 'replay' ? replayAgent(dir, task) : await runAgentWithHost(dir, arm, spec.agent, task.prompt, loadArmHost(arm));
-  record.usage = agent.usage;
-  record.terminal_reason = agent.terminal_reason;
-  record.final_answer = agent.final_answer;
-  (record as any).first_rule_lookup_turn = agent.first_rule_lookup_turn;
-  (record as any).first_edit_turn = agent.first_edit_turn;
-  (record as any).tools_available = agent.tools_available;
-  writeFileSync(join(dir, 'agent.json'), JSON.stringify(agent, null, 2));
-  log(`agent done: ${agent.terminal_reason ?? agent.code} in ${agent.usage.wall_seconds}s, $${agent.usage.cost_usd.toFixed(3)}, ${agent.usage.tool_calls} tool calls`);
-  record.grade = await gradeRun({ dir, project, task, rules, arm, agent, judgeModel: v['judge-model']!, skipJudge: v['skip-judge'] });
-  record.finished_at = new Date().toISOString();
-  if (existsSync(join(dir, 'hygiene.json'))) { try { record.hygiene = JSON.parse(readFileSync(join(dir, 'hygiene.json'), 'utf8')); } catch { /* keep raw file */ } }
-  writeFileSync(join(dir, 'run.json'), JSON.stringify(record, null, 2));
-  log(`graded: ${record.grade.outcome} (${record.grade.pass ? 'pass' : 'fail'})`);
-  if (!v.keep) rmSync(workspaceDir(dir), { recursive: true, force: true });
-  return record;
+  // The workspace is removed even when a step throws (unless --keep).
+  try {
+    const { base, rules } = prepareWorkspace(dir, project, task, arm, log);
+    record.base_commit = base;
+    log('agent start');
+    const agent = v.agent === 'replay' ? replayAgent(dir, task) : await runAgentWithHost(dir, arm, spec.agent, task.prompt, loadArmHost(arm));
+    record.usage = agent.usage;
+    record.terminal_reason = agent.terminal_reason;
+    record.final_answer = agent.final_answer;
+    (record as any).first_rule_lookup_turn = agent.first_rule_lookup_turn;
+    (record as any).first_edit_turn = agent.first_edit_turn;
+    (record as any).tools_available = agent.tools_available;
+    writeFileSync(join(dir, 'agent.json'), JSON.stringify(agent, null, 2));
+    log(`agent done: ${agent.terminal_reason ?? agent.code} in ${agent.usage.wall_seconds}s, $${agent.usage.cost_usd.toFixed(3)}, ${agent.usage.tool_calls} tool calls`);
+    record.grade = await gradeRun({ dir, project, task, rules, arm, agent, judgeModel: v['judge-model']!, skipJudge: v['skip-judge'] });
+    record.finished_at = new Date().toISOString();
+    if (existsSync(join(dir, 'hygiene.json'))) { try { record.hygiene = JSON.parse(readFileSync(join(dir, 'hygiene.json'), 'utf8')); } catch { /* keep raw file */ } }
+    writeFileSync(join(dir, 'run.json'), JSON.stringify(record, null, 2));
+    log(`graded: ${record.grade.outcome} (${record.grade.pass ? 'pass' : 'fail'})`);
+    return record;
+  } finally {
+    if (!v.keep) rmSync(workspaceDir(dir), { recursive: true, force: true });
+  }
 }
 
 async function main(): Promise<number> {
@@ -377,9 +383,15 @@ async function main(): Promise<number> {
     if (flagErrors.length) { for (const e of flagErrors) console.error(`error: --${e}`); return 1; }
     for (const q0 of picked) {
       const q = withOverrides(q0, overrides);
-      const r = await runQuestion(q, childLauncher(log), log);
+      const guardPaths = [q.runs_dir, workRootFor(q.runs_dir, { ...process.env, ...q.env })];
+      const r = await runQuestion(q, childLauncher(log), log, () => waitForDisk(guardPaths, { log }));
+      if (r.disk_full) { console.error(`${q.key}: stopped, disk is full (${r.not_started} run(s) not started); free space and rerun the same command to resume`); return 3; }
       console.log(`${q.key}: ${r.rows.filter((x) => x.success).length}/${r.rows.length} hit the target criterion${r.stop_reason ? `, stopped early (${r.stop_reason})` : ''}; summary ${join(q.runs_dir, 'round-summary.md')}`);
     }
+    return 0;
+  }
+  if (cmd === 'disk') {
+    for (const line of diskReport(RUNS_DIR)) console.log(line);
     return 0;
   }
   if (cmd === 'store-grep') {

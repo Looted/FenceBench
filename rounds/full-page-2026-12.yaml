@@ -10,6 +10,10 @@ project: papra
 runs_dir: runs/rounds/full-page-2026-12
 env:
   FENCEBENCH_OPENCODE_MCP_WAIT_SECONDS: "90"   # mem0's cold start is ~46 s
+  # Every answered judge and scripted-user call on this endpoint took under 4 minutes; a call that runs past 10 minutes
+  # (runaway reasoning keeps data flowing, so the idle limit does not catch it) is retried instead of waited out.
+  FENCEBENCH_JUDGE_TIMEOUT_SECONDS: "600"
+  FENCEBENCH_USER_TIMEOUT_SECONDS: "600"
 # kibi_build: set on the run machine to the directory that holds the Kibi packs (the .tgz files of the release build),
 # for example ~/fb/kibi-builds/<name>/packs; it becomes KIBI_SOURCE_PACKS
 defaults:

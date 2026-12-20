@@ -577,6 +577,10 @@ export interface ArcRunRecord {
   /** The equivalence audit of this run's container, taken after the arm's setup and before the first session. A failed audit makes the run invalid: it is not scored. */
   audit?: AuditResult;
   invalid_reason?: string;
+  /** Free space (GB, the smaller of the runs dir and the work root) when the run started and ended. */
+  disk?: { free_gb_start?: number; free_gb_end?: number };
+  /** Set with `invalid_reason: disk_full`: the step the disk filled at, and the error. */
+  disk_full?: { step?: string; error: string };
   /** The agents-md arm's rendered file: its size and the budget it was checked against. */
   /** For arms that deliver only part of the store: decisions in the store, decisions placed, files they were placed in. */
   delivered?: { decisions: number; placed: number; files: number };
