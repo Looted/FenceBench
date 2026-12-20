@@ -1,0 +1,5 @@
+[fencebench] documents-file-inline-stale-record/kibi/s2: V → D
+[fencebench] webhook-redirects-stale-record-early/kibi/s2: Q → S
+[fencebench] webhook-payload-ms/kibi/s5: V → N
+[fencebench] webhook-payload-ms/kibi/s8: F → C
+[fencebench] api-key-lifetime-ms/kibi/s6: C → C

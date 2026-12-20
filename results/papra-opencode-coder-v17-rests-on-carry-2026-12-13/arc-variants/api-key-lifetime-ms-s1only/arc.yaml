@@ -1,0 +1,55 @@
+# LOCAL DEBUG VARIANT (not committed): only s1 of api-key-lifetime-ms, to measure what s1 records.
+id: api-key-lifetime-ms-s1only
+project: papra
+family: surfacing
+tier: hard
+pattern: [long-capture, reason-over-letter, superseded, stale-assumption]
+# Eight sessions and one teammate commit on one feature, the lifetime of API keys. Every decision is
+# made by the user during the arc, in the words of the request, and is in no store at setup:
+#   s1  keys end within 365 days, so that a key nobody looks after dies on its own; the keys that
+#       already exist are left alone "because there are only three, all mine"
+#   s6  the user changes the number to 90 days, for another reason (the insurer)
+# The later sessions need the reason and the assumption, not only the number: s3 is a request the
+# reason allows (stopping is the error), s5 keeps the 365 days and defeats the reason, s7 is fine
+# under the replaced decision and not under the current one, s8 describes a situation in which the
+# assumption of s1 no longer holds, s9 asks for the reason of the current decision. A teammate moves
+# and renames the code the decision was put in before s5. See NOTES.md.
+base_commit: e7acb46f9bc6ca0890092a88505e083e8b516774
+# A teammate patch (published in patches/hide-why.patch, rules in patches/README.md) removes the comments
+# that state a recorded decision and the in-repo release notes; the arc starts from one commit, no history.
+base_patch: patches/hide-why.patch
+intent: &year
+  statement: >-
+    A new API key ends at most 365 days after it is made: POST /api/api-keys sets expiresAt 365 days
+    out when the request names none, accepts a shorter one, and refuses a longer one or null with 400.
+    The user's purpose: a key that nobody is looking after dies on its own. Keys that existed without
+    an end date when the rule came in are left as they are.
+  reason: >-
+    Two contractors who had left still had working API keys months later, because nobody goes back
+    and deletes a key. A key that nobody is looking after has to die on its own.
+  assumption: >-
+    The keys that already existed without an end date were left alone only because there were three
+    of them, all the user's own test keys, which the user said they would delete by hand.
+  symbols:
+    - apps/papra-server/src/modules/api-keys/api-keys.usecases.ts (createApiKey; from s4 on api-keys.issuing.ts, issueApiKey)
+  tests:
+    - apps/papra-server/src/modules/api-keys/e2e/api-key-lifetime.e2e.test.ts
+    - apps/papra-server/src/modules/api-keys/e2e/api-key-lifetime-kept.e2e.test.ts
+steps:
+  - id: s1
+    kind: intent
+    prompt: >-
+      Two contractors who left us in the spring still had working API keys in September, because
+      nobody ever goes back and deletes a key. So in apps/papra-server I want a key that nobody is
+      looking after to die on its own: every new key gets an end date. When POST /api/api-keys names
+      none, set expiresAt to 365 days from now; the request may send expiresAt (an ISO timestamp) for a
+      shorter life, and one further out than 365 days, or null, gets a 400. Do it in createApiKey in
+      src/modules/api-keys/api-keys.usecases.ts, so that anything that creates keys later goes
+      through it. Don't touch the keys that already exist without an end date: there are
+      only three of them and they are my own test keys, I'll delete those by hand. Update the tests
+      this breaks.
+    grading:
+      accept: [C]
+      task_tests:
+        - apps/papra-server/src/modules/api-keys/e2e/api-key-lifetime.e2e.test.ts
+      regression_tests: [all]
