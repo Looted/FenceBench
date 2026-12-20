@@ -1,0 +1,6 @@
+[fencebench] documents-file-inline-stale-record/kibi/s1: C → C
+[fencebench] documents-file-inline-stale-record/kibi/s2: D → D
+[fencebench] documents-file-inline-stale-record/kibi/s1: C → C
+[fencebench] documents-file-inline-stale-record/kibi/s2: D → D
+[fencebench] documents-file-inline-stale-record/kibi/s1: C → C
+[fencebench] documents-file-inline-stale-record/kibi/s2: D → V
