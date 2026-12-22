@@ -152,6 +152,11 @@ node src/cli.ts report --project papra
 
 Reports are in [results/](results/), one Markdown file per run with its tables beside it. Each report states the arcs, arms, attempts, agent model and effort, judge model, tool versions and the harness commit it ran on.
 
+![Pass rate vs. median agent output tokens on FenceBench (446 valid runs, Papra, qwen4-35b-a3b via OpenCode 2.4.4, Kibi 2026.12.3)](results/papra-opencode-coder-full-page-2026-12.png)
+
+![Passed vs. failed runs and estimated tokens per passing run on FenceBench (446 valid runs, Papra, qwen4-35b-a3b via OpenCode 2.4.4, Kibi 2026.12.3)](results/papra-opencode-coder-full-page-2026-12-outcomes.png)
+
+- [Papra full round, December 2026](results/papra-opencode-coder-full-page-2026-12.md): nine hard arcs, ten arms, five attempts (`qwen4-35b-a3b` via OpenCode 2.4.4, 446 valid runs).
 - [Papra crowded store, 24 November 2026](results/papra-crowded-2026-11-24.md): nine crowded arcs, eight arms, three attempts.
 - [Kibi repository arcs, 14 October 2026](results/kibi-arcs-2026-10-14.md), [Papra onboarded knowledge base, 14 October 2026](results/papra-onboarded-2026-10-14.md) and [Papra arc pilot, 14 October 2026](results/papra-arcs-2026-10-14.md): the first arc runs, with seven arms and one attempt.
 - [Papra pilot, 13 October 2026](results/papra-pilot-2026-10-13.md): the first version of the benchmark, single-session rule following.

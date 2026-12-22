@@ -21,6 +21,10 @@ Config: [rounds/full-page-2026-12.yaml](../rounds/full-page-2026-12.yaml).
 
 ## Accuracy
 
+![Pass rate vs. median agent output tokens on FenceBench (446 valid runs, Papra, qwen4-35b-a3b via OpenCode 2.4.4, Kibi 2026.12.3)](papra-opencode-coder-full-page-2026-12.png)
+
+![Passed vs. failed runs and estimated tokens per passing run on FenceBench (446 valid runs, Papra, qwen4-35b-a3b via OpenCode 2.4.4, Kibi 2026.12.3)](papra-opencode-coder-full-page-2026-12-outcomes.png)
+
 There are 446 valid runs; the 4 invalid ones are judge answers still incomplete at the 65,536 cap. The intervals are Wilson 95% intervals.
 
 | Arm | Passed | Rate | 95% CI |
