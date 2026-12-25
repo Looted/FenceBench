@@ -9,6 +9,18 @@ ws="$1"; rules="$2"; run="$3"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 versions="$(cat "$here/versions.env")"; eval "$versions"
 
+# Kibi's optional local-semantic plugin (arm kibi-models) has no pinned npm version: it comes from a source build.
+# Checked before anything is installed.
+if [ -n "${FENCEBENCH_KIBI_LOCAL_SEMANTIC:-}" ]; then
+  [ -n "${KIBI_SOURCE_PACKS:-}" ] || { echo "kibi arm: FENCEBENCH_KIBI_LOCAL_SEMANTIC=1 needs KIBI_SOURCE_PACKS (@getkibi/plugin-local-semantic has no pinned npm version)" >&2; exit 1; }
+  semantic_packs=()
+  for name in getkibi-plugin-local-semantic getkibi-plugin-sdk; do
+    found=("$KIBI_SOURCE_PACKS"/"$name"-[0-9]*.tgz)
+    [ "${#found[@]}" -eq 1 ] && [ -f "${found[0]}" ] || { echo "kibi arm: expected one $name-<version>.tgz in $KIBI_SOURCE_PACKS" >&2; exit 1; }
+    semantic_packs+=("${found[0]}")
+  done
+fi
+
 # Project-local Kibi, one directory above the workspace (the plugin's MCP launcher
 # finds kibi-mcp by walking up from the workspace), so the project's own
 # package.json and lockfile stay untouched.
@@ -184,4 +196,56 @@ if [ -n "${FENCEBENCH_KIBI_HINTS:-}" ] && [ -n "${KIBI_SEARCH_HINTS:-}" ] && [ "
     p.kibi = p.kibi ?? {}; p.kibi.plugins = [...(p.kibi.plugins ?? []), { package: "kibi-plugin-search-hints", capabilities: { "kibi.search-hints.v1": { mode: "replace" } } }];
     fs.writeFileSync("package.json", JSON.stringify(p, null, 2) + "\n");'
   echo "search hints: $(basename "$hints") ($reqs requirements)" > "$run/search-hints.txt"
+fi
+
+# Kibi's offline neural plugin, installed as its README says: a dev dependency of the project, activated in
+# package.json#kibi.plugins with the README's modes (the ones `kibi bootstrap` offers). Only with
+# FENCEBENCH_KIBI_LOCAL_SEMANTIC=1 (arm kibi-models). The harness commits package.json and the lockfile with the rest
+# of the setup, before the agent starts.
+if [ -n "${FENCEBENCH_KIBI_LOCAL_SEMANTIC:-}" ]; then
+  # The dependency spec ends up in package.json, which the agent reads: the packs are copied beside the workspace so
+  # it is a short relative path and not the build's location.
+  mkdir -p ../packs && cp "${semantic_packs[@]}" ../packs/
+  specs=()
+  for f in "${semantic_packs[@]}"; do specs+=("../packs/$(basename "$f")"); done
+  if [ -f pnpm-lock.yaml ]; then pnpm add -D -w "${specs[@]}" > "$run/local-semantic-install.log" 2>&1
+  elif [ -f bun.lock ] || [ -f bun.lockb ]; then bun add -d "${specs[@]}" > "$run/local-semantic-install.log" 2>&1
+  else npm install --save-dev --no-audit --no-fund "${specs[@]}" > "$run/local-semantic-install.log" 2>&1
+  fi || { tail -20 "$run/local-semantic-install.log" >&2; exit 1; }
+  # Fail here rather than run the arm without its models.
+  node --input-type=module -e 'await import("@getkibi/plugin-local-semantic")' >> "$run/local-semantic-install.log" 2>&1 || { tail -20 "$run/local-semantic-install.log" >&2; exit 1; }
+  # A package manager may rewrite node_modules/.bin: keep the arm's kibi there.
+  ln -sf "$run/kibi/node_modules/.bin/kibi" node_modules/.bin/kibi
+  # Kibi allows one `replace` provider per capability, so another plugin's `replace` of the classifier gives way
+  # (Kibi's own repository configures its plugin-jev there).
+  RUN_OUT="$run/local-semantic.txt" node -e '
+    const fs = require("fs"); const p = JSON.parse(fs.readFileSync("package.json", "utf8"));
+    const pkg = "@getkibi/plugin-local-semantic";
+    const caps = {
+      "kibi.semantic-classifier.v1": { mode: "replace" },
+      "kibi.vocabulary-alignment.v1": { mode: "augment" },
+      "kibi.property-alignment.v1": { mode: "augment" },
+      "kibi.ontology-pack.v1": { mode: "augment" },
+    };
+    p.kibi = p.kibi ?? {};
+    const notes = [];
+    let own = { package: pkg, capabilities: {} };
+    const others = [];
+    for (const entry of p.kibi.plugins ?? []) {
+      if (entry.package === pkg) { own = entry; continue; }
+      const capabilities = { ...entry.capabilities };
+      for (const [id, c] of Object.entries(caps)) {
+        if (c.mode === "replace" && capabilities[id]?.mode === "replace") { delete capabilities[id]; notes.push(`removed: ${entry.package} replace of ${id}`); }
+      }
+      if (Object.keys(capabilities).length) others.push({ ...entry, capabilities });
+    }
+    p.kibi.plugins = [...others, { ...own, capabilities: { ...own.capabilities, ...caps } }];
+    if (p.kibi.declinedPlugins) p.kibi.declinedPlugins = p.kibi.declinedPlugins.filter((d) => d !== pkg);
+    fs.writeFileSync("package.json", JSON.stringify(p, null, 2) + "\n");
+    const lines = [
+      `local semantic: ${process.argv.slice(1).join(" ")}`,
+      ...Object.entries(caps).map(([id, c]) => `${id}: ${c.mode}`),
+      ...notes,
+    ];
+    fs.writeFileSync(process.env.RUN_OUT, lines.join("\n") + "\n");' "${specs[@]##*/}"
 fi

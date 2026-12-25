@@ -26,6 +26,7 @@ An arm decides how a project's rules (`projects/<name>/rules/*.yaml`) reach the 
 | `kibi` | Rules imported as firm requirements with tests and symbol links; the kibi-claude plugin (hooks, skills, MCP) installed. | Empty knowledge base after `kibi init`; the plugin's own skill is the only instruction. | Kibi |
 | `kibi-conv` | (arc mode only) | As `kibi`, plus the same one-sentence convention the other arms get, saying decisions are recorded as Kibi requirements. | Kibi, told where decisions live |
 | `kibi-hints` | (arc mode only) | As `kibi`, plus Kibi's search-hints plugin (the same embedding model as `memory-embed`). The `kibi` arm runs without it. | Kibi with its embedding hints |
+| `kibi-models` | (arc mode only) | As `kibi`, with Kibi's built-in offline models on: the bundled search hints, and the local-semantic plugin installed from a source build. | Kibi with its offline models |
 
 The tracker and memory stores (`harness/src/arm-tools/{tracker,memory}-mcp.ts`) are passive by construction: nothing fires when the agent reads or edits code, the agent has to ask. That is the property the arc families test.
 

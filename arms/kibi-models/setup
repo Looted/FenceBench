@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Arm `kibi-models`: the Kibi arm with Kibi's built-in offline models on: the bundled search-hints plugin left
+# active, and the local-semantic plugin installed from the source build (needs KIBI_SOURCE_PACKS). Its counterpart
+# is the plain `kibi` arm. Everything else is the kibi arm's setup.
+export FENCEBENCH_KIBI_BUNDLED_HINTS=1
+export FENCEBENCH_KIBI_LOCAL_SEMANTIC=1
+exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../kibi/setup" "$@"

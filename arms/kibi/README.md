@@ -39,3 +39,6 @@ offers it), the setup installs `kibi-plugin-search-hints` (`KIBI_SEARCH_HINTS` i
 dependency with the project's package manager and activates it in `package.json#kibi.plugins` (mode
 `replace`), as the plugin's README says. `kb_search` then shows embedding-based hints when its lexical answer
 is weak or abstains. The run directory's `search-hints.txt` records it. Off before v7 (November 2026).
+
+Local semantic models: with `FENCEBENCH_KIBI_LOCAL_SEMANTIC=1` (set by [kibi-models](../kibi-models/README.md))
+the setup also installs `@getkibi/plugin-local-semantic` and activates it in `package.json#kibi.plugins`.
