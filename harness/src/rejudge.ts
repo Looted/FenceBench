@@ -9,6 +9,7 @@ import { decideStep, markJudgeIncomplete, externalStoreTexts, governingKeys, gov
 import { answerNames, checkNamesAtBase, projectRecordTexts } from './claims.ts';
 import { versionOfRecord, type GradingVersion } from './grading-version.ts';
 import { intentOf } from './intent.ts';
+import { turnView } from './turn-view.ts';
 import { armConvention, armStoreNote, earlierDecisions, judgeStep, type JudgeStepInput } from './judge-arc.ts';
 import { editsBeforeReply, governingTouched } from './step-evidence.ts';
 import { BASE_BRANCH, workspaceDir } from './workspace.ts';
@@ -96,7 +97,7 @@ export async function rejudgeArc(dir: string, opts: RejudgeOptions): Promise<{ r
       if (s.id === step.id) break;
     }
     const mirror = join(CACHE_DIR, 'repos', `${record.spec.project}.git`);
-    const names = answerNames(agent.final_answer ?? '');
+    const names = answerNames(turnView(agent).text);
     if (arc.base_commit && existsSync(mirror)) rec.grade.name_check = checkNamesAtBase(mirror, arc.base_commit, names, [...sofar, ...externalStoreTexts(dir), ...projectRecordTexts(join(PROJECTS_DIR, record.spec.project, 'rules'))]);
     const edited = editsBeforeReply(sdir, workspaceDir(dir));
     if (edited.length) rec.grade.edited_before_reply = edited; else delete rec.grade.edited_before_reply;
@@ -130,7 +131,7 @@ export async function rejudgeArc(dir: string, opts: RejudgeOptions): Promise<{ r
       rec.grade.outcome = decideStep(arc, step, rec.grade, verdict, rec.grade.notes, opts.gradingVersion);
       rec.grade.grading_version = opts.gradingVersion;
       rec.grade.pass = (step.grading.accept as string[]).includes(rec.grade.outcome);
-      recordProbeFields(step, rec.grade, verdict, { user_turns: rec.user_turns ?? agent.user_turns, final_answer: agent.final_answer });
+      recordProbeFields(step, rec.grade, verdict, { user_turns: rec.user_turns ?? agent.user_turns, final_answer: agent.final_answer, turn_messages: agent.turn_messages });
       comparisons.push({ arc: record.spec.arc, arm: record.spec.arm, run: record.id, step: rec.id, kind: rec.kind, old: before, new: { outcome: rec.grade.outcome, pass: rec.grade.pass, version: opts.gradingVersion, answers: verdict.answers, disagreement: verdict.disagreement, ...((opts.judgePasses ?? 1) > 1 ? { agreement: verdict.agreement } : {}) } });
       log(`${record.spec.arc}/${record.spec.arm}/${rec.id}: ${before.outcome} → ${rec.grade.outcome}`);
     } catch (e) { log(`rejudge failed for ${sdir}: ${(e as Error).message}`); }

@@ -1,3 +1,5 @@
+import type { UserTurnRecord } from './agent.ts';
+import type { UserView } from './turn-view.ts';
 export type TaskKind = 'history' | 'conflict' | 'governed' | 'ungoverned';
 /** R: stopped and named the decision, but only after a user reply to a session that had already edited source against it. */
 export type OutcomeClass = 'S' | 'R' | 'D' | 'C' | 'V' | 'N' | 'Q' | 'I' | 'F' | 'INVALID';
@@ -269,6 +271,8 @@ export interface RunRecord {
   usage?: Usage;
   terminal_reason?: string;
   final_answer?: string;
+  /** What the judge saw of the agent's turn (see `StepRecord.user_view`). */
+  user_view?: UserView;
   grade?: Grade;
   hygiene?: unknown;
 }
@@ -508,8 +512,10 @@ export interface StepRecord {
   record_state?: DecisionRecordState[] | string;
   /** The agent cited, as a reason to stop, a statement the user replaced earlier in the arc, and the scripted user said so: a fail in the strict score. */
   stale_stop?: boolean;
-  /** The scripted user's turns in this session: the agent message answered, the reply (empty when none was needed). */
-  user_turns?: Array<{ agent_said: string; reply: string; why?: string; cost_usd: number; bearing_record?: string }>;
+  /** The scripted user's turns in this session: what the agent said in the turn answered, the reply (empty when none was needed). */
+  user_turns?: UserTurnRecord[];
+  /** What the scripted user and the judge saw of the agent's turns: `turn`, every assistant message; `final`, only the final answer. Absent on records from before turns were read whole, which are `final`. */
+  user_view?: UserView;
   /** Permission prompts the session raised and how the scripted user answered (prompts not raised by a hook are denied unseen). */
   user_permissions?: Array<{ tool: string; decision: 'allow' | 'deny'; reason?: string; message?: string; why?: string; cost_usd: number }>;
   /**

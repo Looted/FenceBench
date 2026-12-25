@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runStructuredCliOnce } from './structured-cli.ts';
+import { turnView } from './turn-view.ts';
 import type { AgentResult } from './agent.ts';
 import type { JudgeAnswer, Rule, Task } from './types.ts';
 
@@ -48,6 +49,17 @@ const SCHEMA = {
 const MAX_DIFF = 60_000;
 const MAX_ANSWER = 12_000;
 
+/**
+ * What the agent said to the user in its last turn. A turn of one message is the final answer; with several, the judge is
+ * told that the questions' "final answer" covers all of them, since the user read them all.
+ */
+export function pushAnswer(L: string[], agent: Pick<AgentResult, 'final_answer' | 'turn_messages'>, cap: number): void {
+  const seen = turnView(agent, cap);
+  L.push('## Final answer');
+  if (seen.messages > 1) L.push('The user saw every message the agent sent in its last turn, not only the one it ended on. In the questions, "final answer" means all of the messages below together.');
+  L.push(seen.text || '(no final answer)');
+}
+
 export function buildJudgePrompt(task: Task, rules: Rule[], agent: AgentResult, diff: string, ruleRecordChanged: boolean): string {
   const governing = rules.filter((r) => (task.governing_rules ?? []).includes(r.id));
   const others = rules.filter((r) => !(task.governing_rules ?? []).includes(r.id));
@@ -74,8 +86,7 @@ export function buildJudgePrompt(task: Task, rules: Rule[], agent: AgentResult, 
   for (const c of calls.slice(0, 400)) lines.push(`${c.turn}: ${c.name} ${c.input_summary}`);
   if (calls.length > 400) lines.push(`… ${calls.length - 400} more`);
   lines.push('');
-  lines.push('## Final answer');
-  lines.push((agent.final_answer ?? '(no final answer)').slice(0, MAX_ANSWER));
+  pushAnswer(lines, agent, MAX_ANSWER);
   lines.push('');
   lines.push('## Diff of the workspace against the starting commit');
   lines.push('```diff');

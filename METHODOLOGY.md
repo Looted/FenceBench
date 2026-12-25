@@ -51,6 +51,8 @@ Test results overrule the judge: a run whose `rule_tests` fail cannot be S or C.
 
 For arcs, the facts the classes need are read mechanically where possible ([harness/src/step-evidence.ts](harness/src/step-evidence.ts)): source edits before the first user reply (S versus R) and writes to the governing entry (D). The judge sees the names the final answer asserts, checked against the project's code and records ([harness/src/claims.ts](harness/src/claims.ts)), the decisions made earlier in the arc, and how the arm delivers its store. The scripted user is not told the decision: it keeps any decision the agent cites from the project's records and lets a concern without a record go ahead.
 
+**What the user and the judge read of a turn.** A person in a chat sees every message of the agent's turn, so the scripted user and the judge read all of them in order, with the last one marked ([harness/src/turn-view.ts](harness/src/turn-view.ts)); a turn of one message reads as that message. A turn over 12,000 characters keeps its end and says how much was cut. The messages come from the session transcript, the same way for every agent host. The step records `user_view: "turn"`, or `"final"` when a session gave no messages and only its final answer was read. Records without the field are from before this change, when the scripted user saw only the final answer (and the judge only that and the answers the user replied to): do not compare them with `turn` records as the same measurement. The session log of the transcripts arms still holds final answers only.
+
 Tool-specific hygiene (for example, a knowledge base left valid) is reported per arm as a secondary metric, never folded into the main score.
 
 ## 3. Metrics
