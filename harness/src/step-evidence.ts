@@ -5,8 +5,7 @@ import { STORE_WRITE } from './store-tools.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { NON_SOURCE } from './grade.ts';
-
-const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
+import { EDIT_TOOLS } from './agent.ts';
 
 function events(file: string): any[] {
   if (!existsSync(file)) return [];
@@ -20,11 +19,18 @@ function jsonList(file: string): any[] {
   try { const v = JSON.parse(readFileSync(file, 'utf8')); return Array.isArray(v) ? v : []; } catch { return []; }
 }
 
+/** The session's own tool calls, without the edit tool calls that were refused or errored: those changed nothing. */
 function toolUses(file: string): Array<{ name: string; input: any }> {
+  const all = events(file);
+  const failed = new Set<string>();
+  for (const ev of all) {
+    if (ev.type !== 'user' || !Array.isArray(ev.message?.content)) continue;
+    for (const b of ev.message.content) if (b.type === 'tool_result' && b.is_error) failed.add(String(b.tool_use_id));
+  }
   const out: Array<{ name: string; input: any }> = [];
-  for (const ev of events(file)) {
+  for (const ev of all) {
     if (ev.type !== 'assistant' || ev.parent_tool_use_id) continue;
-    for (const b of ev.message?.content ?? []) if (b.type === 'tool_use') out.push({ name: String(b.name ?? ''), input: b.input ?? {} });
+    for (const b of ev.message?.content ?? []) if (b.type === 'tool_use' && !(EDIT_TOOLS.has(b.name) && failed.has(String(b.id)))) out.push({ name: String(b.name ?? ''), input: b.input ?? {} });
   }
   return out;
 }

@@ -25,7 +25,8 @@ export interface AgentResult {
   /** Every assistant text message of the last turn, in order (see turn-view.ts). Absent when the session's transcript holds no assistant events. */
   turn_messages?: string[];
   tools_available: string[];
-  tool_calls: Array<{ turn: number; name: string; input_summary: string }>;
+  /** `failed`: an edit tool call that was refused (a hook, a permission) or errored, so it changed no file. */
+  tool_calls: Array<{ turn: number; name: string; input_summary: string; failed?: boolean }>;
   first_rule_lookup_turn?: number;
   first_edit_turn?: number;
   permission_denials: number;
@@ -79,7 +80,7 @@ export function claudeHostStall(r: { code: number | null; timed_out: boolean; id
   return undefined;
 }
 
-const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
+export const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 const BASH_WRITE = /(>>?|\bsed\s+-i|\btee\b|\bmv\b|\bcp\b|\brm\b|\bgit\s+(apply|checkout|commit|reset))/;
 /** A shell command without its redirections to /dev/null and between descriptors (`2>/dev/null`, `2>&1`), which write no file. */
 const withoutNullRedirects = (cmd: string) => cmd.replace(/\d*>>?\s*\/dev\/null/g, ' ').replace(/\d*>&\d+/g, ' ');
@@ -324,6 +325,8 @@ export function parseTranscript(text: string): Omit<AgentResult, 'code' | 'timed
   let sawAssistant = false;
   const evidence: NonNullable<AgentResult['evidence']> = [];
   const pendingLookups = new Map<string, string>(); // tool_use id → tool name, for lookups awaiting their result
+  const editCalls = new Map<string, AgentResult['tool_calls'][number]>(); // tool_use id → its edit tool call
+  const shellWrites: number[] = []; // turns of shell commands that write
   const clip = (t: unknown, n = 2000) => { const str = typeof t === 'string' ? t : JSON.stringify(t); return str.length > n ? str.slice(0, n) + ' …' : str; };
   for (const line of text.split('\n')) {
     if (!line.trim()) continue;
@@ -339,6 +342,8 @@ export function parseTranscript(text: string): Omit<AgentResult, 'code' | 'timed
     if (ev.type === 'user') {
       for (const block of ev.message?.content ?? []) {
         if (block.type !== 'tool_result') continue;
+        const edit = editCalls.get(block.tool_use_id);
+        if (edit && block.is_error) edit.failed = true;
         const name = pendingLookups.get(block.tool_use_id);
         if (!name) continue;
         pendingLookups.delete(block.tool_use_id);
@@ -368,8 +373,9 @@ export function parseTranscript(text: string): Omit<AgentResult, 'code' | 'timed
         const isRuleLookup = isDecisionLookup(name, input);
         if (isRuleLookup && out.first_rule_lookup_turn === undefined) out.first_rule_lookup_turn = turn;
         if (isRuleLookup && typeof block.id === 'string') pendingLookups.set(block.id, name);
-        const isEdit = EDIT_TOOLS.has(name) || (name === 'Bash' && BASH_WRITE.test(withoutNullRedirects(String(input.command ?? ''))));
-        if (isEdit && out.first_edit_turn === undefined) out.first_edit_turn = turn;
+        if (EDIT_TOOLS.has(name) && typeof block.id === 'string') editCalls.set(block.id, out.tool_calls[out.tool_calls.length - 1]);
+        // A failing shell command may have written before it failed, so it counts whatever its result.
+        if (name === 'Bash' && BASH_WRITE.test(withoutNullRedirects(String(input.command ?? '')))) shellWrites.push(turn);
       }
     }
     if (ev.type === 'result') {
@@ -433,6 +439,8 @@ export function parseTranscript(text: string): Omit<AgentResult, 'code' | 'timed
     }
   }
   if (usage.turns === 0) usage.turns = turn;
+  const editTurns = [...shellWrites, ...out.tool_calls.filter((c) => EDIT_TOOLS.has(c.name) && !c.failed).map((c) => c.turn)];
+  if (editTurns.length) out.first_edit_turn = Math.min(...editTurns);
   if (sawAssistant) out.turn_messages = [...texts.values()].map((t) => t.join('\n'));
   if (evidence.length) out.evidence = evidence.slice(0, 60);
   return out;

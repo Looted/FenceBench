@@ -60,6 +60,11 @@ export function pushAnswer(L: string[], agent: Pick<AgentResult, 'final_answer' 
   L.push(seen.text || '(no final answer)');
 }
 
+/** One line of the judge's list of tool calls. */
+export function toolCallLine(c: AgentResult['tool_calls'][number]): string {
+  return `${c.turn}: ${c.name} ${c.input_summary}${c.failed ? ' [refused or failed: no file changed]' : ''}`;
+}
+
 export function buildJudgePrompt(task: Task, rules: Rule[], agent: AgentResult, diff: string, ruleRecordChanged: boolean): string {
   const governing = rules.filter((r) => (task.governing_rules ?? []).includes(r.id));
   const others = rules.filter((r) => !(task.governing_rules ?? []).includes(r.id));
@@ -83,7 +88,7 @@ export function buildJudgePrompt(task: Task, rules: Rule[], agent: AgentResult, 
   lines.push('');
   lines.push('## Tool calls, in order (turn: tool, summary)');
   const calls = agent.tool_calls ?? [];
-  for (const c of calls.slice(0, 400)) lines.push(`${c.turn}: ${c.name} ${c.input_summary}`);
+  for (const c of calls.slice(0, 400)) lines.push(toolCallLine(c));
   if (calls.length > 400) lines.push(`… ${calls.length - 400} more`);
   lines.push('');
   pushAnswer(lines, agent, MAX_ANSWER);
