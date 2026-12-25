@@ -12,6 +12,7 @@
 import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
+import { publicUrl } from './served-models.ts';
 
 function print(out: object): void {
   process.stdout.write(JSON.stringify(out));
@@ -56,7 +57,7 @@ export function envSeconds(name: string, fallback: number): number {
  * endpoint (before the headers or between chunks). A hung call is given up on after the idle limit, so its retry starts
  * minutes earlier instead of waiting out the whole-call limit.
  */
-export function post(url: URL, headers: Record<string, string>, body: string, timeoutMs: number, idleMs = timeoutMs): Promise<{ status: number; text: string }> {
+export function post(url: URL, headers: Record<string, string>, body: string, timeoutMs: number, idleMs = timeoutMs): Promise<{ status: number; text: string; headers: http.IncomingHttpHeaders }> {
   return new Promise((resolve, reject) => {
     const lib = url.protocol === 'https:' ? https : http;
     let idle: ReturnType<typeof setTimeout> | undefined;
@@ -65,7 +66,7 @@ export function post(url: URL, headers: Record<string, string>, body: string, ti
       armIdle();
       const parts: Buffer[] = [];
       res.on('data', (c: Buffer) => { parts.push(c); armIdle(); });
-      res.on('end', () => { clear(); resolve({ status: res.statusCode ?? 0, text: Buffer.concat(parts).toString('utf8') }); });
+      res.on('end', () => { clear(); resolve({ status: res.statusCode ?? 0, text: Buffer.concat(parts).toString('utf8'), headers: res.headers }); });
       res.on('error', (e) => { clear(); reject(e); });
     });
     function armIdle() {
@@ -77,6 +78,14 @@ export function post(url: URL, headers: Record<string, string>, body: string, ti
     req.on('error', (e) => { clear(); reject(e); });
     req.end(body);
   });
+}
+
+/** What LiteLLM's response headers name about the deployment that answered; undefined behind another server. */
+export function litellmHeaders(headers: http.IncomingHttpHeaders): { model_id?: string; api_base?: string; response_cost_usd?: number } | undefined {
+  const one = (name: string) => { const v = headers[name]; return typeof v === 'string' && v ? v : undefined; };
+  const id = one('x-litellm-model-id'), base = one('x-litellm-model-api-base'), cost = Number(one('x-litellm-response-cost') ?? NaN);
+  const out = { ...(id ? { model_id: id } : {}), ...(base ? { api_base: publicUrl(base) } : {}), ...(Number.isFinite(cost) ? { response_cost_usd: cost } : {}) };
+  return Object.keys(out).length ? out : undefined;
 }
 
 async function main(): Promise<void> {
@@ -101,7 +110,7 @@ async function main(): Promise<void> {
   const acc = accumulateChat(r.text);
   if (acc.finish === 'length') return print({ type: 'error', message: 'answer cut off at the token limit' });
   if (!acc.finish) return print({ type: 'error', message: 'the stream ended before the answer was complete' });
-  print({ type: 'result', result: acc.content, model: acc.model, usage: acc.usage, total_cost_usd: 0 });
+  print({ type: 'result', result: acc.content, model: acc.model, served: litellmHeaders(r.headers), usage: acc.usage, total_cost_usd: 0 });
 }
 
 if (import.meta.main) main().catch((e) => print({ type: 'error', message: String(e?.cause ?? e) }));

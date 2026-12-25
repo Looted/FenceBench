@@ -9,6 +9,7 @@ import { priceTokens } from './pricing.ts';
 import type { AgentConfig, ArmHost, ModelTokens, SurfacePoint, Usage } from './types.ts';
 import { expandHostValue, workspaceDir } from './workspace.ts';
 import { runVibeAgent } from './vibe.ts';
+import { redactSecrets, redactValue } from './arm-secrets.ts';
 import { runOpencodeAgent } from './opencode.ts';
 import { ensureService } from './services.ts';
 import type { UserView } from './turn-view.ts';
@@ -182,6 +183,16 @@ export async function runAgent(dir: string, arm: string, agent: AgentConfig, pro
 export async function runAgentWithHost(dir: string, arm: string, agent: AgentConfig, prompt: string, host: ArmHost, workspace?: string, hostDir = dir, resume?: { session: string; round: number }): Promise<AgentResult> {
   const ws = workspace ?? workspaceDir(dir);
   await ensureService(host, (v) => expandHostValue(v, hostDir, arm), hostDir);
+  const session = () => runSession(dir, arm, agent, prompt, host, ws, hostDir, resume);
+  if (!host.secret_env) return session();
+  try {
+    return redactValue(await session());
+  } finally {
+    redactSecrets([dir, ws]);
+  }
+}
+
+async function runSession(dir: string, arm: string, agent: AgentConfig, prompt: string, host: ArmHost, ws: string, hostDir: string, resume?: { session: string; round: number }): Promise<AgentResult> {
   if (agent.host === 'vibe') return runVibeAgent(dir, arm, agent, prompt, host, ws, hostDir, resume);
   if (agent.host === 'opencode') return runOpencodeAgent(dir, arm, agent, prompt, host, ws, hostDir, resume);
   const env = buildEnv(dir, arm, host, hostDir, Boolean(resume));

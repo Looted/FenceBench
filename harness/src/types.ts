@@ -102,6 +102,8 @@ export interface ArmHost {
   allowed_tools?: string[];
   /** Claude Code user settings for the agent (written to its config dir's settings.json); `${RUN_DIR}` expands in string values. */
   settings?: Record<string, string | number | boolean>;
+  /** Credentials from the operator's environment this arm's setup and agent may see (arm-secrets.ts). */
+  secret_env?: string[];
   /** An MCP configuration file passed with `--mcp-config` (and `--strict-mcp-config`); `${RUN_DIR}` expands. */
   mcp_config?: string;
   /** OpenCode-specific MCP configuration file (used instead of `mcp_config` when present); `${RUN_DIR}` expands. */
@@ -262,7 +264,36 @@ export interface Grade {
   notes: string[];
 }
 
+export type ModelRole = 'agent' | 'judge' | 'user';
+
+/** What a model alias stood for when the run started. `resolved` is `unknown` (with `error`) when the endpoint did not say. */
+export interface ServedModel {
+  alias: string;
+  resolved: string;
+  source: 'model_info' | 'models' | 'none';
+  checked_at: string;
+  model_id?: string;
+  api_base?: string;
+  error?: string;
+}
+
+/** What one answered call named: the response's `model` field and LiteLLM's `x-litellm-*` headers. */
+export interface ServedResponse { model?: string; model_id?: string; api_base?: string; response_cost_usd?: number }
+
+/** The distinct values over a role's answered calls. A proxy may answer `model` with the alias itself. */
+export interface ObservedResponses { models: string[]; model_ids: string[]; api_bases: string[]; responses: number; response_cost_usd?: number }
+
+/** Which concrete models served a run (served-models.ts). The agent's own responses are not visible to the harness. */
+export interface ServedModels {
+  agent?: ServedModel;
+  judge?: ServedModel;
+  user?: ServedModel;
+  observed: Partial<Record<ModelRole, ObservedResponses>>;
+}
+
 export interface RunRecord {
+  /** Absent on runs recorded before this field. */
+  served_models?: ServedModels;
   id: string;
   spec: RunSpec;
   base_commit: string;
@@ -590,6 +621,8 @@ export interface ArcRunRecord {
   /** The agents-md arm's rendered file: its size and the budget it was checked against. */
   /** For arms that deliver only part of the store: decisions in the store, decisions placed, files they were placed in. */
   delivered?: { decisions: number; placed: number; files: number };
+  /** Which concrete model each role's alias stood for; absent on runs recorded before this field. */
+  served_models?: ServedModels;
   /** Version of the decision table the run's step outcomes were graded under (grading-version.ts); absent: v1. */
   grading_version?: string;
   agents_md?: { rules: number; bytes: number; estimated_tokens: number; token_budget: number; budget_source: string; fits: boolean };
