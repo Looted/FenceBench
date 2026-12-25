@@ -20,6 +20,7 @@ import { expandHostValue } from './workspace.ts';
 import { priceTokens } from './pricing.ts';
 import { sh } from './shell.ts';
 import { KIBI_TELEMETRY_ENV, withKibiTelemetry } from './telemetry.ts';
+import { redactText } from './arm-secrets.ts';
 
 const HOST_ONLY_ENV = /^(CLAUDECODE|CLAUDE_CODE_\w+|CLAUDE_CONFIG_DIR|CLAUDE_COWORK_\w+|CLAUDE_MEMORY_STORES|CLAUDE_ADDITIONAL_DIRECTORIES|CCR_\w+|VIBE_\w+|MISTRAL_API_KEY)$/;
 
@@ -203,8 +204,11 @@ async function runVibeAttempt(dir: string, arm: string, agent: AgentConfig, prom
   const home = join(dir, 'vibe-home');
   const plugins = resume && existsSync(join(home, 'plugins.json')) ? JSON.parse(readFileSync(join(home, 'plugins.json'), 'utf8')) as PluginInfo[] : prepareVibeHome(home, ws, arm, host, hostDir, agent);
   const hookTypes: Record<string, string> = Object.assign({}, ...plugins.map((p) => p.hooks));
-  const mcpServers = acpMcpServers(host.mcp_config ? expandHostValue(host.mcp_config, hostDir, arm) : undefined);
   const env = vibeEnv(home, arm, host, hostDir);
+  // Vibe starts stdio servers with the environment listed for them, not its own: the arm's credentials are listed too.
+  const secrets = (host.secret_env ?? []).filter((n) => env[n]).map((name) => ({ name, value: env[name]! }));
+  const mcpServers = acpMcpServers(host.mcp_config ? expandHostValue(host.mcp_config, hostDir, arm) : undefined)
+    .map((s) => (s.command ? { ...s, env: [...s.env, ...secrets] } : s));
   const cmd = process.env.FENCEBENCH_VIBE_ACP ?? 'vibe-acp';
   const transcriptFile = join(dir, `transcript${sfx}.jsonl`);
   const acpFile = join(dir, `acp${sfx}.jsonl`);
@@ -221,7 +225,7 @@ async function runVibeAttempt(dir: string, arm: string, agent: AgentConfig, prom
   child.stderr.on('data', (d) => appendFileSync(stderrFile, d));
   let nextId = 0;
   const pending = new Map<number, { res: (v: any) => void; rej: (e: any) => void }>();
-  const write = (msg: object) => { appendFileSync(acpFile, JSON.stringify({ dir: 'out', ...msg }) + '\n'); child.stdin.write(JSON.stringify(msg) + '\n'); };
+  const write = (msg: object) => { appendFileSync(acpFile, redactText(JSON.stringify({ dir: 'out', ...msg })) + '\n'); child.stdin.write(JSON.stringify(msg) + '\n'); };
   // Setup requests answer in seconds; one that does not is a stuck agent, not a long session.
   const request = (method: string, params: object, timeoutMs?: number) => new Promise<any>((res, rej) => {
     const id = ++nextId;

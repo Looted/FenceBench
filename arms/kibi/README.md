@@ -42,3 +42,6 @@ is weak or abstains. The run directory's `search-hints.txt` records it. Off befo
 
 Local semantic models: with `FENCEBENCH_KIBI_LOCAL_SEMANTIC=1` (set by [kibi-models](../kibi-models/README.md))
 the setup also installs `@getkibi/plugin-local-semantic` and activates it in `package.json#kibi.plugins`.
+
+With `FENCEBENCH_KIBI_JEV=1` (set by [kibi-jev](../kibi-jev/README.md)) it installs `@getkibi/plugin-jev` the same
+way instead. The two flags cannot be combined.

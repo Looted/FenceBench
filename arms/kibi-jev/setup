@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Arm `kibi-jev`: the Kibi arm with Kibi's Jev plugin (a hosted TypeSafe model) for semantic classification and
+# vocabulary alignment. Needs KIBI_SOURCE_PACKS and TYPESAFE_API_KEY. Its counterparts are the plain `kibi` arm (no
+# model plugin) and `kibi-models` (the offline ones). Everything else is the kibi arm's setup.
+export FENCEBENCH_KIBI_JEV=1
+exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/../kibi/setup" "$@"

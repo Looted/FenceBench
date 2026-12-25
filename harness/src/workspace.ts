@@ -4,6 +4,7 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { ARMS_DIR, CACHE_DIR, PROJECTS_DIR, RUNS_DIR, loadRules } from './config.ts';
 import { must, sh } from './shell.ts';
 import { withStandingLegend } from './render.ts';
+import { redactSecrets, scopeSecrets } from './arm-secrets.ts';
 import type { ArmHost, ProjectConfig, Rule, RunSpec, Task } from './types.ts';
 
 export const BASE_BRANCH = 'main';
@@ -122,6 +123,9 @@ export function prepareWorkspace(dir: string, project: ProjectConfig, task: Pick
   const ws = workspaceDir(dir);
   // The project's environment applies to this process from here on: setup, the arm scripts, grading and the agent all inherit it.
   Object.assign(process.env, projectEnv(project, dir));
+  // Before anything runs for this arm: it sees its own credentials and no other arm's.
+  const host = loadArmHost(arm);
+  scopeSecrets(process.env, host);
   const base = task.base_commit ?? project.commit;
   const mirror = ensureMirror(project, [base, ...(task.source?.commit ? [task.source.commit] : [])]);
   if (existsSync(ws)) rmSync(ws, { recursive: true, force: true });
@@ -187,6 +191,8 @@ export function prepareWorkspace(dir: string, project: ProjectConfig, task: Pick
       env: { ...process.env, ...GIT_IDENTITY, FENCEBENCH_RUN_DIR: dir, FENCEBENCH_WORKSPACE: ws, FENCEBENCH_RULES_DIR: rulesDir, FENCEBENCH_PROJECT: project.name, FENCEBENCH_CACHE_DIR: CACHE_DIR, FENCEBENCH_MODE: mode, FENCEBENCH_BASE_COMMIT: base, FENCEBENCH_BASE_KEY: baseKey({ base_commit: base, base_patch: task.base_patch, kb_variant: task.kb_variant }) },
     });
   }
+
+  if (host.secret_env) redactSecrets([dir, ws]);
 
   if (opts.convention) {
     const conv = join(ARMS_DIR, arm, 'convention.md');

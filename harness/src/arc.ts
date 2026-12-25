@@ -26,6 +26,7 @@ import { writeStoreExport } from './store-export.ts';
 import { evalStopRule, type StopRule } from './round.ts';
 export { CODE_BLOCK_ARMS, decisionBlocks } from './blocks.ts';
 import { abortFreeGb, describeLow, isDiskFull, lowSpace, minFree, workRootFor, type StatFn } from './disk.ts';
+import { redactSecrets, scopeSecrets } from './arm-secrets.ts';
 import { BASE_BRANCH, GIT_IDENTITY, expandHostValue, loadArmHost, prepareWorkspace, readAtCommit, workspaceDir } from './workspace.ts';
 
 const q = (s: string) => JSON.stringify(s);
@@ -535,6 +536,8 @@ export async function runArc(projectName: string, arc: Arc, arm: string, attempt
     return record;
   } finally {
     await stopServices();
+    // What ran after the sessions (hygiene, store exports, hooks) may have logged the arm's credentials.
+    if (state.dir && loadArmHost(arm).secret_env) redactSecrets([state.dir, ...(opts.keep ? [workspaceDir(state.dir)] : [])]);
     // Also when a step threw: a leaked workspace is the biggest thing a failed run leaves behind.
     try { removeWorkspace(); } catch (re) { opts.log(`could not remove the workspace: ${(re as Error).message}`); }
   }
@@ -595,7 +598,7 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
   const host = loadArmHost(arm);
   currentArm = arm;
   currentHost = host;
-  ENV = { ...BASE_ENV, PATH: [...hostPathPrepend(host, dir), BASE_ENV.PATH ?? ''].join(':') };
+  ENV = scopeSecrets({ ...BASE_ENV, PATH: [...hostPathPrepend(host, dir), BASE_ENV.PATH ?? ''].join(':') }, host);
   writeFileSync(join(dir, 'arc.json'), JSON.stringify(arc, null, 2));
   // The equivalence audit: this arm's container must hold every decision the arc is about, with its
   // reason, status, firmness and code paths, before any session runs. A failed audit is not scored.
