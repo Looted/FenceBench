@@ -130,6 +130,7 @@ export function runJudgeCli(dir: string, schema: object, model: string, keys: st
       schema,
       model,
       cwd: dir,
+      role: 'judge',
       timeoutMs: judgeTimeoutMs(),
       env: process.env,
       ...(call.effort ? { effort: call.effort } : {}),

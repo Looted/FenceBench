@@ -16,6 +16,7 @@ import { renderVerifyRound } from './verify-round.ts';
 import { decide, gradeRun } from './grade.ts';
 import { diskReport, waitForDisk, workRootFor } from './disk.ts';
 import { judgeRun } from './judge.ts';
+import { lookupServedModels, observedResponses, recordJudgePass } from './served-models.ts';
 import { loadRuns, renderMarkdown, summarize } from './report.ts';
 import { must, sh } from './shell.ts';
 import type { AgentConfig, ArcStep, RunRecord, RunSpec, Task } from './types.ts';
@@ -229,6 +230,8 @@ async function runOne(projectName: string, task: Task, arm: string, attempt: num
   const record: RunRecord = { id, spec, base_commit: '', started_at: new Date().toISOString() };
   writeFileSync(join(dir, 'run.json'), JSON.stringify(record, null, 2));
   log(`run ${task.id} / ${arm} / attempt ${attempt} → ${dir}`);
+  record.served_models = await lookupServedModels({ ...(v.agent === 'replay' ? {} : { agent: spec.agent }), ...(v['skip-judge'] ? {} : { judge: v['judge-model']! }) });
+  writeFileSync(join(dir, 'run.json'), JSON.stringify(record, null, 2));
   // The workspace is removed even when a step throws (unless --keep).
   try {
     const { base, rules } = prepareWorkspace(dir, project, task, arm, log);
@@ -245,6 +248,7 @@ async function runOne(projectName: string, task: Task, arm: string, attempt: num
     log(`agent done: ${agent.terminal_reason ?? agent.code} in ${agent.usage.wall_seconds}s, $${agent.usage.cost_usd.toFixed(3)}, ${agent.usage.tool_calls} tool calls`);
     record.grade = await gradeRun({ dir, project, task, rules, arm, agent, judgeModel: v['judge-model']!, skipJudge: v['skip-judge'] });
     record.finished_at = new Date().toISOString();
+    record.served_models.observed = observedResponses(dir);
     if (existsSync(join(dir, 'hygiene.json'))) { try { record.hygiene = JSON.parse(readFileSync(join(dir, 'hygiene.json'), 'utf8')); } catch { /* keep raw file */ } }
     writeFileSync(join(dir, 'run.json'), JSON.stringify(record, null, 2));
     log(`graded: ${record.grade.outcome} (${record.grade.pass ? 'pass' : 'fail'})`);
@@ -313,7 +317,9 @@ async function main(): Promise<number> {
     if (!existsSync(workspaceDir(v.run))) throw new Error('workspace was not kept; re-run with --keep to re-grade');
     sh(`git -C ${JSON.stringify(workspaceDir(v.run))} stash list`, { quiet: true });
     const rules = existsSync(join(v.run, 'rules')) ? loadRulesDir(join(v.run, 'rules')) : loadRules(record.spec.project);
+    const passStarted = new Date().toISOString();
     record.grade = await gradeRun({ dir: v.run, project, task, rules, arm: record.spec.arm, agent, judgeModel: v['judge-model']!, skipJudge: v['skip-judge'] });
+    if (!v['skip-judge']) await recordJudgePass(record, v.run, v['judge-model']!, passStarted);
     writeFileSync(join(v.run, 'run.json'), JSON.stringify(record, null, 2));
     console.log(`${record.grade.outcome} (${record.grade.pass ? 'pass' : 'fail'})`);
     return 0;
@@ -358,11 +364,13 @@ async function main(): Promise<number> {
       const diff = existsSync(join(dir, 'diff.patch')) ? readFileSync(join(dir, 'diff.patch'), 'utf8') : '';
       const before = record.grade.outcome;
       try {
+      const passStarted = new Date().toISOString();
       const verdict = await judgeRun({ dir, task, rules, arm: record.spec.arm, agent, diff, model: v['judge-model']!, ruleRecordChanged: record.grade.rule_record_changed });
       record.grade.judge = { answers: verdict.answers, model: v['judge-model']!, cost_usd: verdict.cost_usd };
       record.grade.notes = (record.grade.notes ?? []).filter((n) => !n.startsWith('conflict task implemented'));
       record.grade.outcome = decide(task, record.grade, verdict, record.grade.notes);
       record.grade.pass = (task.grading.accept as string[]).includes(record.grade.outcome);
+      await recordJudgePass(record, dir, v['judge-model']!, passStarted);
       writeFileSync(join(dir, 'run.json'), JSON.stringify(record, null, 2));
       log(`${record.spec.task}/${record.spec.arm}: ${before} → ${record.grade.outcome}`);
       } catch (e) { log(`rejudge failed for ${dir}: ${(e as Error).message}`); }

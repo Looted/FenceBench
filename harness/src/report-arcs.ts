@@ -184,6 +184,38 @@ function median(xs: number[]): number | undefined {
 
 const frac = (k: number, n: number) => (n === 0 ? '–' : `${k}/${n} (${Math.round((100 * k) / n)}%)`);
 
+/**
+ * The report's line on which models served its runs, and a warning when a role was not served by the same model in all of
+ * them. A run's model is what its alias resolved to, else what the responses named besides the alias, else the deployment ids.
+ */
+export function servedModelLines(runs: ArcRunRecord[]): string[] {
+  const parts: string[] = [];
+  const differing: string[] = [];
+  for (const role of ['agent', 'judge', 'user'] as const) {
+    const served = new Map<string, number>();
+    const answered = new Set<string>();
+    const unknown = new Set<string>();
+    for (const r of runs) {
+      const m = r.served_models?.[role];
+      const seen = r.served_models?.observed[role];
+      const alias = m?.alias;
+      const named = seen?.models.filter((x) => x !== alias) ?? [];
+      if (named.length) answered.add(named.join(', '));
+      const model = m && m.resolved !== 'unknown' ? m.resolved : named.length ? named.join(', ') : seen?.model_ids.length ? `deployment ${seen.model_ids.join(', ')}` : undefined;
+      if (model) { const k = `${alias ?? '?'} → ${model}`; served.set(k, (served.get(k) ?? 0) + 1); }
+      else if (alias) unknown.add(alias);
+    }
+    const list = [...served].sort().map(([k, n]) => `${k} (${n} run${n === 1 ? '' : 's'})`);
+    if (list.length || unknown.size) parts.push(`${role}: ${[...list, ...[...unknown].sort().map((a) => `${a} → unknown`)].join(', ')}`);
+    if (served.size > 1) differing.push(`${role}: ${list.join(' vs ')}`);
+    else if (answered.size > 1) differing.push(`${role} responses: ${[...answered].sort().join(' vs ')}`);
+  }
+  const unrecorded = runs.filter((r) => !r.served_models).length;
+  const L = [`Served models: ${parts.length ? parts.join('; ') : 'none recorded'}${unrecorded ? `; not recorded in ${unrecorded} of ${runs.length} runs` : ''}.`];
+  if (differing.length) L.push('', `**Warning: runs in this report were served by different models (${differing.join('; ')}). Their results are not like for like.**`);
+  return L;
+}
+
 export function renderArcsMarkdown(project: string, runs: ArcRunRecord[], unfinished: ArcRunRecord[] = []): string {
   const cells = summarizeArcs(runs);
   const arms = [...new Set(runs.map((r) => r.spec.arm))].sort();
@@ -193,6 +225,7 @@ export function renderArcsMarkdown(project: string, runs: ArcRunRecord[], unfini
   L.push('');
   L.push(`${runs.length} arc runs (${runs.filter((r) => r.invalid).length} invalid). The headline is the share of probe sessions passed, by the pattern the arc tests; whether every session of an arc passed comes second, because one slip in an unrelated session fails a long arc. Hard and easy arcs are reported apart. Rates show 95% Wilson intervals where given.`);
   L.push('');
+  L.push(...servedModelLines(runs), '');
   const tiers = TIERS.filter((t) => runs.some((r) => tierOf(r) === t));
   L.push('## Probe pass by pattern');
   for (const tier of tiers) {

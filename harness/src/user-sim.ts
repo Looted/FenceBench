@@ -120,6 +120,7 @@ export function askUser(dir: string, round: number, prompt: string, model: strin
       schema,
       model,
       cwd: dir,
+      role: 'user',
       timeoutMs: userTimeoutSeconds() * 1000,
       env: userCallEnv(),
       rawOutputPath: join(dir, `user-raw-${round}${attempt ? `-retry${attempt}` : ''}.json`),
@@ -228,6 +229,7 @@ export function askPermission(dir: string, ctx: Partial<UserContext>, tool: stri
       schema: PERMISSION_SCHEMA,
       model: ctx.model ?? 'claude-sonnet-5-5',
       cwd: dir,
+      role: 'user',
       timeoutMs: userTimeoutSeconds() * 1000,
       env: userCallEnv(env),
     });

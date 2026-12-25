@@ -6,6 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { lookupServedModels, observedResponses } from './served-models.ts';
 import { decisionNeedles, hostPathPrepend, mergeAgentResults, runAgentWithHost, surfacePoint, type AgentResult } from './agent.ts';
 import { auditContainer, auditSummary } from './audit.ts';
 import { askUser, buildUserPrompt, changesOwnDecision } from './user-sim.ts';
@@ -546,11 +547,22 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
   mkdirSync(dir, { recursive: true });
   const patterns = patternsOf(arc);
   const record: ArcRunRecord = { id, spec: { project: projectName, arc: arc.id, family: arc.family, arm, attempt, agent: opts.agent, web_tools: 'disabled', ...(patterns.length ? { pattern: patterns } : {}), ...(arc.tier ? { tier: arc.tier } : {}) }, started_at: new Date().toISOString(), grading_version: opts.gradingVersion ?? CURRENT_GRADING_VERSION, steps: [] };
-  const save = () => writeFileSync(join(dir, 'run.json'), JSON.stringify(record, null, 2));
+  const save = () => {
+    // Read from the response logs at every save, so a run that is cut short still holds what answered it.
+    if (record.served_models) record.served_models.observed = observedResponses(dir);
+    writeFileSync(join(dir, 'run.json'), JSON.stringify(record, null, 2));
+  };
   state.dir = dir; state.record = record; state.save = save;
   record.disk = { free_gb_start: minFree(watchedPaths(), opts.diskStat) };
   save();
   opts.log(`arc ${arc.id} / ${arm} / attempt ${attempt} → ${dir}`);
+  record.served_models = await lookupServedModels({
+    ...(opts.replay ? {} : { agent: opts.agent }),
+    ...(opts.skipJudge ? {} : { judge: opts.judgeModel }),
+    ...(!opts.replay && (opts.userReplies ?? 0) > 0 ? { user: opts.userModel ?? opts.judgeModel } : {}),
+  });
+  for (const role of ['agent', 'judge', 'user'] as const) { const m = record.served_models[role]; if (m) opts.log(`${role} model ${m.alias}: served by ${m.resolved}${m.resolved === 'unknown' ? ` (${m.error})` : ''}`); }
+  save();
   const sources = arc.steps.map((s) => s.source?.commit).filter((c): c is string => Boolean(c));
   // The arm's setup may size its container against the agent's model (agents-md: the file must fit the context window).
   process.env.FENCEBENCH_AGENT_MODEL = opts.agent.model;

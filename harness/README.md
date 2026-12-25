@@ -92,6 +92,21 @@ A full host disk can keep the VM or WSL distribution from starting at all, so th
 
 Workspaces are removed in a `finally` (unless `--keep`), so a run that throws no longer leaks one. `fencebench disk` prints the sizes of the work root and the runs dir and the free space where they live; run it now and then during a long round.
 
+## Served models
+
+A model alias such as `coder` can be remapped by the proxy at any time, so `run.json` records what served each role (`served_models`, [src/served-models.ts](src/served-models.ts); absent on older runs):
+
+```json
+"served_models": {
+  "agent": { "alias": "coder", "resolved": "openai/mistral-5-nano", "source": "model_info", "checked_at": "2026-01-01T00:00:00.000Z", "model_id": "…", "api_base": "…" },
+  "judge": { "alias": "coder", "resolved": "unknown", "source": "none", "checked_at": "…", "error": "/model/info: HTTP 401; /models: names only the alias" },
+  "user": { "…": "…" },
+  "observed": { "judge": { "models": ["coder"], "model_ids": ["…"], "api_bases": ["…"], "responses": 12, "response_cost_usd": 0.01 }, "user": { "…": "…" } }
+}
+```
+
+`resolved` is looked up once when the run starts: LiteLLM's `GET {base}/model/info`, else `GET {base}/models` (10 s each; a failure is recorded as `unknown` with the error, never fails the run, and the API key is not stored). The agent uses `FENCEBENCH_OPENCODE_BASE_URL` and `FENCEBENCH_OPENCODE_API_KEY_ENV`, the judge and scripted user `FENCEBENCH_JUDGE_BASE_URL` and `FENCEBENCH_JUDGE_API_KEY_ENV`; other CLIs have no endpoint to ask. `observed` collects the `model` field and `x-litellm-*` headers of the judge's and user's answers (from each step's `served-responses.jsonl`); the agent's responses go from OpenCode to the endpoint and are not seen. The arc report lists the served models and warns when its runs differ.
+
 ## Permissions
 
 By default the agent runs with `--permission-mode bypassPermissions`: the workspace is disposable and nobody is there to answer prompts. Where that is not allowed, `--permissions accept-edits` auto-accepts file edits and allows only the tools listed in `--allowed-tools` plus the arm's `allowed_tools`; everything else is denied and the denial count is recorded (`permission_denials` in `agent.json`). Results under the two modes are not comparable; a report should say which was used.

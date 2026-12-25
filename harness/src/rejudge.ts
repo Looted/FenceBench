@@ -11,6 +11,7 @@ import { versionOfRecord, type GradingVersion } from './grading-version.ts';
 import { intentOf } from './intent.ts';
 import { armConvention, armStoreNote, earlierDecisions, judgeStep, type JudgeStepInput } from './judge-arc.ts';
 import { editsBeforeReply, governingTouched } from './step-evidence.ts';
+import { recordJudgePass } from './served-models.ts';
 import { BASE_BRANCH, workspaceDir } from './workspace.ts';
 import type { Arc, ArcRunRecord, JudgeAnswer } from './types.ts';
 
@@ -58,6 +59,7 @@ export async function rejudgeArc(dir: string, opts: RejudgeOptions): Promise<{ r
   const arc = JSON.parse(readFileSync(join(dir, 'arc.json'), 'utf8')) as Arc;
   const firstBranch = arc.steps[0].branch ?? BASE_BRANCH;
   const comparisons: StepComparison[] = [];
+  const passStarted = new Date().toISOString();
   // A step the arc no longer has (voided after review) is not re-judged; it keeps its old grade and a note.
   let current: Arc | undefined;
   try { current = loadArc(record.spec.project, arc.id); } catch { current = undefined; }
@@ -136,6 +138,7 @@ export async function rejudgeArc(dir: string, opts: RejudgeOptions): Promise<{ r
     } catch (e) { log(`rejudge failed for ${sdir}: ${(e as Error).message}`); }
   }
   record.grading_version = opts.gradingVersion;
+  if (comparisons.length) await recordJudgePass(record, dir, opts.judgeModel, passStarted, { partial: Boolean(opts.onlySteps), sub: opts.alongside });
   // A run made invalid by a lost judge pass becomes valid once every such step is judged in full and the arc ran to its end.
   if (record.invalid && record.invalid_reason?.startsWith('judge_incomplete')) {
     const open = record.steps.filter((s) => s.grade?.judge_incomplete).map((s) => s.id);

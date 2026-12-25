@@ -190,15 +190,20 @@ function rewriteHttpEntries(configPath: string, mcpFile: string, specs: HttpSpec
   writeFileSync(configPath, JSON.stringify(cfg, null, 2) + '\n');
 }
 
-function buildProviderConfig(agent: AgentConfig): Record<string, any> | undefined {
+/** The OpenAI-compatible endpoint and model alias of an agent; none for a built-in OpenCode provider. */
+export function opencodeEndpoint(agent: AgentConfig): { provider: string; alias: string; baseURL: string; apiKeyEnv: string } | undefined {
   const [provider = 'km-ai-192', ...rest] = (agent.model || 'km-ai-192/coder').split('/');
-  const modelId = rest.join('/') || 'coder';
+  const alias = rest.join('/') || 'coder';
   const customBaseURL = process.env.FENCEBENCH_OPENCODE_BASE_URL;
   // Built-in OpenCode providers (anthropic, openai, xai, google, etc.) work natively unless overridden.
   if (provider !== 'km-ai-192' && !customBaseURL) return undefined;
+  return { provider, alias, baseURL: customBaseURL ?? 'http://10.66.66.1/v1', apiKeyEnv: process.env.FENCEBENCH_OPENCODE_API_KEY_ENV ?? 'AINODE_API_KEY' };
+}
 
-  const baseURL = customBaseURL ?? 'http://10.66.66.1/v1';
-  const apiKeyEnv = process.env.FENCEBENCH_OPENCODE_API_KEY_ENV ?? 'AINODE_API_KEY';
+function buildProviderConfig(agent: AgentConfig): Record<string, any> | undefined {
+  const endpoint = opencodeEndpoint(agent);
+  if (!endpoint) return undefined;
+  const { provider, alias: modelId, baseURL, apiKeyEnv } = endpoint;
   const effort = agent.effort === 'high' ? 'xhigh' : (agent.effort || 'low');
   return {
     [provider]: {

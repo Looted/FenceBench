@@ -1,6 +1,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { sh } from './shell.ts';
+import { logServedResponse } from './served-models.ts';
+import type { ModelRole } from './types.ts';
 
 export type StructuredCliKind = 'claude' | 'grok' | 'openai';
 
@@ -78,6 +80,8 @@ export interface StructuredCliOptions {
   rawOutputPath?: string;
   /** Reasoning effort: claude `--effort`, an OpenAI-compatible endpoint `reasoning_effort`; the grok CLI has no such option. */
   effort?: string;
+  /** Who is calling: what the endpoint's answer names about the served model is logged under this role in `cwd`. */
+  role?: ModelRole;
 }
 
 export interface StructuredCliResult {
@@ -140,6 +144,7 @@ export function runStructuredCliOnce(opts: StructuredCliOptions): StructuredCliR
   try {
     const out = JSON.parse(r.stdout);
     const cost_usd = typeof out.total_cost_usd === 'number' ? out.total_cost_usd : 0;
+    if (opts.role && kind === 'openai' && out.type === 'result') logServedResponse(opts.cwd, opts.role, { model: out.model, ...out.served });
     if (out.is_error || out.type === 'error') {
       const msg = typeof out.message === 'string'
         ? out.message
