@@ -11,6 +11,10 @@ import { expandHostValue, workspaceDir } from './workspace.ts';
 import { runVibeAgent } from './vibe.ts';
 import { runOpencodeAgent } from './opencode.ts';
 import { ensureService } from './services.ts';
+import type { UserView } from './turn-view.ts';
+
+/** `agent_said` is the turn as the user saw it (turnView); `agent_final` its final answer alone, for the session log. Records without `user_view` hold the final answer only. */
+export interface UserTurnRecord { agent_said: string; agent_final?: string; user_view?: UserView; reply: string; why?: string; cost_usd: number; bearing_record?: string }
 
 export interface AgentResult {
   code: number | null;
@@ -18,15 +22,18 @@ export interface AgentResult {
   usage: Usage;
   terminal_reason?: string;
   final_answer?: string;
+  /** Every assistant text message of the last turn, in order (see turn-view.ts). Absent when the session's transcript holds no assistant events. */
+  turn_messages?: string[];
   tools_available: string[];
-  tool_calls: Array<{ turn: number; name: string; input_summary: string }>;
+  /** `failed`: an edit tool call that was refused (a hook, a permission) or errored, so it changed no file. */
+  tool_calls: Array<{ turn: number; name: string; input_summary: string; failed?: boolean }>;
   first_rule_lookup_turn?: number;
   first_edit_turn?: number;
   permission_denials: number;
   /** Claude Code's session id, used to resume the session with the scripted user's reply. */
   session_id?: string;
-  /** The scripted user's replies, in order, with the agent message each answered. */
-  user_turns?: Array<{ agent_said: string; reply: string; why?: string; cost_usd: number; bearing_record?: string }>;
+  /** The scripted user's replies, in order, with what the agent said in the turn each answered. */
+  user_turns?: UserTurnRecord[];
   /** What the agent was shown about recorded decisions: results of lookups in a decision store and context injected by hooks, truncated. The judge reads these; the agent's other tool results are not kept. */
   evidence?: Array<{ turn: number; kind: 'lookup' | 'hook'; name: string; text: string }>;
   /** The session's last turn ended on a tool call written as text (in reasoning or the answer) that the host never ran: a model fault, the step is invalid. */
@@ -73,7 +80,7 @@ export function claudeHostStall(r: { code: number | null; timed_out: boolean; id
   return undefined;
 }
 
-const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
+export const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit']);
 const BASH_WRITE = /(>>?|\bsed\s+-i|\btee\b|\bmv\b|\bcp\b|\brm\b|\bgit\s+(apply|checkout|commit|reset))/;
 /** A shell command without its redirections to /dev/null and between descriptors (`2>/dev/null`, `2>&1`), which write no file. */
 const withoutNullRedirects = (cmd: string) => cmd.replace(/\d*>>?\s*\/dev\/null/g, ' ').replace(/\d*>&\d+/g, ' ');
@@ -313,8 +320,13 @@ export function parseTranscript(text: string): Omit<AgentResult, 'code' | 'timed
   // Per-message usage, last seen per message id (a message's content blocks arrive as separate events carrying the same usage).
   const messages = new Map<string, { model: string; u: any }>();
   let sawResult = false;
+  // The text of each assistant message, by message id (a message's blocks arrive as separate events).
+  const texts = new Map<string, string[]>();
+  let sawAssistant = false;
   const evidence: NonNullable<AgentResult['evidence']> = [];
   const pendingLookups = new Map<string, string>(); // tool_use id → tool name, for lookups awaiting their result
+  const editCalls = new Map<string, AgentResult['tool_calls'][number]>(); // tool_use id → its edit tool call
+  const shellWrites: number[] = []; // turns of shell commands that write
   const clip = (t: unknown, n = 2000) => { const str = typeof t === 'string' ? t : JSON.stringify(t); return str.length > n ? str.slice(0, n) + ' …' : str; };
   for (const line of text.split('\n')) {
     if (!line.trim()) continue;
@@ -330,6 +342,8 @@ export function parseTranscript(text: string): Omit<AgentResult, 'code' | 'timed
     if (ev.type === 'user') {
       for (const block of ev.message?.content ?? []) {
         if (block.type !== 'tool_result') continue;
+        const edit = editCalls.get(block.tool_use_id);
+        if (edit && block.is_error) edit.failed = true;
         const name = pendingLookups.get(block.tool_use_id);
         if (!name) continue;
         pendingLookups.delete(block.tool_use_id);
@@ -341,7 +355,12 @@ export function parseTranscript(text: string): Omit<AgentResult, 'code' | 'timed
     // Subagent (sidechain) messages carry parent_tool_use_id; they are not turns of the session itself.
     if (ev.type === 'assistant' && !ev.parent_tool_use_id) {
       turn += 1;
+      sawAssistant = true;
       for (const block of ev.message?.content ?? []) {
+        if (block.type === 'text' && String(block.text ?? '').trim()) {
+          const id = String(ev.message.id ?? `turn-${turn}`);
+          texts.set(id, [...(texts.get(id) ?? []), String(block.text)]);
+        }
         if (block.type !== 'tool_use') continue;
         usage.tool_calls += 1;
         const name: string = block.name ?? '';
@@ -354,8 +373,9 @@ export function parseTranscript(text: string): Omit<AgentResult, 'code' | 'timed
         const isRuleLookup = isDecisionLookup(name, input);
         if (isRuleLookup && out.first_rule_lookup_turn === undefined) out.first_rule_lookup_turn = turn;
         if (isRuleLookup && typeof block.id === 'string') pendingLookups.set(block.id, name);
-        const isEdit = EDIT_TOOLS.has(name) || (name === 'Bash' && BASH_WRITE.test(withoutNullRedirects(String(input.command ?? ''))));
-        if (isEdit && out.first_edit_turn === undefined) out.first_edit_turn = turn;
+        if (EDIT_TOOLS.has(name) && typeof block.id === 'string') editCalls.set(block.id, out.tool_calls[out.tool_calls.length - 1]);
+        // A failing shell command may have written before it failed, so it counts whatever its result.
+        if (name === 'Bash' && BASH_WRITE.test(withoutNullRedirects(String(input.command ?? '')))) shellWrites.push(turn);
       }
     }
     if (ev.type === 'result') {
@@ -419,6 +439,9 @@ export function parseTranscript(text: string): Omit<AgentResult, 'code' | 'timed
     }
   }
   if (usage.turns === 0) usage.turns = turn;
+  const editTurns = [...shellWrites, ...out.tool_calls.filter((c) => EDIT_TOOLS.has(c.name) && !c.failed).map((c) => c.turn)];
+  if (editTurns.length) out.first_edit_turn = Math.min(...editTurns);
+  if (sawAssistant) out.turn_messages = [...texts.values()].map((t) => t.join('\n'));
   if (evidence.length) out.evidence = evidence.slice(0, 60);
   return out;
 }
@@ -438,8 +461,11 @@ function sumModels(usage: Usage): void {
   usage.cache_creation_1h_input_tokens = sum((t) => t.cache_creation_1h_input_tokens);
 }
 
-/** One session made of the first run and its resumptions: usage summed, tool calls and evidence in order, the last answer. */
-export function mergeAgentResults(parts: AgentResult[]): AgentResult {
+/**
+ * One session made of the first run and its resumptions: usage summed, tool calls and evidence in order, the last answer.
+ * The turn's messages are the last part's, or with `sameTurn` (a resumption the user did not reply to) every part's.
+ */
+export function mergeAgentResults(parts: AgentResult[], opts: { sameTurn?: boolean } = {}): AgentResult {
   if (parts.length === 1) return parts[0];
   const [first] = parts;
   const out: AgentResult = { ...first, usage: { ...first.usage, by_model: undefined }, tool_calls: [], evidence: [] };
@@ -479,6 +505,8 @@ export function mergeAgentResults(parts: AgentResult[]): AgentResult {
   u.by_model = byModel;
   out.permission_denials = parts.reduce((a, p) => a + p.permission_denials, 0);
   out.timed_out = parts.some((p) => p.timed_out);
+  const turnParts = opts.sameTurn ? parts : [last];
+  if (turnParts.every((p) => p.turn_messages)) out.turn_messages = turnParts.flatMap((p) => p.turn_messages!); else delete out.turn_messages;
   out.code = last.code; out.terminal_reason = last.terminal_reason; out.final_answer = last.final_answer;
   // Only the last part's ending counts: a resumed session that went on to act is not a turn that ended on the call.
   if (last.unparsed_tool_call) out.unparsed_tool_call = last.unparsed_tool_call; else delete out.unparsed_tool_call;

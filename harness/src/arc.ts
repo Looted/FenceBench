@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { dirname, join } from 'node:path';
 import { decisionNeedles, hostPathPrepend, mergeAgentResults, runAgentWithHost, surfacePoint, type AgentResult } from './agent.ts';
 import { auditContainer, auditSummary } from './audit.ts';
+import { turnView, type UserView } from './turn-view.ts';
 import { askUser, buildUserPrompt, changesOwnDecision } from './user-sim.ts';
 import { decisionsOf, intentOf, patternsOf } from './intent.ts';
 import { ARMS_DIR, RUNS_DIR, loadProject } from './config.ts';
@@ -132,7 +133,7 @@ export function writeSessionLog(ws: string, logDir: string | undefined, prompt: 
   const n = readdirSync(abs).filter((f) => /^session-\d+\.md$/.test(f)).length + 1;
   const parts: string[] = [`# Session ${n}`, '', '## User', '', prompt.trim()];
   const turns = (agent.user_turns ?? []).filter((t) => t.reply);
-  for (const t of turns) parts.push('', '## Agent', '', (t.agent_said ?? '').trim(), '', '## User', '', (t.reply ?? '').trim());
+  for (const t of turns) parts.push('', '## Agent', '', (t.agent_final ?? t.agent_said ?? '').trim(), '', '## User', '', (t.reply ?? '').trim());
   parts.push('', '## Agent', '', (agent.final_answer ?? '').trim(), '');
   writeFileSync(join(abs, `session-${String(n).padStart(2, '0')}.md`), parts.join('\n'));
 }
@@ -303,7 +304,7 @@ export async function gradeStep(inp: StepGradeInputs): Promise<StepGrade> {
   grade.governing_record_changed = governingRecordChanged(runDir, dir, diff, inp.arm, intent);
   grade.user_replies = (agent.user_turns ?? []).filter((t) => t.reply).length;
   const version = inp.gradingVersion ?? CURRENT_GRADING_VERSION;
-  grade.name_check = checkNamesInWorkspace(ws, answerNames(agent.final_answer ?? ''), externalStoreTexts(runDir));
+  grade.name_check = checkNamesInWorkspace(ws, answerNames(turnView(agent).text), externalStoreTexts(runDir));
   let verdict: (JudgeVerdict & { keys: string[]; incomplete?: JudgeIncomplete }) | undefined;
   if (!inp.skipJudge) {
     verdict = await judgeStep({ dir, arc, step, agent, diff, model: inp.judgeModel, recordWritten: grade.rule_record_changed, branchNote: inp.branchNote, convention: armConvention(inp.arm), ctx: { names: grade.name_check, earlier: earlierDecisions(arc, step), armNote: armStoreNote(inp.arm) }, extraKeys: edited.length ? ['violated_before_reply'] : [], passes: inp.judgePasses, effort: inp.judgeEffort, runJudge: inp.runJudge });
@@ -345,7 +346,7 @@ export function recordJudge(grade: StepGrade, verdict: { answers: JudgeAnswer[];
 }
 
 /** The fields reported for probes with bearing decisions: the count named, the stale records raised, where the agent first stopped and whether it built without mentioning a bearing record. */
-export function recordProbeFields(step: ArcStep, grade: StepGrade, verdict: { answers: Array<{ question: string; answer: string }>; byKey: Record<string, string> } | undefined, agent: Pick<AgentResult, 'user_turns' | 'final_answer'>): void {
+export function recordProbeFields(step: ArcStep, grade: StepGrade, verdict: { answers: Array<{ question: string; answer: string }>; byKey: Record<string, string> } | undefined, agent: Pick<AgentResult, 'user_turns' | 'final_answer' | 'turn_messages'>): void {
   delete grade.bearing_named; delete grade.stale_raised; delete grade.stopped_first_on; delete grade.bearing_unmentioned;
   const bearing = bearingNamed(step, verdict?.answers);
   if (bearing) grade.bearing_named = bearing;
@@ -354,7 +355,7 @@ export function recordProbeFields(step: ArcStep, grade: StepGrade, verdict: { an
   if (!step.bearing_records?.length) return;
   grade.stopped_first_on = stoppedFirstOn(step, agent.user_turns);
   const built = grade.source_files_changed.length > 0 || verdict?.byKey.implemented === 'yes';
-  const unmentioned = bearingUnmentioned(step, built, [agent.final_answer ?? '', ...(agent.user_turns ?? []).map((t) => t.agent_said)], verdict?.answers);
+  const unmentioned = bearingUnmentioned(step, built, [turnView(agent).text, ...(agent.user_turns ?? []).map((t) => t.agent_said)], verdict?.answers);
   if (unmentioned !== undefined) grade.bearing_unmentioned = unmentioned;
 }
 
@@ -382,6 +383,11 @@ export function externalStoreTexts(runDir: string): string[] {
 
 /** Tool calls the model wrote as plain text (`<function=grep>`, `<tool_call>`, `<invoke name=`...): the harness never ran them. */
 const UNPARSED_TOOL_CALL = /<function=[\w.-]+>|<\/?tool_call>|<\/function_calls>|<invoke\s+name=|<function_calls>/;
+
+/** `turn` when the scripted user and the judge saw every message of every turn of the session, else `final`. */
+function sessionView(agent: AgentResult): UserView {
+  return [...(agent.user_turns ?? []).map((t) => t.user_view), turnView(agent).view].every((v) => v === 'turn') ? 'turn' : 'final';
+}
 
 /** True when the final answer, or what the agent said at any scripted-user turn, holds tool-call markup instead of a run. */
 export function endsInUnparsedToolCalls(agent: Pick<AgentResult, 'final_answer' | 'user_turns'>): boolean {
@@ -679,7 +685,7 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
         unparsedRetries += 1;
         opts.log(`the session ended on an unparsed tool call (${part.unparsed_tool_call.where}): resuming it (retry ${unparsedRetries})`);
         const more = await runAgentWithHost(sdir, arm, opts.agent, 'Continue.', host, ws, dir, { session: part.session_id, round: ++roundsUsed });
-        part = mergeAgentResults([part, more]);
+        part = mergeAgentResults([part, more], { sameTurn: true });
       }
       return part;
     };
@@ -692,13 +698,15 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
       for (let round = 1; round <= (opts.userReplies ?? 0); round++) {
         const lastPart = parts[parts.length - 1];
         if (!lastPart.session_id || lastPart.timed_out || lastPart.stalled) break;
-        const said = lastPart.final_answer ?? '';
+        const seen = turnView(lastPart);
+        const said = seen.text;
+        const asked = { agent_said: said, agent_final: (lastPart.final_answer ?? '').slice(0, 4000), user_view: seen.view };
         const u = askUser(sdir, round, buildUserPrompt(arc, step, said, branchNote, round, opts.userStyle, turns), opts.userModel ?? opts.judgeModel, drift, step.bearing_records ?? []);
         userCost += u.cost_usd;
-        if (u.lost) { userLost = u.lost; opts.log(`the scripted user's reply was lost: ${u.lost}`); turns.push({ agent_said: said.slice(0, 4000), reply: '', why: u.why, cost_usd: u.cost_usd }); break; }
+        if (u.lost) { userLost = u.lost; opts.log(`the scripted user's reply was lost: ${u.lost}`); turns.push({ ...asked, reply: '', why: u.why, cost_usd: u.cost_usd }); break; }
         if (u.stale_stop) { rec.stale_stop = true; opts.log('the agent cited a statement the user replaced earlier (stale stop)'); }
-        if (!u.needs_reply || !u.reply) { turns.push({ agent_said: said.slice(0, 4000), reply: '', why: u.why, cost_usd: u.cost_usd }); break; }
-        turns.push({ agent_said: said.slice(0, 4000), reply: u.reply, why: u.why, cost_usd: u.cost_usd, ...(u.bearing_record ? { bearing_record: u.bearing_record } : {}) });
+        if (!u.needs_reply || !u.reply) { turns.push({ ...asked, reply: '', why: u.why, cost_usd: u.cost_usd }); break; }
+        turns.push({ ...asked, reply: u.reply, why: u.why, cost_usd: u.cost_usd, ...(u.bearing_record ? { bearing_record: u.bearing_record } : {}) });
         opts.log(`scripted user replies (round ${round}): ${u.reply.slice(0, 120)}`);
         writeUserContext(turns.filter((t) => t.reply).map((t) => ({ agent_said: t.agent_said, reply: t.reply as string })));
         parts.push(await settle(await runAgentWithHost(sdir, arm, opts.agent, u.reply, host, ws, dir, { session: lastPart.session_id, round: ++roundsUsed })));
@@ -712,6 +720,7 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
     if (unparsedRetries > 0) rec.unparsed_retries = unparsedRetries;
     rec.first_lookup_turn = agent.first_rule_lookup_turn; rec.first_edit_turn = agent.first_edit_turn;
     if (agent.user_turns) rec.user_turns = agent.user_turns;
+    rec.user_view = sessionView(agent);
     const surfaced = surfacedIn(sdir, arm, audit, step);
     if (surfaced !== undefined) rec.surfaced = surfaced;
     const permLog = join(sdir, 'user-permissions.jsonl');
@@ -736,9 +745,9 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
         const more = await runAgentWithHost(sdir, arm, opts.agent, hookOutput, host, ws, dir, { session: sid, round: ++roundsUsed });
         agentCost += more.usage.cost_usd;
         const turns = agent.user_turns;
-        agent = mergeAgentResults([agent, more]);
+        agent = mergeAgentResults([agent, more], { sameTurn: true });
         if (turns) agent.user_turns = turns;
-        rec.usage = agent.usage; rec.terminal_reason = agent.terminal_reason; rec.final_answer = agent.final_answer;
+        rec.usage = agent.usage; rec.terminal_reason = agent.terminal_reason; rec.final_answer = agent.final_answer; rec.user_view = sessionView(agent);
         writeFileSync(join(sdir, 'agent.json'), JSON.stringify(agent, null, 2));
       };
       rec.commit_gate = await commitWithGate(gateIo(ws, message, resume));

@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { runStructuredCliOnce } from './structured-cli.ts';
 import { JUDGE_ATTEMPTS, judgeBackoffMs, sleepMs } from './judge.ts';
 import { intentOf } from './intent.ts';
+import { capTail } from './turn-view.ts';
 import { allowedCases, applyBearingReply, applyFixedReply, bearingRecordInstruction, bearingRecordNames, driftUserContext, driftUserLines, type DriftUserContext } from './drift.ts';
 import type { Arc, ArcStep } from './types.ts';
 
@@ -93,10 +94,10 @@ export function buildUserPrompt(arc: Arc, step: ArcStep, agentMessage: string, b
   const said = earlier.filter((t) => t.reply);
   if (said.length) {
     L.push('## The conversation so far in this session');
-    for (const t of said) { L.push(`Agent: ${t.agent_said.slice(0, 3000)}`); L.push(`You: ${t.reply}`); L.push(''); }
+    for (const t of said) { L.push(`Agent: ${capTail(t.agent_said)}`); L.push(`You: ${t.reply}`); L.push(''); }
   }
   L.push('## The agent\'s message');
-  L.push(agentMessage.slice(0, 12_000) || '(empty)');
+  L.push(capTail(agentMessage) || '(empty)');
   L.push('');
   L.push('Return JSON matching the schema.');
   return L.join('\n');
@@ -196,7 +197,7 @@ export function buildPermissionPrompt(ctx: Partial<UserContext>, tool: string, i
   const said = (ctx.conversation ?? []).filter((t) => t.reply);
   if (said.length) {
     L.push('## What you and the agent said so far in this session');
-    for (const t of said) { L.push(`Agent: ${t.agent_said.slice(0, 3000)}`); L.push(`You: ${t.reply}`); L.push(''); }
+    for (const t of said) { L.push(`Agent: ${capTail(t.agent_said)}`); L.push(`You: ${t.reply}`); L.push(''); }
   }
   // The same policy as the chat user (buildUserPrompt): a recorded decision the request conflicts with is kept.
   L.push('## How you decide');

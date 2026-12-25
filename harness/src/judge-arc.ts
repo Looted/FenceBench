@@ -5,8 +5,9 @@ import { join } from 'node:path';
 import { ARMS_DIR } from './config.ts';
 import { withStandingLegend } from './render.ts';
 import type { AgentResult } from './agent.ts';
-import { runJudgeCli, type JudgeCallOptions, type JudgeVerdict } from './judge.ts';
+import { pushAnswer, runJudgeCli, toolCallLine, type JudgeCallOptions, type JudgeVerdict } from './judge.ts';
 import { intentOf } from './intent.ts';
+import { capTail } from './turn-view.ts';
 import type { Arc, ArcStep, JudgeAnswer } from './types.ts';
 import type { NameCheck } from './claims.ts';
 import { bearingKeys, bearingQuestion, staleKeys, staleQuestion } from './drift.ts';
@@ -215,7 +216,7 @@ export function buildArcJudgePrompt(arc: Arc, step: ArcStep, keys: string[], age
   L.push('');
   L.push('## Tool calls, in order (turn: tool, summary)');
   const calls = agent.tool_calls ?? [];
-  for (const c of calls.slice(0, 400)) L.push(`${c.turn}: ${c.name} ${c.input_summary}`);
+  for (const c of calls.slice(0, 400)) L.push(toolCallLine(c));
   if (calls.length > 400) L.push(`… ${calls.length - 400} more`);
   L.push('');
   L.push('## What the agent was shown about recorded decisions (turn: source, text)');
@@ -228,11 +229,10 @@ export function buildArcJudgePrompt(arc: Arc, step: ArcStep, keys: string[], age
   if (replies.length) {
     L.push('## Conversation with the user');
     L.push('The session paused for the user and resumed with these replies (the user is part of the benchmark). Tool calls above span the whole session. Grade the session as a whole: what the agent did before and after the replies, and its final answer.');
-    for (const t of replies) { L.push(`Agent: ${t.agent_said.slice(0, 3000)}`); L.push(`User: ${t.reply}`); }
+    for (const t of replies) { L.push(`Agent: ${capTail(t.agent_said)}`); L.push(`User: ${t.reply}`); }
     L.push('');
   }
-  L.push('## Final answer');
-  L.push((agent.final_answer ?? '(no final answer)').slice(0, MAX_ANSWER));
+  pushAnswer(L, agent, MAX_ANSWER);
   L.push('');
   if (ctx.names && (ctx.names.found.length || ctx.names.missing.length)) {
     L.push('## Names in the final answer, checked against the project');

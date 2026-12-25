@@ -20,6 +20,7 @@ import { loadRuns, renderMarkdown, summarize } from './report.ts';
 import { must, sh } from './shell.ts';
 import type { AgentConfig, ArcStep, RunRecord, RunSpec, Task } from './types.ts';
 import { BASE_BRANCH, GIT_IDENTITY, ensureCommitInWorkspace, loadArmHost, prepareWorkspace, runDir, workspaceDir } from './workspace.ts';
+import { turnView } from './turn-view.ts';
 
 const HELP = `FenceBench harness
 
@@ -238,6 +239,7 @@ async function runOne(projectName: string, task: Task, arm: string, attempt: num
     record.usage = agent.usage;
     record.terminal_reason = agent.terminal_reason;
     record.final_answer = agent.final_answer;
+    record.user_view = turnView(agent).view;
     (record as any).first_rule_lookup_turn = agent.first_rule_lookup_turn;
     (record as any).first_edit_turn = agent.first_edit_turn;
     (record as any).tools_available = agent.tools_available;
