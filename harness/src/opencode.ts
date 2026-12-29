@@ -389,8 +389,21 @@ async function resumeStalled(dir: string, arm: string, agent: AgentConfig, host:
   parsed.usage.wall_seconds = first.usage.wall_seconds + more.usage.wall_seconds;
   if (more.usage.cost_estimated || first.usage.cost_estimated) parsed.usage.cost_estimated = true;
   delete parsed.usage.cost_mismatch;
+  // The last result event counts its own run's turns only; tokens and cost in it are cumulative.
+  parsed.usage.turns = first.usage.turns + more.usage.turns;
+  // OpenCode's transcript has no tool list: each run builds its own from its log, so the parse of both has none.
+  // A server that either run went without leaves the step as a session without it would be: none of its tools, so invalid for its arm.
+  const lost = [sfx, `${sfx}-stall`].flatMap((s) => {
+    const names: string[] = JSON.parse(readFileSync(join(dir, `agent-command${s}.json`), 'utf8')).mcp_servers;
+    const log = readFileSync(join(dir, `agent-stderr${s}.log`), 'utf8');
+    return names.filter((name) => mcpConnectState(log, name) !== 'ok');
+  });
+  parsed.tools_available = [...new Set([...first.tools_available, ...more.tools_available, ...parsed.tools_available])]
+    .filter((t) => !lost.some((name) => t.startsWith(`mcp__${name}__`) || (name === 'kibi' && /kb_/.test(t))));
   const httpStart = ((first as any).opencode_mcp_http_start_seconds ?? 0) + ((more as any).opencode_mcp_http_start_seconds ?? 0);
-  return { ...more, ...parsed, ...(httpStart > 0 ? { opencode_mcp_http_start_seconds: Math.round(httpStart * 10) / 10 } : {}), session_id: first.session_id, timed_out: more.timed_out, opencode_stall_resumed: 1 } as AgentResult;
+  const retries = ((first as any).opencode_mcp_connect_retries ?? 0) + ((more as any).opencode_mcp_connect_retries ?? 0);
+  const failed = [...new Set<string>([...((first as any).opencode_mcp_connect_failed ?? []), ...((more as any).opencode_mcp_connect_failed ?? [])])];
+  return { ...more, ...parsed, ...(httpStart > 0 ? { opencode_mcp_http_start_seconds: Math.round(httpStart * 10) / 10 } : {}), ...(retries > 0 ? { opencode_mcp_connect_retries: retries } : {}), ...(failed.length > 0 ? { opencode_mcp_connect_failed: failed } : {}), session_id: first.session_id, timed_out: more.timed_out, opencode_stall_resumed: 1 } as AgentResult;
 }
 
 const MCP_CONNECT_RETRIES = 3;
@@ -513,6 +526,7 @@ async function driveOpencode(dir: string, arm: string, agent: AgentConfig, promp
 
   let sessionId = resume?.session;
   let replaying = false;
+  // Message ids carry the run's file suffix: a stalled run and its resumption are parsed as one transcript, where an id is one message.
   let turn = 0; let msgSeq = 0;
   let text = ''; let lastText = ''; let thoughtText = '';
   const tools = new Map<string, { rawName: string; name: string; input: Record<string, any>; out: string; emittedUse: boolean; done: boolean }>();
@@ -524,7 +538,7 @@ async function driveOpencode(dir: string, arm: string, agent: AgentConfig, promp
     if (thoughtText.trim()) emit({ type: 'opencode_thought', text: thoughtText });
     thoughtText = '';
     if (!text.trim()) { text = ''; return; }
-    emit({ type: 'assistant', message: { id: `opencode-msg-${++msgSeq}`, model: agent.model, content: [{ type: 'text', text }] } });
+    emit({ type: 'assistant', message: { id: `opencode-msg${sfx}-${++msgSeq}`, model: agent.model, content: [{ type: 'text', text }] } });
     lastText = text; text = ''; turn += 1;
   };
 
@@ -535,7 +549,7 @@ async function driveOpencode(dir: string, arm: string, agent: AgentConfig, promp
     t.name = canonicalOpencodeToolName(t.rawName, t.input);
     t.input = normalizeOpencodeInput(t.name, t.input);
     turn += 1;
-    emit({ type: 'assistant', message: { id: `opencode-msg-${++msgSeq}`, model: agent.model, content: [{ type: 'tool_use', id, name: t.name, input: t.input, opencode_name: t.rawName }] } });
+    emit({ type: 'assistant', message: { id: `opencode-msg${sfx}-${++msgSeq}`, model: agent.model, content: [{ type: 'tool_use', id, name: t.name, input: t.input, opencode_name: t.rawName }] } });
   };
 
   const onUpdate = (u: any) => {

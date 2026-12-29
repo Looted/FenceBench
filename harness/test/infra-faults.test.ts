@@ -6,12 +6,12 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { ToolBusyTracker, claudeHostStall, mergeAgentResults, type AgentResult } from '../src/agent.ts';
+import { ToolBusyTracker, claudeHostStall, mergeAgentResults, parseTranscript, type AgentResult } from '../src/agent.ts';
 import { gradeStep } from '../src/arc.ts';
 import { runOpencodeAgent } from '../src/opencode.ts';
 import { agentIdleMs, stream } from '../src/shell.ts';
 import { USER_ATTEMPTS, askPermission, askUser, userCallEnv, userTimeoutSeconds } from '../src/user-sim.ts';
-import type { AgentConfig, Arc, ArcStep, ProjectConfig } from '../src/types.ts';
+import type { AgentConfig, Arc, ArcStep, ArmHost, ProjectConfig } from '../src/types.ts';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'fb-infra-'));
 
@@ -97,14 +97,14 @@ test('a permission prompt the scripted user could not answer is retried and then
 
 // ---- grading: both faults make the step invalid before any test runs ----
 
-function gradeWith(agent: Partial<AgentResult>) {
+function gradeWith(agent: Partial<AgentResult>, arm = 'plain') {
   const ws = tmp();
   const git = (...a: string[]) => execFileSync('git', ['-C', ws, '-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { encoding: 'utf8' }).trim();
   git('init', '-q'); writeFileSync(join(ws, 'a.txt'), 'a'); git('add', '-A'); git('commit', '-q', '-m', 'x');
   const step = { id: 's1', kind: 'work', prompt: 'p', grading: { accept: ['S'], regression_tests: [] } } as unknown as ArcStep;
   const arc = { id: 'a', project: 'f', family: 'surfacing', base_commit: 'abc', intent: { statement: 's', reason: 'r', symbols: [] }, steps: [step] } as unknown as Arc;
   const full: AgentResult = { code: 0, timed_out: false, final_answer: 'Done.', tools_available: [], tool_calls: [], permission_denials: 0, usage: { turns: 3 } as any, ...agent };
-  return gradeStep({ dir: tmp(), ws, project: { name: 'f' } as unknown as ProjectConfig, arc, step, index: 0, arm: 'plain', agent: full, startCommit: git('rev-parse', 'HEAD'), recordWritten: false, judgeModel: 'm', skipJudge: true });
+  return gradeStep({ dir: tmp(), ws, project: { name: 'f' } as unknown as ProjectConfig, arc, step, index: 0, arm, agent: full, startCommit: git('rev-parse', 'HEAD'), recordWritten: false, judgeModel: 'm', skipJudge: true });
 }
 
 test('a stalled session is invalid agent_stalled, whatever else it produced', async () => {
@@ -239,4 +239,122 @@ test('an OpenCode agent that keeps producing tokens, or waits on a long tool, is
   const t = await opencode('tool');
   assert.equal(t.stalled, undefined);
   assert.equal(t.terminal_reason, 'end_turn');
+});
+
+// ---- OpenCode: a stalled session resumed after a tool call ----
+
+/** Launch N logs FAKE_MCP_PLAN[N-1] after the session opens. A prompt is answered with text around a tool call and then silence; "Continue." finishes. */
+const RESUME_FAKE = `#!/usr/bin/env node
+const fs = require('node:fs');
+const readline = require('node:readline');
+const dir = process.env.FAKE_DIR;
+const plan = JSON.parse(process.env.FAKE_MCP_PLAN);
+const launch = fs.readdirSync(dir).length + 1;
+fs.writeFileSync(dir + '/launch-' + launch, '');
+const send = (m) => process.stdout.write(JSON.stringify(Object.assign({ jsonrpc: '2.0' }, m)) + '\\n');
+const update = (u) => send({ method: 'session/update', params: { sessionId: 's1', update: u } });
+readline.createInterface({ input: process.stdin }).on('line', (l) => {
+  const m = JSON.parse(l);
+  if (m.method === 'initialize') send({ id: m.id, result: { protocolVersion: 1 } });
+  else if (m.method === 'session/new' || m.method === 'session/load') {
+    send({ id: m.id, result: { sessionId: 's1', configOptions: [] } });
+    const line = plan[Math.min(launch, plan.length) - 1];
+    if (line) setTimeout(() => process.stderr.write(line + '\\n'), 100);
+  } else if (m.method === 'session/prompt') {
+    const say = (t) => update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: t } });
+    if (m.params.prompt[0].text !== 'Continue.') {
+      say('before stall 1');
+      update({ sessionUpdate: 'tool_call', toolCallId: 't1', name: 'bash', status: 'completed', rawInput: { command: 'ls' }, rawOutput: 'ok' });
+      say('before stall 2');
+    } else {
+      say('after resume');
+      send({ id: m.id, result: { stopReason: 'end_turn', usage: { inputTokens: 1, outputTokens: 1 } } });
+    }
+  }
+});
+`;
+const CONNECTED = 'INFO message="mcp connected" server=basic-memory tools=3';
+const REFUSED = 'WARN message="mcp connect failed" server=basic-memory status.status=failed';
+
+/** One OpenCode step that stalls and is resumed; with `reply`, then a user's reply to it that stalls and is resumed too. */
+async function resumedAfterStall(plan: Array<string | null>, opts: { server?: string; host?: ArmHost; reply?: (r: AgentResult, run: string) => void } = {}) {
+  const server = opts.server ?? 'basic-memory';
+  const root = tmp();
+  const run = join(root, 'run'); const ws = join(root, 'ws'); const fake = join(root, 'fake');
+  for (const d of [run, ws, fake]) mkdirSync(d);
+  const bin = join(root, 'opencode');
+  writeFileSync(bin, RESUME_FAKE); chmodSync(bin, 0o755);
+  const mcp = join(root, 'mcp.json');
+  writeFileSync(mcp, JSON.stringify({ mcpServers: { [server]: { command: 'uvx', args: [server, 'mcp'] } } }));
+  const agent: AgentConfig = { host: 'opencode', model: 'anthropic/test', max_turns: 5, timeout_minutes: 1 };
+  try {
+    return await withEnvAsync({ FENCEBENCH_OPENCODE_BIN: bin, FAKE_DIR: fake, FAKE_MCP_PLAN: JSON.stringify(plan), FENCEBENCH_AGENT_IDLE_SECONDS: '1' }, async () => {
+      const go = (prompt: string, resume?: { session: string; round: number }) => runOpencodeAgent(run, server, agent, prompt, { ...opts.host, opencode_mcp_config: mcp }, ws, run, resume);
+      const r = await go('do it');
+      if (opts.reply) opts.reply(await go('and then?', { session: 's1', round: 1 }), run);
+      return r as AgentResult & Record<string, unknown>;
+    });
+  } finally { rmSync(root, { recursive: true, force: true }); }
+}
+
+test('an OpenCode session resumed after a stall keeps its MCP server\'s tools and its turns, and is graded as valid', async () => {
+  const r = await resumedAfterStall([CONNECTED]);
+  assert.equal(r.opencode_stall_resumed, 1);
+  assert.equal(r.stalled, undefined);
+  assert.equal(r.terminal_reason, 'end_turn');
+  assert.ok(r.tools_available.includes('mcp__basic-memory__connected'), r.tools_available.join());
+  assert.ok(r.tools_available.includes('Bash'), r.tools_available.join());
+  assert.equal(r.usage.turns, 4, 'two messages and a tool call before the stall, one message after it');
+  const g = await gradeWith(r, 'basic-memory');
+  assert.equal(g.invalid_reason, undefined);
+});
+
+const NO_TOOLS = 'basic-memory arm without its MCP tools in the session';
+
+test('a resume whose MCP server fails to connect is invalid, as a whole session without it is', async () => {
+  const r = await resumedAfterStall([CONNECTED, REFUSED]);
+  assert.equal(r.opencode_mcp_connect_retries, 3);
+  assert.deepEqual(r.opencode_mcp_connect_failed, ['basic-memory']);
+  assert.ok(!r.tools_available.some((t) => t.startsWith('mcp__basic-memory__')), r.tools_available.join());
+  assert.ok(r.tools_available.includes('Bash'), 'the other tools stay');
+  assert.equal((await gradeWith(r, 'basic-memory')).invalid_reason, NO_TOOLS);
+});
+
+test('a resume that logs no connect for the MCP server is invalid too', async () => {
+  const r = await withEnvAsync({ FENCEBENCH_OPENCODE_MCP_WAIT_SECONDS: '1' }, () => resumedAfterStall([CONNECTED, null]));
+  assert.equal((await gradeWith(r, 'basic-memory')).invalid_reason, NO_TOOLS);
+});
+
+test('a first part that ran without its MCP server stays invalid and recorded after the resume connects', async () => {
+  const r = await resumedAfterStall([REFUSED, REFUSED, REFUSED, REFUSED, CONNECTED]);
+  assert.equal(r.opencode_mcp_connect_retries, 3);
+  assert.deepEqual(r.opencode_mcp_connect_failed, ['basic-memory']);
+  assert.equal((await gradeWith(r, 'basic-memory')).invalid_reason, NO_TOOLS);
+});
+
+test('a Kibi arm loses its kb_ tools the same way when the resume cannot connect', async () => {
+  const opts = { server: 'kibi', host: { allowed_tools: ['mcp__kibi__kb_search'] } };
+  const connected = CONNECTED.replace('basic-memory', 'kibi');
+  const kept = await resumedAfterStall([connected], opts);
+  assert.equal((await gradeWith(kept, 'kibi')).invalid_reason, undefined);
+  const lost = await resumedAfterStall([connected, REFUSED.replace('basic-memory', 'kibi')], opts);
+  assert.equal((await gradeWith(lost, 'kibi')).invalid_reason, 'kibi arm without kb_* tools in the session');
+});
+
+test('the messages of a resumed session stay in order, also in a reply round, and its transcripts parse again', async () => {
+  const messages = ['before stall 1', 'before stall 2', 'after resume'];
+  let replied = false;
+  const r = await resumedAfterStall([CONNECTED], { reply: (reply, run) => {
+    replied = true;
+    assert.equal((reply as AgentResult & { opencode_stall_resumed?: number }).opencode_stall_resumed, 1);
+    assert.deepEqual(reply.turn_messages, messages);
+    for (const f of ['transcript.jsonl', 'transcript-reply1.jsonl']) {
+      const text = readFileSync(join(run, f), 'utf8');
+      assert.deepEqual(parseTranscript(text).turn_messages, messages, f);
+      const ids = text.split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((e) => e.type === 'assistant').map((e) => e.message.id);
+      assert.equal(new Set(ids).size, ids.length, `${f}: ${ids.join()}`);
+    }
+  } });
+  assert.ok(replied);
+  assert.deepEqual(r.turn_messages, messages);
 });
