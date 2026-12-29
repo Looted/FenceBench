@@ -519,6 +519,7 @@ async function driveOpencode(dir: string, arm: string, agent: AgentConfig, promp
 
   let sessionId = resume?.session;
   let replaying = false;
+  // Message ids carry the run's file suffix: a stalled run and its resumption are parsed as one transcript, where an id is one message.
   let turn = 0; let msgSeq = 0;
   let text = ''; let lastText = ''; let thoughtText = '';
   const tools = new Map<string, { rawName: string; name: string; input: Record<string, any>; out: string; emittedUse: boolean; done: boolean }>();
@@ -530,7 +531,7 @@ async function driveOpencode(dir: string, arm: string, agent: AgentConfig, promp
     if (thoughtText.trim()) emit({ type: 'opencode_thought', text: thoughtText });
     thoughtText = '';
     if (!text.trim()) { text = ''; return; }
-    emit({ type: 'assistant', message: { id: `opencode-msg-${++msgSeq}`, model: agent.model, content: [{ type: 'text', text }] } });
+    emit({ type: 'assistant', message: { id: `opencode-msg${sfx}-${++msgSeq}`, model: agent.model, content: [{ type: 'text', text }] } });
     lastText = text; text = ''; turn += 1;
   };
 
@@ -541,7 +542,7 @@ async function driveOpencode(dir: string, arm: string, agent: AgentConfig, promp
     t.name = canonicalOpencodeToolName(t.rawName, t.input);
     t.input = normalizeOpencodeInput(t.name, t.input);
     turn += 1;
-    emit({ type: 'assistant', message: { id: `opencode-msg-${++msgSeq}`, model: agent.model, content: [{ type: 'tool_use', id, name: t.name, input: t.input, opencode_name: t.rawName }] } });
+    emit({ type: 'assistant', message: { id: `opencode-msg${sfx}-${++msgSeq}`, model: agent.model, content: [{ type: 'tool_use', id, name: t.name, input: t.input, opencode_name: t.rawName }] } });
   };
 
   const onUpdate = (u: any) => {

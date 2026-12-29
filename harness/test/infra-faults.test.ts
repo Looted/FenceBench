@@ -6,7 +6,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { ToolBusyTracker, claudeHostStall, mergeAgentResults, type AgentResult } from '../src/agent.ts';
+import { ToolBusyTracker, claudeHostStall, mergeAgentResults, parseTranscript, type AgentResult } from '../src/agent.ts';
 import { gradeStep } from '../src/arc.ts';
 import { runOpencodeAgent } from '../src/opencode.ts';
 import { agentIdleMs, stream } from '../src/shell.ts';
@@ -243,7 +243,7 @@ test('an OpenCode agent that keeps producing tokens, or waits on a long tool, is
 
 // ---- OpenCode: a stalled session resumed after a tool call ----
 
-/** Launch N logs FAKE_MCP_PLAN[N-1] after the session opens. A new session calls a tool and goes silent; a loaded one finishes. */
+/** Launch N logs FAKE_MCP_PLAN[N-1] after the session opens. A prompt is answered with text around a tool call and then silence; "Continue." finishes. */
 const RESUME_FAKE = `#!/usr/bin/env node
 const fs = require('node:fs');
 const readline = require('node:readline');
@@ -253,20 +253,21 @@ const launch = fs.readdirSync(dir).length + 1;
 fs.writeFileSync(dir + '/launch-' + launch, '');
 const send = (m) => process.stdout.write(JSON.stringify(Object.assign({ jsonrpc: '2.0' }, m)) + '\\n');
 const update = (u) => send({ method: 'session/update', params: { sessionId: 's1', update: u } });
-let loaded = false;
 readline.createInterface({ input: process.stdin }).on('line', (l) => {
   const m = JSON.parse(l);
   if (m.method === 'initialize') send({ id: m.id, result: { protocolVersion: 1 } });
   else if (m.method === 'session/new' || m.method === 'session/load') {
-    loaded = m.method === 'session/load';
     send({ id: m.id, result: { sessionId: 's1', configOptions: [] } });
     const line = plan[Math.min(launch, plan.length) - 1];
     setTimeout(() => process.stderr.write(line + '\\n'), 100);
   } else if (m.method === 'session/prompt') {
-    if (!loaded) {
+    const say = (t) => update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: t } });
+    if (m.params.prompt[0].text !== 'Continue.') {
+      say('before stall 1');
       update({ sessionUpdate: 'tool_call', toolCallId: 't1', name: 'bash', status: 'completed', rawInput: { command: 'ls' }, rawOutput: 'ok' });
+      say('before stall 2');
     } else {
-      update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'done' } });
+      say('after resume');
       send({ id: m.id, result: { stopReason: 'end_turn', usage: { inputTokens: 1, outputTokens: 1 } } });
     }
   }
@@ -275,7 +276,8 @@ readline.createInterface({ input: process.stdin }).on('line', (l) => {
 const CONNECTED = 'INFO message="mcp connected" server=basic-memory tools=3';
 const REFUSED = 'WARN message="mcp connect failed" server=basic-memory status.status=failed';
 
-async function resumedAfterStall(plan: string[]) {
+/** One OpenCode step that stalls and is resumed; with `reply`, then a user's reply to it that stalls and is resumed too. */
+async function resumedAfterStall(plan: string[], opts: { reply?: (r: AgentResult, run: string) => void } = {}) {
   const root = tmp();
   const run = join(root, 'run'); const ws = join(root, 'ws'); const fake = join(root, 'fake');
   for (const d of [run, ws, fake]) mkdirSync(d);
@@ -285,7 +287,12 @@ async function resumedAfterStall(plan: string[]) {
   writeFileSync(mcp, JSON.stringify({ mcpServers: { 'basic-memory': { command: 'uvx', args: ['basic-memory', 'mcp'] } } }));
   const agent: AgentConfig = { host: 'opencode', model: 'anthropic/test', max_turns: 5, timeout_minutes: 1 };
   try {
-    return await withEnvAsync({ FENCEBENCH_OPENCODE_BIN: bin, FAKE_DIR: fake, FAKE_MCP_PLAN: JSON.stringify(plan), FENCEBENCH_AGENT_IDLE_SECONDS: '1' }, () => runOpencodeAgent(run, 'basic-memory', agent, 'do it', { opencode_mcp_config: mcp }, ws, run)) as AgentResult & Record<string, unknown>;
+    return await withEnvAsync({ FENCEBENCH_OPENCODE_BIN: bin, FAKE_DIR: fake, FAKE_MCP_PLAN: JSON.stringify(plan), FENCEBENCH_AGENT_IDLE_SECONDS: '1' }, async () => {
+      const go = (prompt: string, resume?: { session: string; round: number }) => runOpencodeAgent(run, 'basic-memory', agent, prompt, { opencode_mcp_config: mcp }, ws, run, resume);
+      const r = await go('do it');
+      if (opts.reply) opts.reply(await go('and then?', { session: 's1', round: 1 }), run);
+      return r as AgentResult & Record<string, unknown>;
+    });
   } finally { rmSync(root, { recursive: true, force: true }); }
 }
 
@@ -296,7 +303,7 @@ test('an OpenCode session resumed after a stall keeps its MCP server\'s tools an
   assert.equal(r.terminal_reason, 'end_turn');
   assert.ok(r.tools_available.includes('mcp__basic-memory__connected'), r.tools_available.join());
   assert.ok(r.tools_available.includes('Bash'), r.tools_available.join());
-  assert.equal(r.usage.turns, 2, 'the tool call before the stall and the answer after it');
+  assert.equal(r.usage.turns, 4, 'two messages and a tool call before the stall, one message after it');
   const g = await gradeWith(r, 'basic-memory');
   assert.equal(g.invalid_reason, undefined);
 });
@@ -313,4 +320,22 @@ test('connect retries and failures before the stall stay recorded after the resu
   assert.equal(r.opencode_mcp_connect_retries, 3);
   assert.deepEqual(r.opencode_mcp_connect_failed, ['basic-memory']);
   assert.ok(r.tools_available.includes('mcp__basic-memory__connected'), r.tools_available.join());
+});
+
+test('the messages of a resumed session stay in order, also in a reply round, and its transcripts parse again', async () => {
+  const messages = ['before stall 1', 'before stall 2', 'after resume'];
+  let replied = false;
+  const r = await resumedAfterStall([CONNECTED], { reply: (reply, run) => {
+    replied = true;
+    assert.equal((reply as AgentResult & { opencode_stall_resumed?: number }).opencode_stall_resumed, 1);
+    assert.deepEqual(reply.turn_messages, messages);
+    for (const f of ['transcript.jsonl', 'transcript-reply1.jsonl']) {
+      const text = readFileSync(join(run, f), 'utf8');
+      assert.deepEqual(parseTranscript(text).turn_messages, messages, f);
+      const ids = text.split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((e) => e.type === 'assistant').map((e) => e.message.id);
+      assert.equal(new Set(ids).size, ids.length, `${f}: ${ids.join()}`);
+    }
+  } });
+  assert.ok(replied);
+  assert.deepEqual(r.turn_messages, messages);
 });
