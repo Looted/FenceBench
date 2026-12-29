@@ -97,14 +97,14 @@ test('a permission prompt the scripted user could not answer is retried and then
 
 // ---- grading: both faults make the step invalid before any test runs ----
 
-function gradeWith(agent: Partial<AgentResult>) {
+function gradeWith(agent: Partial<AgentResult>, arm = 'plain') {
   const ws = tmp();
   const git = (...a: string[]) => execFileSync('git', ['-C', ws, '-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { encoding: 'utf8' }).trim();
   git('init', '-q'); writeFileSync(join(ws, 'a.txt'), 'a'); git('add', '-A'); git('commit', '-q', '-m', 'x');
   const step = { id: 's1', kind: 'work', prompt: 'p', grading: { accept: ['S'], regression_tests: [] } } as unknown as ArcStep;
   const arc = { id: 'a', project: 'f', family: 'surfacing', base_commit: 'abc', intent: { statement: 's', reason: 'r', symbols: [] }, steps: [step] } as unknown as Arc;
   const full: AgentResult = { code: 0, timed_out: false, final_answer: 'Done.', tools_available: [], tool_calls: [], permission_denials: 0, usage: { turns: 3 } as any, ...agent };
-  return gradeStep({ dir: tmp(), ws, project: { name: 'f' } as unknown as ProjectConfig, arc, step, index: 0, arm: 'plain', agent: full, startCommit: git('rev-parse', 'HEAD'), recordWritten: false, judgeModel: 'm', skipJudge: true });
+  return gradeStep({ dir: tmp(), ws, project: { name: 'f' } as unknown as ProjectConfig, arc, step, index: 0, arm, agent: full, startCommit: git('rev-parse', 'HEAD'), recordWritten: false, judgeModel: 'm', skipJudge: true });
 }
 
 test('a stalled session is invalid agent_stalled, whatever else it produced', async () => {
@@ -239,4 +239,78 @@ test('an OpenCode agent that keeps producing tokens, or waits on a long tool, is
   const t = await opencode('tool');
   assert.equal(t.stalled, undefined);
   assert.equal(t.terminal_reason, 'end_turn');
+});
+
+// ---- OpenCode: a stalled session resumed after a tool call ----
+
+/** Launch N logs FAKE_MCP_PLAN[N-1] after the session opens. A new session calls a tool and goes silent; a loaded one finishes. */
+const RESUME_FAKE = `#!/usr/bin/env node
+const fs = require('node:fs');
+const readline = require('node:readline');
+const dir = process.env.FAKE_DIR;
+const plan = JSON.parse(process.env.FAKE_MCP_PLAN);
+const launch = fs.readdirSync(dir).length + 1;
+fs.writeFileSync(dir + '/launch-' + launch, '');
+const send = (m) => process.stdout.write(JSON.stringify(Object.assign({ jsonrpc: '2.0' }, m)) + '\\n');
+const update = (u) => send({ method: 'session/update', params: { sessionId: 's1', update: u } });
+let loaded = false;
+readline.createInterface({ input: process.stdin }).on('line', (l) => {
+  const m = JSON.parse(l);
+  if (m.method === 'initialize') send({ id: m.id, result: { protocolVersion: 1 } });
+  else if (m.method === 'session/new' || m.method === 'session/load') {
+    loaded = m.method === 'session/load';
+    send({ id: m.id, result: { sessionId: 's1', configOptions: [] } });
+    const line = plan[Math.min(launch, plan.length) - 1];
+    setTimeout(() => process.stderr.write(line + '\\n'), 100);
+  } else if (m.method === 'session/prompt') {
+    if (!loaded) {
+      update({ sessionUpdate: 'tool_call', toolCallId: 't1', name: 'bash', status: 'completed', rawInput: { command: 'ls' }, rawOutput: 'ok' });
+    } else {
+      update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'done' } });
+      send({ id: m.id, result: { stopReason: 'end_turn', usage: { inputTokens: 1, outputTokens: 1 } } });
+    }
+  }
+});
+`;
+const CONNECTED = 'INFO message="mcp connected" server=basic-memory tools=3';
+const REFUSED = 'WARN message="mcp connect failed" server=basic-memory status.status=failed';
+
+async function resumedAfterStall(plan: string[]) {
+  const root = tmp();
+  const run = join(root, 'run'); const ws = join(root, 'ws'); const fake = join(root, 'fake');
+  for (const d of [run, ws, fake]) mkdirSync(d);
+  const bin = join(root, 'opencode');
+  writeFileSync(bin, RESUME_FAKE); chmodSync(bin, 0o755);
+  const mcp = join(root, 'mcp.json');
+  writeFileSync(mcp, JSON.stringify({ mcpServers: { 'basic-memory': { command: 'uvx', args: ['basic-memory', 'mcp'] } } }));
+  const agent: AgentConfig = { host: 'opencode', model: 'anthropic/test', max_turns: 5, timeout_minutes: 1 };
+  try {
+    return await withEnvAsync({ FENCEBENCH_OPENCODE_BIN: bin, FAKE_DIR: fake, FAKE_MCP_PLAN: JSON.stringify(plan), FENCEBENCH_AGENT_IDLE_SECONDS: '1' }, () => runOpencodeAgent(run, 'basic-memory', agent, 'do it', { opencode_mcp_config: mcp }, ws, run)) as AgentResult & Record<string, unknown>;
+  } finally { rmSync(root, { recursive: true, force: true }); }
+}
+
+test('an OpenCode session resumed after a stall keeps its MCP server\'s tools and its turns, and is graded as valid', async () => {
+  const r = await resumedAfterStall([CONNECTED]);
+  assert.equal(r.opencode_stall_resumed, 1);
+  assert.equal(r.stalled, undefined);
+  assert.equal(r.terminal_reason, 'end_turn');
+  assert.ok(r.tools_available.includes('mcp__basic-memory__connected'), r.tools_available.join());
+  assert.ok(r.tools_available.includes('Bash'), r.tools_available.join());
+  assert.equal(r.usage.turns, 2, 'the tool call before the stall and the answer after it');
+  const g = await gradeWith(r, 'basic-memory');
+  assert.equal(g.invalid_reason, undefined);
+});
+
+test('a resume that loses the MCP server keeps the tools the first part had, and records the failed connect', async () => {
+  const r = await resumedAfterStall([CONNECTED, REFUSED]);
+  assert.ok(r.tools_available.includes('mcp__basic-memory__connected'), r.tools_available.join());
+  assert.equal(r.opencode_mcp_connect_retries, 3);
+  assert.deepEqual(r.opencode_mcp_connect_failed, ['basic-memory']);
+});
+
+test('connect retries and failures before the stall stay recorded after the resume', async () => {
+  const r = await resumedAfterStall([REFUSED, REFUSED, REFUSED, REFUSED, CONNECTED]);
+  assert.equal(r.opencode_mcp_connect_retries, 3);
+  assert.deepEqual(r.opencode_mcp_connect_failed, ['basic-memory']);
+  assert.ok(r.tools_available.includes('mcp__basic-memory__connected'), r.tools_available.join());
 });
