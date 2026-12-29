@@ -11,7 +11,7 @@ import { gradeStep } from '../src/arc.ts';
 import { runOpencodeAgent } from '../src/opencode.ts';
 import { agentIdleMs, stream } from '../src/shell.ts';
 import { USER_ATTEMPTS, askPermission, askUser, userCallEnv, userTimeoutSeconds } from '../src/user-sim.ts';
-import type { AgentConfig, Arc, ArcStep, ProjectConfig } from '../src/types.ts';
+import type { AgentConfig, Arc, ArcStep, ArmHost, ProjectConfig } from '../src/types.ts';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'fb-infra-'));
 
@@ -259,7 +259,7 @@ readline.createInterface({ input: process.stdin }).on('line', (l) => {
   else if (m.method === 'session/new' || m.method === 'session/load') {
     send({ id: m.id, result: { sessionId: 's1', configOptions: [] } });
     const line = plan[Math.min(launch, plan.length) - 1];
-    setTimeout(() => process.stderr.write(line + '\\n'), 100);
+    if (line) setTimeout(() => process.stderr.write(line + '\\n'), 100);
   } else if (m.method === 'session/prompt') {
     const say = (t) => update({ sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: t } });
     if (m.params.prompt[0].text !== 'Continue.') {
@@ -277,18 +277,19 @@ const CONNECTED = 'INFO message="mcp connected" server=basic-memory tools=3';
 const REFUSED = 'WARN message="mcp connect failed" server=basic-memory status.status=failed';
 
 /** One OpenCode step that stalls and is resumed; with `reply`, then a user's reply to it that stalls and is resumed too. */
-async function resumedAfterStall(plan: string[], opts: { reply?: (r: AgentResult, run: string) => void } = {}) {
+async function resumedAfterStall(plan: Array<string | null>, opts: { server?: string; host?: ArmHost; reply?: (r: AgentResult, run: string) => void } = {}) {
+  const server = opts.server ?? 'basic-memory';
   const root = tmp();
   const run = join(root, 'run'); const ws = join(root, 'ws'); const fake = join(root, 'fake');
   for (const d of [run, ws, fake]) mkdirSync(d);
   const bin = join(root, 'opencode');
   writeFileSync(bin, RESUME_FAKE); chmodSync(bin, 0o755);
   const mcp = join(root, 'mcp.json');
-  writeFileSync(mcp, JSON.stringify({ mcpServers: { 'basic-memory': { command: 'uvx', args: ['basic-memory', 'mcp'] } } }));
+  writeFileSync(mcp, JSON.stringify({ mcpServers: { [server]: { command: 'uvx', args: [server, 'mcp'] } } }));
   const agent: AgentConfig = { host: 'opencode', model: 'anthropic/test', max_turns: 5, timeout_minutes: 1 };
   try {
     return await withEnvAsync({ FENCEBENCH_OPENCODE_BIN: bin, FAKE_DIR: fake, FAKE_MCP_PLAN: JSON.stringify(plan), FENCEBENCH_AGENT_IDLE_SECONDS: '1' }, async () => {
-      const go = (prompt: string, resume?: { session: string; round: number }) => runOpencodeAgent(run, 'basic-memory', agent, prompt, { opencode_mcp_config: mcp }, ws, run, resume);
+      const go = (prompt: string, resume?: { session: string; round: number }) => runOpencodeAgent(run, server, agent, prompt, { ...opts.host, opencode_mcp_config: mcp }, ws, run, resume);
       const r = await go('do it');
       if (opts.reply) opts.reply(await go('and then?', { session: 's1', round: 1 }), run);
       return r as AgentResult & Record<string, unknown>;
@@ -308,18 +309,36 @@ test('an OpenCode session resumed after a stall keeps its MCP server\'s tools an
   assert.equal(g.invalid_reason, undefined);
 });
 
-test('a resume that loses the MCP server keeps the tools the first part had, and records the failed connect', async () => {
+const NO_TOOLS = 'basic-memory arm without its MCP tools in the session';
+
+test('a resume whose MCP server fails to connect is invalid, as a whole session without it is', async () => {
   const r = await resumedAfterStall([CONNECTED, REFUSED]);
-  assert.ok(r.tools_available.includes('mcp__basic-memory__connected'), r.tools_available.join());
   assert.equal(r.opencode_mcp_connect_retries, 3);
   assert.deepEqual(r.opencode_mcp_connect_failed, ['basic-memory']);
+  assert.ok(!r.tools_available.some((t) => t.startsWith('mcp__basic-memory__')), r.tools_available.join());
+  assert.ok(r.tools_available.includes('Bash'), 'the other tools stay');
+  assert.equal((await gradeWith(r, 'basic-memory')).invalid_reason, NO_TOOLS);
 });
 
-test('connect retries and failures before the stall stay recorded after the resume', async () => {
+test('a resume that logs no connect for the MCP server is invalid too', async () => {
+  const r = await withEnvAsync({ FENCEBENCH_OPENCODE_MCP_WAIT_SECONDS: '1' }, () => resumedAfterStall([CONNECTED, null]));
+  assert.equal((await gradeWith(r, 'basic-memory')).invalid_reason, NO_TOOLS);
+});
+
+test('a first part that ran without its MCP server stays invalid and recorded after the resume connects', async () => {
   const r = await resumedAfterStall([REFUSED, REFUSED, REFUSED, REFUSED, CONNECTED]);
   assert.equal(r.opencode_mcp_connect_retries, 3);
   assert.deepEqual(r.opencode_mcp_connect_failed, ['basic-memory']);
-  assert.ok(r.tools_available.includes('mcp__basic-memory__connected'), r.tools_available.join());
+  assert.equal((await gradeWith(r, 'basic-memory')).invalid_reason, NO_TOOLS);
+});
+
+test('a Kibi arm loses its kb_ tools the same way when the resume cannot connect', async () => {
+  const opts = { server: 'kibi', host: { allowed_tools: ['mcp__kibi__kb_search'] } };
+  const connected = CONNECTED.replace('basic-memory', 'kibi');
+  const kept = await resumedAfterStall([connected], opts);
+  assert.equal((await gradeWith(kept, 'kibi')).invalid_reason, undefined);
+  const lost = await resumedAfterStall([connected, REFUSED.replace('basic-memory', 'kibi')], opts);
+  assert.equal((await gradeWith(lost, 'kibi')).invalid_reason, 'kibi arm without kb_* tools in the session');
 });
 
 test('the messages of a resumed session stay in order, also in a reply round, and its transcripts parse again', async () => {

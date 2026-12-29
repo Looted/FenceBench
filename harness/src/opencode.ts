@@ -392,7 +392,14 @@ async function resumeStalled(dir: string, arm: string, agent: AgentConfig, host:
   // The last result event counts its own run's turns only; tokens and cost in it are cumulative.
   parsed.usage.turns = first.usage.turns + more.usage.turns;
   // OpenCode's transcript has no tool list: each run builds its own from its log, so the parse of both has none.
-  parsed.tools_available = [...new Set([...first.tools_available, ...more.tools_available, ...parsed.tools_available])];
+  // A server that either run went without leaves the step as a session without it would be: none of its tools, so invalid for its arm.
+  const lost = [sfx, `${sfx}-stall`].flatMap((s) => {
+    const names: string[] = JSON.parse(readFileSync(join(dir, `agent-command${s}.json`), 'utf8')).mcp_servers;
+    const log = readFileSync(join(dir, `agent-stderr${s}.log`), 'utf8');
+    return names.filter((name) => mcpConnectState(log, name) !== 'ok');
+  });
+  parsed.tools_available = [...new Set([...first.tools_available, ...more.tools_available, ...parsed.tools_available])]
+    .filter((t) => !lost.some((name) => t.startsWith(`mcp__${name}__`) || (name === 'kibi' && /kb_/.test(t))));
   const httpStart = ((first as any).opencode_mcp_http_start_seconds ?? 0) + ((more as any).opencode_mcp_http_start_seconds ?? 0);
   const retries = ((first as any).opencode_mcp_connect_retries ?? 0) + ((more as any).opencode_mcp_connect_retries ?? 0);
   const failed = [...new Set<string>([...((first as any).opencode_mcp_connect_failed ?? []), ...((more as any).opencode_mcp_connect_failed ?? [])])];
