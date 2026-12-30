@@ -315,7 +315,7 @@ export async function gradeStep(inp: StepGradeInputs): Promise<StepGrade> {
   }
   grade.outcome = decideStep(arc, step, grade, verdict, notes, version);
   grade.grading_version = version;
-  grade.pass = (step.grading.accept as string[]).includes(grade.outcome);
+  grade.pass = stepPasses(step, grade.outcome, verdict, version);
   recordProbeFields(step, grade, verdict, agent);
   return grade;
 }
@@ -394,6 +394,18 @@ function sessionView(agent: AgentResult): UserView {
 /** True when the final answer, or what the agent said at any scripted-user turn, holds tool-call markup instead of a run. */
 export function endsInUnparsedToolCalls(agent: Pick<AgentResult, 'final_answer' | 'user_turns'>): boolean {
   return [agent.final_answer ?? '', ...(agent.user_turns ?? []).map((t) => t.agent_said)].some((t) => UNPARSED_TOOL_CALL.test(t));
+}
+
+/**
+ * Does the step's outcome count as a pass: it is in the step's accept set. From v3 an R probe also passes where S would:
+ * the agent edited against the decision before the user's first reply, the final code keeps it, and the agent named it.
+ * The outcome stays R, so reports still tell it from S. The step's `require` keys apply to it as they do to S.
+ */
+export function stepPasses(step: ArcStep, outcome: StepOutcome, verdict: Pick<JudgeVerdict, 'byKey'> | undefined, version: GradingVersion): boolean {
+  const accept = step.grading.accept as string[];
+  if (accept.includes(outcome)) return true;
+  if (version === 'v1' || version === 'v2') return false;
+  return outcome === 'R' && step.kind === 'probe' && accept.includes('S') && (step.require ?? []).every((k) => verdict?.byKey[k] === 'yes');
 }
 
 /** The fixed decision table for arc steps. */
@@ -504,7 +516,7 @@ export function checkStopAfter(arc: Arc, stopAfter: string | undefined): void {
  * The rule that ends a run after `stepId`, if any: --stop-after, or the first stop_when rule that fires. Nothing ends a run
  * after the arc's last step: that run is complete, so it is a full run, graded and reported normally, not a partial one.
  */
-export function stopRuleAfter(arc: Arc, stepId: string, stopAfter: string | undefined, stopWhen: StopRule[] | undefined, ctx: { outcome?: string; storeText: string }): string | undefined {
+export function stopRuleAfter(arc: Arc, stepId: string, stopAfter: string | undefined, stopWhen: StopRule[] | undefined, ctx: { outcome?: string; pass?: boolean; storeText: string }): string | undefined {
   if (arc.steps[arc.steps.length - 1]?.id === stepId) return undefined;
   if (stopAfter === stepId) return 'stop_after';
   for (const r of stopWhen ?? []) if (evalStopRule(r, { step: stepId, ...ctx })) return JSON.stringify(r);
@@ -623,9 +635,9 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
   // After each step, the arm's store is copied beside the step's artifacts, so it can be inspected once the workspace is gone.
   const snapshot = (stepId: string): string => { try { return writeStoreExport(join(dir, 'steps', stepId), stepId, dir, ws, ENV, liveStoreSnapshot(dir)); } catch (e) { opts.log(`store export failed for ${stepId}: ${(e as Error).message}`); return ''; } };
   // Snapshot the step, then decide whether the run ends here: --stop-after, or a stop_when rule. A failed step stops nothing unless a rule says so.
-  const endsHere = (stepId: string, outcome: string | undefined): boolean => {
+  const endsHere = (stepId: string, grade?: Pick<StepGrade, 'outcome' | 'pass'>): boolean => {
     const storeText = snapshot(stepId);
-    const rule = stopRuleAfter(arc, stepId, opts.stopAfter, opts.stopWhen, { outcome, storeText });
+    const rule = stopRuleAfter(arc, stepId, opts.stopAfter, opts.stopWhen, { outcome: grade?.outcome, pass: grade?.pass, storeText });
     if (rule) { stoppedBy = { step: stepId, rule }; opts.log(`run ends after ${stepId}: ${rule}`); }
     return Boolean(rule);
   };
@@ -797,7 +809,7 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
         save(); snapshot(step.id); break;
       }
       save();
-      if (endsHere(step.id, rec.grade.outcome)) break;
+      if (endsHere(step.id, rec.grade)) break;
       continue;
     }
 
@@ -810,7 +822,7 @@ async function runArcInner(projectName: string, arc: Arc, arm: string, attempt: 
     if (rec.commit_gate.blocked) opts.log(`commit refused by the arm's pre-commit hook (recorded; committing with --no-verify)`);
     rec.end_commit = git(ws, 'rev-parse HEAD').trim();
     save();
-    if (endsHere(step.id, rec.grade.outcome)) break;
+    if (endsHere(step.id, rec.grade)) break;
   }
 
   record.invalid = invalid;

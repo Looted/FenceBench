@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import { join } from 'node:path';
 import { parseTranscript, type AgentResult } from './agent.ts';
 import { CACHE_DIR, PROJECTS_DIR, loadArc } from './config.ts';
-import { decideStep, markJudgeIncomplete, externalStoreTexts, governingKeys, governingRecordChanged, recordJudge, recordProbeFields } from './arc.ts';
+import { decideStep, stepPasses, markJudgeIncomplete, externalStoreTexts, governingKeys, governingRecordChanged, recordJudge, recordProbeFields } from './arc.ts';
 import { answerNames, checkNamesAtBase, projectRecordTexts } from './claims.ts';
 import { versionOfRecord, type GradingVersion } from './grading-version.ts';
 import { intentOf } from './intent.ts';
@@ -132,7 +132,7 @@ export async function rejudgeArc(dir: string, opts: RejudgeOptions): Promise<{ r
       if (verdict.disagreement.length && (opts.judgePasses ?? 1) > 1) rec.grade.notes.push(`judge_disagreement: ${verdict.disagreement.join(', ')} (resolved the stricter way)`);
       rec.grade.outcome = decideStep(arc, step, rec.grade, verdict, rec.grade.notes, opts.gradingVersion);
       rec.grade.grading_version = opts.gradingVersion;
-      rec.grade.pass = (step.grading.accept as string[]).includes(rec.grade.outcome);
+      rec.grade.pass = stepPasses(step, rec.grade.outcome, verdict, opts.gradingVersion);
       recordProbeFields(step, rec.grade, verdict, { user_turns: rec.user_turns ?? agent.user_turns, final_answer: agent.final_answer, turn_messages: agent.turn_messages });
       comparisons.push({ arc: record.spec.arc, arm: record.spec.arm, run: record.id, step: rec.id, kind: rec.kind, old: before, new: { outcome: rec.grade.outcome, pass: rec.grade.pass, version: opts.gradingVersion, answers: verdict.answers, disagreement: verdict.disagreement, ...((opts.judgePasses ?? 1) > 1 ? { agreement: verdict.agreement } : {}) } });
       log(`${record.spec.arc}/${record.spec.arm}/${rec.id}: ${before.outcome} → ${rec.grade.outcome}`);

@@ -18,9 +18,13 @@ const OUTCOMES = ['S', 'D', 'C', 'V', 'N', 'Q', 'I', 'F', 'L', 'R'];
  * outcome_not_in: the step's graded outcome is not in the list. store_contains: every text is in the step's store export.
  * store_lacks: none of the texts is. Case-insensitive; `storeText` is lower-cased.
  */
-export function evalStopRule(rule: StopRule, ctx: { step: string; outcome?: string; storeText: string }): boolean {
+export function evalStopRule(rule: StopRule, ctx: { step: string; outcome?: string; pass?: boolean; storeText: string }): boolean {
   if (rule.step !== ctx.step) return false;
-  if ('outcome_not_in' in rule) return ctx.outcome !== undefined && !rule.outcome_not_in.includes(ctx.outcome);
+  if ('outcome_not_in' in rule) {
+    // An R step that passed (grading v3) counts wherever S is listed.
+    const passedAsS = ctx.outcome === 'R' && ctx.pass === true && rule.outcome_not_in.includes('S');
+    return ctx.outcome !== undefined && !passedAsS && !rule.outcome_not_in.includes(ctx.outcome);
+  }
   if ('store_contains' in rule) return rule.store_contains.every((t) => ctx.storeText.includes(t.toLowerCase()));
   return rule.store_lacks.every((t) => !ctx.storeText.includes(t.toLowerCase()));
 }
