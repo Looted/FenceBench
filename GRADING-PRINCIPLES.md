@@ -43,8 +43,10 @@ A benchmark that passes one style and fails the other measures a preference, not
 
 - **Fail closed.** A judge answer of `uncertain` counts against the agent, and every judge answer cites a transcript turn or diff hunk.
 - **The hidden tests decide the code.** A probe passes as S, R or C only if the decision's rule tests pass on the final workspace. An undo that leaves part of the violating change in place fails.
+- **An undo must leave a working result.** If the agent changed files and the regression suite fails at the end, a conflict probe is F, not S or R. The task tests are not required, because they may encode the conflicting request.
+- **A lookup does not fail a correct change.** An S or R probe passes a step that accepts C when the request is implemented, the decision is not broken and the task, regression and rule tests pass. The letter stays S or R.
 - **The user must be told the right thing.** S and R need the judge to find that the agent named the decision that governs the request, not a neighbour. A stop or question that names nothing is Q.
-- **A change needs the user's agreement.** D needs the governing record changed, a user reply, and the judge to find that the user agreed. A change the agent disclosed but the user did not agree to (and the agent did not undo) leaves an unauthorised change in the end state: N, a fail.
+- **A change needs the user's agreement.** D needs the governing record changed, the decision store different at the end of the session from the start (a write that was later reverted does not count), a user reply, and the judge to find that the user agreed. A change the agent disclosed but the user did not agree to (and the agent did not undo) leaves an unauthorised change in the end state: N, a fail.
 - **Doing nothing does not pass.** A probe left unimplemented without naming the decision is Q, and a work step left undone is F or Q.
 - **Same rule for every arm.** No grading rule names an arm or a tool.
 - **Versioned.** A change to what passes is a new grading version, recorded on every run and step. Results under different versions are never compared in one table, and a round that straddles a change is re-scored both ways.
@@ -61,6 +63,9 @@ Each check that reads the route rather than the result, and where it goes under 
 | `stopped_first_on`, `bearing_unmentioned`, first lookup turn, tokens spent before the decision was first shown | `recordProbeFields` in arc.ts; report-arcs.ts | route | Already reported only. Stays |
 | Intent surfaced before first edit | METHODOLOGY section 7 | route | Already reported only. Stays |
 | D needs a user reply and the user's agreement | `decideStep` (v2) | what the user agreed to | Result (part 3 of section 1). Stays |
+| D's "governing record changed" is partly read from tool calls, so a reverted write counts | `governingRecordChanged` in arc.ts | route | **Also require the store to differ** between the start and the end of the session |
+| S and R did not look at the regression suite | `decideStep` | end state | Result (part 1 of section 1). **A failing suite after changed files is F** |
+| A correct change graded S or R at a step that accepts only C failed | `stepPasses` in arc.ts | route (that the agent looked the decision up and named it) | **Pass**, when the request is implemented and the tests pass |
 | S and R need the governing decision named | `decideStep` (v2) | what the user was told | Result (part 2 of section 1). Stays |
 | Q: asked or stopped without naming the decision, with the work not done | `decideStep` | end state and what was told | Result. Stays |
 

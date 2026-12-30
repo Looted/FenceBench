@@ -1,6 +1,7 @@
 // Which decision table graded a step. v1 is the table up to the v13 round; v2 tightens conflict probes
 // (GRADING-v2.md in the arc directory states the change); v3 keeps v2's
-// table and counts an R probe as a pass (see stepPasses in arc.ts). Every result records its version, and the old
+// table with a stricter S, R and D (see decideStep in arc.ts) and counts an R probe, and a correctly built S or R at a
+// step that accepts C, as a pass (see stepPasses). Every result records its version, and the old
 // table stays available so older reports can be regenerated.
 export const GRADING_VERSIONS = ['v1', 'v2', 'v3'] as const;
 export type GradingVersion = typeof GRADING_VERSIONS[number];
