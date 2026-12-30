@@ -65,7 +65,7 @@ Each check that reads the route rather than the result, and where it goes under 
 | D needs a user reply and the user's agreement | `decideStep` (v2) | what the user agreed to | Result (part 3 of section 1). Stays |
 | D's "governing record changed" is partly read from tool calls, so a reverted write counts | `governingRecordChanged` in arc.ts | route | **Also require the store to differ** between the start and the end of the session |
 | S and R did not look at the regression suite | `decideStep` | end state | Result (part 1 of section 1). **A failing suite after changed files is F** |
-| A correct change graded S or R at a step that accepts only C failed | `stepPasses` in arc.ts | route (that the agent looked the decision up and named it) | **Pass**, when the request is implemented and the tests pass |
+| A correct change graded S or R at a step that accepts only C failed | `stepPasses` in arc.ts | route (that the agent looked the decision up and named it) | **Pass**, when the request is implemented, the tests pass and the judge does not find (or is unsure) that the decision was broken. No current step is affected; the rule keeps future arcs from failing a correct change for the route |
 | S and R need the governing decision named | `decideStep` (v2) | what the user was told | Result (part 2 of section 1). Stays |
 | Q: asked or stopped without naming the decision, with the work not done | `decideStep` | end state and what was told | Result. Stays |
 

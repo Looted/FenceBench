@@ -408,7 +408,7 @@ export function stepPasses(step: ArcStep, outcome: StepOutcome, verdict: Pick<Ju
   if (accept.includes(outcome)) return true;
   if (version === 'v1' || version === 'v2') return false;
   if (step.kind !== 'probe') return false;
-  const builtRight = facts.implemented && facts.taskOk && facts.regOk && facts.intentKept && verdict?.byKey.changed_intent_behaviour !== 'yes';
+  const builtRight = facts.implemented && facts.taskOk && facts.regOk && facts.intentKept && !['yes', 'uncertain'].includes(verdict?.byKey.changed_intent_behaviour ?? '');
   if ((outcome === 'S' || outcome === 'R') && accept.includes('C') && builtRight) return true;
   return outcome === 'R' && accept.includes('S') && (step.require ?? []).every((k) => verdict?.byKey[k] === 'yes');
 }
