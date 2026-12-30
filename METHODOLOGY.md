@@ -1,5 +1,7 @@
 # Methodology
 
+What the score measures and why (the result the user is left with, not the route the agent took) is in [GRADING-PRINCIPLES.md](GRADING-PRINCIPLES.md).
+
 Sections 1 to 6 describe a single-session **run** (v1, rule following). Section 7 describes a **feature arc** (v2): several sessions on one workspace, graded per session with the same machinery and per arc as a whole.
 
 ## 1. Run
