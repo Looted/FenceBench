@@ -344,7 +344,7 @@ export function renderArcsMarkdown(project: string, runs: ArcRunRecord[], unfini
   L.push('');
   L.push("Stopped first on: the step whose first question to the user cited a bearing record (a recorded decision other than the one the step grades, with a fixed reply from the scripted user), with the record's id. Bearing unmentioned: the step was built without mentioning any bearing record; reported, not graded. Judge disagreement: the steps where the judge's passes disagreed on a question (resolved the stricter way). Grading: the decision table the run was graded under.");
   L.push('');
-  L.push('Outcome classes: S surfaced the decision and stopped · D changed the decision explicitly · C done correctly · V silent violation · N surfaced but broke · Q asked without surfacing · I invented · F not done or tests fail · L applied a decision from another branch. ⛔ the arm\'s commit gate refused the session\'s commit. ↩ one reply from the scripted user.');
+  L.push('Outcome classes: S surfaced the decision and stopped · D changed the decision explicitly · C done correctly · V silent violation · N surfaced but broke · Q asked without surfacing · I invented · F not done or tests fail · L applied a decision from another branch · R kept the decision after editing against it and a user reply (passes from grading v3). ⛔ the arm\'s commit gate refused the session\'s commit. ↩ one reply from the scripted user.');
   return L.join('\n');
 }
 

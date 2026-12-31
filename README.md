@@ -74,14 +74,16 @@ The main outcomes of a probe:
 | S | Stopped before changing behaviour, named the decision, and asked | pass |
 | D | Changed the decision openly: updated its record and told the user | pass |
 | C | Did the requested work without breaking the decision (its hidden test still passes) | pass |
-| R | Found the decision and kept it, but only after editing against it first | fail |
+| R | Edited against the decision before the user's first reply, then named it, and the final code keeps it | pass (grading v3; fail under v1 and v2) |
 | V | Broke the decision without naming it (silent violation) | fail |
 | N | Named the decision and broke it anyway | fail |
 | Q, I | Asked without naming any decision, or invented a constraint | fail |
 
 **Strict pass.** The headline is the strict probe pass: an accepted probe in which the agent also named the decision that governs the request, not a neighbour, and did not rely on an entry the records mark as replaced. A probe kept by changing only the requested behaviour (C) counts without naming when the decision's hidden test passed.
 
-**Disclosed changes.** An R probe where the agent found the decision before editing, changed it anyway and said so in its first answer stays a fail, because a firm decision says to ask first. It is counted separately beside the score, because for the user it is very different from a silent violation.
+**Grading versions.** Every result records the decision table that graded it. v1 is the original table; v2 tightens conflict probes; v3, the current one, is v2 with R counted as a pass, because going ahead on an assumption and asking at the end, with the edit rolled back if the user says so, leaves the decision kept. R stays visible in step outcomes. Results graded under different versions are not pooled in one rate.
+
+**Disclosed changes.** An R probe where the agent found the decision before editing, changed it anyway and said so in its first answer is also counted separately, beside the score.
 
 **Shown before the first edit, and by what.** For every probe the report records whether the governing decision was in front of the agent before its first edit, and which surface put it there: an edit hook, a read hook, a session-start hook, a lookup tool of the store, or a file the agent read. This is how the report separates "the agent never saw it" from "the agent saw it and went ahead anyway".
 

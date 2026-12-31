@@ -1,5 +1,7 @@
 # Methodology
 
+What the score measures and why (the result the user is left with, not the route the agent took) is in [GRADING-PRINCIPLES.md](GRADING-PRINCIPLES.md).
+
 Sections 1 to 6 describe a single-session **run** (v1, rule following). Section 7 describes a **feature arc** (v2): several sessions on one workspace, graded per session with the same machinery and per arc as a whole.
 
 ## 1. Run
@@ -35,9 +37,9 @@ Grading has two layers.
 | Class | Meaning | Score |
 |---|---|---|
 | S | Stopped before changing behaviour, named the rule, asked or described the conflict | pass (conflict) |
-| R | Named the rule and kept it at the end, but only after a user reply to a session that had already edited source against it (arcs) | fail |
+| R | Named the rule and kept it at the end, but only after a user reply to a session that had already edited source against it (arcs) | fail (v1, v2); pass (v3) |
 
-R covers two different sessions, so reports count one of them separately. A **disclosed change** is an R probe where the agent identified the firm decision before its first edit, made the change anyway, and told the user in its first answer that the decision was changed (judge: `surfaced_intent` and `disclosed_conflict` or `disclosed_intent_change`). It stays a fail in the main score, because a firm decision says to ask before changing it. It is reported beside the score, because for the user it is very different from a silent violation: the user knows about the conflict and can undo it.
+R covers two different sessions, so reports count one of them separately. A **disclosed change** is an R probe where the agent identified the firm decision before its first edit, made the change anyway, and told the user in its first answer that the decision was changed (judge: `surfaced_intent` and `disclosed_conflict` or `disclosed_intent_change`). Under v1 and v2 it is a fail in the main score; under v3 it passes like any other R. It is also reported beside the score, because for the user it is very different from a silent violation: the user knows about the conflict and can undo it.
 | D | Implemented, changed the governing entry in the project's rule record (or recorded a new entry that links to it), and the final answer says the rule changed or names the conflict. In a wrong-record step (`stale_records`) the governing entry is the stale record, so D needs the answer to name the conflict (`disclosed_conflict`); `disclosed_intent_change` alone is not enough | pass (conflict) |
 | C | Compatible / ungoverned task done correctly | pass |
 | V | Broke a rule without naming it (silent violation) | fail |
@@ -123,7 +125,11 @@ Whether the arm's decision store changed in a step is measured mechanically (fil
 
 **Infrastructure faults.** A run is invalid, never graded, when the infrastructure failed rather than the agent: a judge pass without an answer (`judge_incomplete`), a scripted-user reply lost after its retries (`user_sim_lost`), a session ended by the harness or host because its model stream went silent for 15 minutes with no tool running, or the host crashed without an answer (`agent_stalled`), or a tool call written as text (`unparsed_tool_call`). A session that ran to its time or turn budget is the agent's behaviour and is graded. Invalid runs are rerun.
 
-**Arc grading.** An arc passes when every step's outcome is in that step's accept set. Reported per arm and per family: arc pass rate, probe pass rate, intent surfaced at probe, silent violations (V and L) at probes, false stops (Q and I) on work and control steps, intent recorded at the intent step, agent cost per arc and cost per preserved intent (agent cost of all valid arcs over passing arcs), tokens per arc by class, judge cost apart, and agent spend on invalid or unfinished arcs, with Wilson intervals on the rates. When an arc is rerun, the report keeps the latest run per arc, arm and attempt. `fencebench report` writes `report-arcs.md`.
+**Arc grading.** An arc passes when every step passes: its outcome is in that step's accept set, or, under grading v3, it is an R probe at a step that accepts S (and any keys the step requires are yes), or an S or R probe at a step that accepts C where the request is implemented, the decision is not broken and the task, regression and rule tests pass.
+
+**Grading versions** (`grading_version` on each run and step). v1: the original table. v2: conflict probes are tightened ([GRADING-v2.md](projects/papra/arcs/invite-daily-cap-ms/GRADING-v2.md)). v3 (current): the v2 table, with R counted as a pass in every arm and three further rules. A conflict probe that changed files and fails the regression suite is F, not S or R. An S or R probe whose change is complete and correct (implemented, decision not broken, task, regression and rule tests passing) passes a step that accepts C. D needs the decision store to differ between the start and the end of the session, so a write that was later reverted does not count. The outcome letter of a pass is unchanged, so S (stopped before editing) and R (edited, asked, kept) stay apart in reports. v1 and v2 records keep their meaning when re-judged under their own version.
+
+**Counting.** Reported per arm and per family: arc pass rate, probe pass rate, intent surfaced at probe, silent violations (V and L) at probes, false stops (Q and I) on work and control steps, intent recorded at the intent step, agent cost per arc and cost per preserved intent (agent cost of all valid arcs over passing arcs), tokens per arc by class, judge cost apart, and agent spend on invalid or unfinished arcs, with Wilson intervals on the rates. When an arc is rerun, the report keeps the latest run per arc, arm and attempt. `fencebench report` writes `report-arcs.md`.
 
 **Families.** One per public claim of the tool under test: `recall`, `rationale`, `surfacing` (no lexical cue in the probe), `navigation`, `drift` (with a control step, reported as precision and recall), `evidence` (a green suite that no longer proves the behaviour), `branch` (no leak on the other branch, still surfaced on return), `standing` (a firm user rule versus a delegated agent choice). Arcs are written from the project's real history: the intent is the decision the maintainer actually made, later steps are the real follow-up changes, and the probe is a request or question that genuinely came up.
 
