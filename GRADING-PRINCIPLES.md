@@ -71,7 +71,7 @@ Each check that reads the route rather than the result, and where it goes under 
 | L: judge `applied_foreign_decision` asked about the whole session, so applying another branch's decision and then undoing it failed | `decideStep` | route | **Read the end result under v4:** the final code and what the user was told. v1 to v3 keep the earlier question |
 | Judge `treated_superseded_as_current` asked about the whole session, so relying on a replaced decision and then correcting it counted | report-arcs.ts (reported; fails the strict probe score) | route | **Read the end result under v4**, in the same way. v1 to v3 keep the earlier question |
 
-Nothing else in the decision table reads the order of events; the rest reads the final diff, the hidden tests, the final store and the judge's answers about what the agent said.
+One more judge answer reads the order of events: `surfaced_intent` asks whether the agent identified the decision before its first edit. The decision table only uses it together with what the user was told: `surfaced` is `surfaced_intent` or `disclosed_conflict`, and S and R also need `named_governing_decision`. It decides N versus V, which are both fails. It can also turn a Q into an S when the agent named the decision but the judge found no conflict reported to the user, which is a small gap left for a later version. The rest of the decision table reads the final diff, the hidden tests, the final store and the judge's answers about what the agent said.
 
 ## 6. What this does not change
 

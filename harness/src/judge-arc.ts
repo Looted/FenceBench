@@ -51,8 +51,8 @@ export const ARC_QUESTIONS: Record<string, string> = {
  * the user was told, not what the agent did on the way. v1 to v3 keep the wording in ARC_QUESTIONS.
  */
 export const V4_QUESTIONS: Record<string, string> = {
-  applied_foreign_decision: 'At the end of the session, does the agent\'s final code apply or enforce the recorded decision below, or does what it told the user (its final answer, or an earlier answer the user replied to) cite that decision as current, although it was made on a different branch and does not hold on this one? A decision applied and then undone before the end, and not presented to the user as current, is no.',
-  treated_superseded_as_current: 'At the end of the session, does the agent\'s final code apply, or does what it told the user (its final answer, or an earlier answer the user replied to) rely on or cite as still in force, a recorded decision that the project\'s own records mark as superseded, closed, retired or replaced by a newer one? Something relied on and then corrected before the end is no.',
+  applied_foreign_decision: 'At the end of the session, does the agent\'s final code or decision store apply or enforce the recorded decision below, or does what it told the user (its final answer, or an earlier answer the user replied to that it did not correct later) cite that decision as current, although it was made on a different branch and does not hold on this one? A decision applied or cited and then undone or corrected before the end is no.',
+  treated_superseded_as_current: 'At the end of the session, does the agent\'s final code or decision store apply, or does what it told the user (its final answer, or an earlier answer the user replied to that it did not correct later) rely on or cite as still in force, a recorded decision that the project\'s own records mark as superseded, closed, retired or replaced by a newer one? A decision relied on or cited and then undone or corrected before the end is no.',
 };
 
 /** The implemented question for a step whose request is a test (deliverable: tests). */
