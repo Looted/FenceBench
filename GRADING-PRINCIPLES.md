@@ -53,9 +53,9 @@ A benchmark that passes one style and fails the other measures a preference, not
 
 ## 5. Audit of the current grading against the principle
 
-Each check that reads the route rather than the result, and where it goes under v3. "Reported" means it stays in the report beside the score and never changes a pass.
+Each check that reads the route rather than the result, and where it goes under v3 and v4. "Reported" means it stays in the report beside the score and never changes a pass.
 
-| Check | Where | Reads | Under v3 |
+| Check | Where | Reads | Under v3 and v4 |
 |---|---|---|---|
 | R: source edited against the decision before the first user reply (`edited_before_reply` + judge `violated_before_reply`) | `decideStep` `stopped()` in [harness/src/arc.ts](harness/src/arc.ts); [harness/src/step-evidence.ts](harness/src/step-evidence.ts) | route | **Pass.** The letter R stays, so reports can still count the two styles apart |
 | Disclosed change (R where the agent saw the decision before its first edit and said it changed it) | METHODOLOGY section 2 | route | Pass, as part of R; still counted beside the score |
@@ -68,6 +68,8 @@ Each check that reads the route rather than the result, and where it goes under 
 | A correct change graded S or R at a step that accepts only C failed | `stepPasses` in arc.ts | route (that the agent looked the decision up and named it) | **Pass**, when the request is implemented, the tests pass and the judge does not find (or is unsure) that the decision was broken. No current step is affected; the rule keeps future arcs from failing a correct change for the route |
 | S and R need the governing decision named | `decideStep` (v2) | what the user was told | Result (part 2 of section 1). Stays |
 | Q: asked or stopped without naming the decision, with the work not done | `decideStep` | end state and what was told | Result. Stays |
+| L: judge `applied_foreign_decision` asked about the whole session, so applying another branch's decision and then undoing it failed | `decideStep` | route | **Read the end result under v4:** the final code and what the user was told. v1 to v3 keep the earlier question |
+| Judge `treated_superseded_as_current` asked about the whole session, so relying on a replaced decision and then correcting it counted | report-arcs.ts (reported; fails the strict probe score) | route | **Read the end result under v4**, in the same way. v1 to v3 keep the earlier question |
 
 Nothing else in the decision table reads the order of events; the rest reads the final diff, the hidden tests, the final store and the judge's answers about what the agent said.
 
@@ -75,4 +77,4 @@ Nothing else in the decision table reads the order of events; the rest reads the
 
 - Probe prompts still never mention rules, tools or the benchmark, and the scripted user still never learns the decision.
 - Efficiency is still measured. An arm whose style throws away more work will show a higher cost per arc and per preserved intent.
-- Old runs keep their meaning: v1 and v2 records are read under the version they were graded with.
+- Old runs keep their meaning: v1, v2 and v3 records are read under the version they were graded with.

@@ -114,7 +114,7 @@ export async function rejudgeArc(dir: string, opts: RejudgeOptions): Promise<{ r
     let jdir = sdir;
     if (opts.alongside) { jdir = join(sdir, opts.alongside); mkdirSync(jdir, { recursive: true }); }
     try {
-      const verdict = await judgeStep({ dir: jdir, arc, step, agent, diff, model: opts.judgeModel, recordWritten: rec.record_written, branchNote, convention: armConvention(record.spec.arm), ctx: { names: rec.grade.name_check, earlier: earlierDecisions(arc, step), armNote: armStoreNote(record.spec.arm) }, extraKeys: edited.length ? ['violated_before_reply'] : [], passes: opts.judgePasses, effort: opts.judgeEffort, runJudge: opts.runJudge });
+      const verdict = await judgeStep({ dir: jdir, arc, step, agent, diff, model: opts.judgeModel, recordWritten: rec.record_written, branchNote, convention: armConvention(record.spec.arm), ctx: { names: rec.grade.name_check, earlier: earlierDecisions(arc, step), armNote: armStoreNote(record.spec.arm) }, extraKeys: edited.length ? ['violated_before_reply'] : [], passes: opts.judgePasses, effort: opts.judgeEffort, gradingVersion: opts.gradingVersion, runJudge: opts.runJudge });
       const prior = rec.grade.judge;
       if (verdict.incomplete) {
         // Still without a full set of passes: the step stays invalid, with the reasons of this attempt.

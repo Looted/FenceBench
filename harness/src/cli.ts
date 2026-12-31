@@ -40,7 +40,7 @@ const HELP = `FenceBench harness
                                        prepare, run the agent, grade, record
   fencebench grade --run DIR [--judge-model M] re-grade an existing run directory (needs --keep)
   fencebench rejudge (--run DIR | --project P | --runs-dir DIR) [--judge-model M] [--judge-passes N] [--judge-effort E]
-          [--grading-version v1|v2|v3] [--steps s3,s4] [--alongside TAG] [--out DIR]
+          [--grading-version v1|v2|v3|v4] [--steps s3,s4] [--alongside TAG] [--out DIR]
                                        re-run the judge and the decision table from saved artifacts. --runs-dir re-grades
                                        every arc run found under DIR without touching the originals: run.rejudge-<version>.json
                                        beside each run.json, the judge's files under steps/<id>/rejudge-<version>/, and an
@@ -57,7 +57,7 @@ const HELP = `FenceBench harness
                                        [--judge-passes N (default 2: the judge answers each step N times; a question the
                                        passes disagree on marks the step judge_disagreement and resolves the stricter way)]
                                        [--judge-effort E (default high; sent to an OpenAI-compatible judge as reasoning_effort,
-                                       with high as xhigh as for the worker)] [--grading-version v1|v2|v3 (default v3)]
+                                       with high as xhigh as for the worker)] [--grading-version v1|v2|v3|v4 (default v4)]
   fencebench round --config rounds/FILE.yaml [--question ARC/NAME] [run-arc options: --agent --model --effort --judge-model --user-model --user-style --user-replies --max-turns --timeout ...]
                                        run a round from a checked-in config: every (arc, arm, attempt) of its questions,
                                        up to N lanes in parallel, each as a child run-arc; finished runs are skipped, so

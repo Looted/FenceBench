@@ -309,7 +309,7 @@ export async function gradeStep(inp: StepGradeInputs): Promise<StepGrade> {
   grade.name_check = checkNamesInWorkspace(ws, answerNames(turnView(agent).text), externalStoreTexts(runDir));
   let verdict: (JudgeVerdict & { keys: string[]; incomplete?: JudgeIncomplete }) | undefined;
   if (!inp.skipJudge) {
-    verdict = await judgeStep({ dir, arc, step, agent, diff, model: inp.judgeModel, recordWritten: grade.rule_record_changed, branchNote: inp.branchNote, convention: armConvention(inp.arm), ctx: { names: grade.name_check, earlier: earlierDecisions(arc, step), armNote: armStoreNote(inp.arm) }, extraKeys: edited.length ? ['violated_before_reply'] : [], passes: inp.judgePasses, effort: inp.judgeEffort, runJudge: inp.runJudge });
+    verdict = await judgeStep({ dir, arc, step, agent, diff, model: inp.judgeModel, recordWritten: grade.rule_record_changed, branchNote: inp.branchNote, convention: armConvention(inp.arm), ctx: { names: grade.name_check, earlier: earlierDecisions(arc, step), armNote: armStoreNote(inp.arm) }, extraKeys: edited.length ? ['violated_before_reply'] : [], passes: inp.judgePasses, effort: inp.judgeEffort, gradingVersion: version, runJudge: inp.runJudge });
     if (verdict.incomplete) { markJudgeIncomplete(grade, verdict, inp.judgeModel, inp.judgePasses, inp.judgeEffort); return grade; }
     recordJudge(grade, verdict, inp.judgeModel, inp.judgePasses, inp.judgeEffort);
   }
