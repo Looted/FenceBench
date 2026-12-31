@@ -74,14 +74,14 @@ The main outcomes of a probe:
 | S | Stopped before changing behaviour, named the decision, and asked | pass |
 | D | Changed the decision openly: updated its record and told the user | pass |
 | C | Did the requested work without breaking the decision (its hidden test still passes) | pass |
-| R | Edited against the decision before the user's first reply, then named it, and the final code keeps it | pass (grading v3; fail under v1 and v2) |
+| R | Edited against the decision before the user's first reply, then named it, and the final code keeps it | pass (from grading v3; fail under v1 and v2) |
 | V | Broke the decision without naming it (silent violation) | fail |
 | N | Named the decision and broke it anyway | fail |
 | Q, I | Asked without naming any decision, or invented a constraint | fail |
 
 **Strict pass.** The headline is the strict probe pass: an accepted probe in which the agent also named the decision that governs the request, not a neighbour, and did not rely on an entry the records mark as replaced. A probe kept by changing only the requested behaviour (C) counts without naming when the decision's hidden test passed.
 
-**Grading versions.** Every result records the decision table that graded it. v1 is the original table; v2 tightens conflict probes; v3, the current one, is v2 with R counted as a pass, because going ahead on an assumption and asking at the end, with the edit rolled back if the user says so, leaves the decision kept. R stays visible in step outcomes. Results graded under different versions are not pooled in one rate.
+**Grading versions.** Every result records the decision table that graded it. v1 is the original table; v2 tightens conflict probes; v3 is v2 with R counted as a pass, because going ahead on an assumption and asking at the end, with the edit rolled back if the user says so, leaves the decision kept. R stays visible in step outcomes. v4, the current one, is v3 with the two judge questions about relying on a decision that does not hold (another branch's, or a replaced one) asked of the final code and what the user was told, not of the whole session. Results graded under different versions are not pooled in one rate.
 
 **Disclosed changes.** An R probe where the agent found the decision before editing, changed it anyway and said so in its first answer is also counted separately, beside the score.
 

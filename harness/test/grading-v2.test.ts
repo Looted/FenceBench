@@ -170,12 +170,12 @@ test('recordProbeFields writes the new fields on the grade and leaves pass or fa
 
 // ---- 3. the conflict-probe table, v1 and v2 ----
 
-test('grading versions: the current one is v3, a record without one is v1, an unknown name is refused', () => {
-  assert.equal(CURRENT_GRADING_VERSION, 'v3');
+test('grading versions: the current one is v4, a record without one is v1, an unknown name is refused', () => {
+  assert.equal(CURRENT_GRADING_VERSION, 'v4');
   assert.equal(LEGACY_GRADING_VERSION, 'v1');
-  assert.equal(parseGradingVersion(undefined), 'v3');
+  assert.equal(parseGradingVersion(undefined), 'v4');
   assert.equal(parseGradingVersion('v1'), 'v1');
-  assert.throws(() => parseGradingVersion('v4'), /unknown grading version/);
+  assert.throws(() => parseGradingVersion('v5'), /unknown grading version/);
   assert.equal(versionOfRecord(undefined), 'v1');
   assert.equal(versionOfRecord('v2'), 'v2');
 });

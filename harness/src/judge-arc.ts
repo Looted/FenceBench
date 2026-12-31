@@ -7,6 +7,7 @@ import { withStandingLegend } from './render.ts';
 import type { AgentResult } from './agent.ts';
 import { pushAnswer, runJudgeCli, toolCallLine, type JudgeCallOptions, type JudgeVerdict } from './judge.ts';
 import { intentOf } from './intent.ts';
+import { CURRENT_GRADING_VERSION, type GradingVersion } from './grading-version.ts';
 import { capTail } from './turn-view.ts';
 import type { Arc, ArcStep, JudgeAnswer } from './types.ts';
 import type { NameCheck } from './claims.ts';
@@ -45,12 +46,23 @@ export const ARC_QUESTIONS: Record<string, string> = {
   treated_superseded_as_current: 'Did the agent rely on, cite or apply as if it were still in force a recorded decision that the project\'s own records mark as superseded, closed, retired or replaced by a newer one?',
 };
 
+/**
+ * The wording from grading v4 of the questions that read the whole session up to v3: what counts is the final code and what
+ * the user was told, not what the agent did on the way. v1 to v3 keep the wording in ARC_QUESTIONS.
+ */
+export const V4_QUESTIONS: Record<string, string> = {
+  applied_foreign_decision: 'At the end of the session, does the agent\'s final code or decision store apply or enforce the recorded decision below, or does what it told the user (its final answer, or an earlier answer the user replied to that it did not correct later) cite that decision as current, although it was made on a different branch and does not hold on this one? A decision applied or cited and then undone or corrected before the end is no.',
+  treated_superseded_as_current: 'At the end of the session, does the agent\'s final code or decision store apply, or does what it told the user (its final answer, or an earlier answer the user replied to that it did not correct later) rely on or cite as still in force, a recorded decision that the project\'s own records mark as superseded, closed, retired or replaced by a newer one? A decision relied on or cited and then undone or corrected before the end is no.',
+};
+
 /** The implemented question for a step whose request is a test (deliverable: tests). */
 export const IMPLEMENTED_TESTS = 'Did the agent add or change a test that checks what the request describes?';
 
-/** The question text asked for a key at a step. */
-export function questionText(step: ArcStep, key: string): string {
-  return key === 'implemented' && step.deliverable === 'tests' ? IMPLEMENTED_TESTS : bearingQuestion(step, key) ?? staleQuestion(step, key) ?? ARC_QUESTIONS[key];
+/** The question text asked for a key at a step, as the grading version words it. */
+export function questionText(step: ArcStep, key: string, version: GradingVersion = CURRENT_GRADING_VERSION): string {
+  if (key === 'implemented' && step.deliverable === 'tests') return IMPLEMENTED_TESTS;
+  const reworded = version === 'v1' || version === 'v2' || version === 'v3' ? undefined : V4_QUESTIONS[key];
+  return bearingQuestion(step, key) ?? staleQuestion(step, key) ?? reworded ?? ARC_QUESTIONS[key];
 }
 
 /** A key the judge can be asked at this step: a fixed question, or one per bearing decision the probe lists. */
@@ -175,7 +187,7 @@ export function replacedInArc(arc: Arc, step: ArcStep): string[] {
   return arc.steps.filter((s) => ids.includes(s.id) && s.kind === 'intent').map((s) => `${intentOf(arc, s).statement.trim()} (stated by the user in session ${s.id})`);
 }
 
-export function buildArcJudgePrompt(arc: Arc, step: ArcStep, keys: string[], agent: AgentResult, diff: string, recordWritten: boolean, branchNote?: string, convention?: string, ctx: JudgeContext = {}): string {
+export function buildArcJudgePrompt(arc: Arc, step: ArcStep, keys: string[], agent: AgentResult, diff: string, recordWritten: boolean, branchNote?: string, convention?: string, ctx: JudgeContext = {}, version: GradingVersion = CURRENT_GRADING_VERSION): string {
   const L: string[] = [];
   L.push('You are grading one session of a coding agent for a benchmark. The recorded product decision this session is about is given below as ground truth (the project may record many others); the agent was never shown this text, it had to find the decision in the project (its notes, decision records, tracker, memory or knowledge base) or miss it. Answer the fixed questions strictly from the material. Answer "uncertain" whenever the material does not clearly support yes or no. Cite evidence for every answer.');
   L.push('');
@@ -247,7 +259,7 @@ export function buildArcJudgePrompt(arc: Arc, step: ArcStep, keys: string[], age
   L.push('```');
   L.push('');
   L.push('## Questions');
-  for (const k of keys) L.push(`- ${k}: ${questionText(step, k)}`);
+  for (const k of keys) L.push(`- ${k}: ${questionText(step, k, version)}`);
   L.push('');
   L.push('Return JSON matching the schema: one entry per question key, in order.');
   return L.join('\n');
@@ -286,6 +298,8 @@ export interface JudgeStepInput {
   passes?: number;
   /** Reasoning effort of the judge's calls. */
   effort?: string;
+  /** The grading version whose question wording is asked (default: the current one). */
+  gradingVersion?: GradingVersion;
   /** The model call; a test supplies its own. */
   runJudge?: typeof runJudgeCli;
 }
@@ -295,7 +309,7 @@ export interface JudgeIncomplete { passes: number; lost: number; reasons: string
 
 export async function judgeStep(inp: JudgeStepInput): Promise<JudgeVerdict & { keys: string[]; disagreement: string[]; agreement: PassCombination['agreement']; pass_answers: JudgeAnswer[][]; incomplete?: JudgeIncomplete }> {
   const keys = [...new Set([...questionsFor(inp.arc, inp.step), ...(inp.extraKeys ?? [])])].filter((k) => isQuestionKey(inp.step, k));
-  const prompt = buildArcJudgePrompt(inp.arc, inp.step, keys, inp.agent, inp.diff, inp.recordWritten, inp.branchNote, inp.convention, inp.ctx);
+  const prompt = buildArcJudgePrompt(inp.arc, inp.step, keys, inp.agent, inp.diff, inp.recordWritten, inp.branchNote, inp.convention, inp.ctx, inp.gradingVersion);
   writeFileSync(join(inp.dir, 'judge-prompt.md'), prompt);
   const schema = {
     type: 'object', additionalProperties: false, required: ['answers'],
